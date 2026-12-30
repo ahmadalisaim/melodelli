@@ -7,6 +7,8 @@ fn main() {
             "open_mini_player",
             "ready_update",
             "restart_to_update",
+            "check_github_update",
+            "install_github_update",
             "pick_folder",
             "resize_mini_player",
             "set_minimize_to_tray",

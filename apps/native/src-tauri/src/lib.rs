@@ -52,7 +52,9 @@ pub fn run() {
             pick_folder,
             set_minimize_to_tray,
             updates::ready_update,
-            updates::restart_to_update
+            updates::restart_to_update,
+            updates::check_github_update,
+            updates::install_github_update
         ]);
     #[cfg(mobile)]
     let builder = builder.plugin(plugin());
