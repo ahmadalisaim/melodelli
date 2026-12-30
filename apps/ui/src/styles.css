@@ -1,0 +1,2950 @@
+@import "@fontsource-variable/figtree";
+
+/* Each colour is light-dark(light, dark), and the color-scheme where it is declared picks one.
+   Settings › General sets data-theme on <html> (index.html applies the saved choice before the
+   first paint). Now Playing is dark in both themes: it declares the colours again, under its own
+   color-scheme, since a child inherits them already picked. */
+:root,
+.np {
+  --pink: light-dark(#d6284f, #ff4e6b);
+  /* Liked songs only: the liked heart and the Liked songs tile. */
+  --red: light-dark(#e0002c, #ff0436);
+  --bg: light-dark(#f1eded, #0f0c0c);
+  --panel: light-dark(#ffffff, #191414);
+  --surface: light-dark(#f3efef, #231d1d);
+  --hover: light-dark(#e9e3e3, #2c2525);
+  --line: light-dark(#ddd6d6, #3a3232);
+  --text: light-dark(#1a1414, #ffffff);
+  --text-2: light-dark(#5e5656, #b5adad);
+  --text-3: light-dark(#776e6e, #8c8484);
+  /* Text and icons on a control filled with --text: the white play button in the dark theme. */
+  --on-text: light-dark(#ffffff, #000000);
+  /* Thin rules between rows, a step softer than --line. */
+  --divider: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 8%));
+  /* The outline of a control: ghost and pill buttons, an empty checkbox. */
+  --outline: light-dark(#a39999, #6b6262);
+  /* A quieter outline: dashed placeholders, a link's hover underline. */
+  --outline-soft: light-dark(#cfc6c6, #4a4242);
+  --danger: light-dark(#dc2626, #f87171);
+}
+
+:root {
+  color-scheme: dark;
+  font-family: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* The browser picks whichever of the two the device is set to. */
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grow {
+  flex: 1;
+}
+
+.muted {
+  color: var(--text-2);
+}
+
+.scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hover) transparent;
+}
+
+.key {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--hover);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.cover {
+  display: block;
+  flex: none;
+  object-fit: cover;
+  background: var(--hover);
+}
+
+/* Shell */
+
+.shell {
+  /* Holds and clips absolutely placed bits (hidden labels in scrolled lists). Clip, not hidden: a
+     hidden box still scrolls when focus brings something into view, and the app slides up. */
+  position: relative;
+  overflow: clip;
+  height: 100vh;
+  min-height: 640px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shell-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 12px;
+  overflow: auto;
+}
+
+.sidebar {
+  flex: 0 0 248px;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-logo {
+  padding: 0 12px 20px;
+}
+
+/* The logo goes Home, as in most apps. */
+.sidebar-logo > button {
+  display: block;
+  border-radius: 6px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 15px;
+  text-align: left;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.nav:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.nav[aria-current="page"] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 20px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+/* The main area scrolls, so its blocks keep their own height. Shrinking would squash any block with
+   a set height (the search bar) to its text. */
+.main > * {
+  flex-shrink: 0;
+}
+
+.queue {
+  /* In a narrow window it gives some of its width to the main area, which shrinks along with it. */
+  flex: 0 1 320px;
+  min-width: 240px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Buttons */
+
+.icon-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  transition:
+    color 0.15s,
+    transform 0.1s;
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* A downloaded song's tick opens a menu, so it has no aria-pressed to colour it by. */
+.icon-btn:is([aria-pressed="true"], .dl-done) {
+  color: var(--pink);
+}
+
+/* Only with a mouse: a phone keeps :hover on a button after the tap, which hid whether it is on. */
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled, [aria-pressed="true"], .dl-done) {
+    color: var(--text);
+  }
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.icon-btn.like-btn[aria-pressed="true"] {
+  color: var(--red);
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--pink);
+  color: #000000;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+.play-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--on-text);
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s;
+}
+
+.play-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.play-btn:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.play-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.play-btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--pink);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-btn[aria-busy="true"]::after {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Sliders: a 4 px bar, white up to --fill. */
+
+.slider {
+  --fill: 0%;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.slider:disabled {
+  cursor: default;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--fill), var(--line) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--fill), var(--line) var(--fill));
+}
+
+.slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0;
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+
+.slider:hover:not(:disabled)::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.slider:hover:not(:disabled)::-moz-range-thumb {
+  opacity: 1;
+}
+
+/* Player bar */
+
+.player {
+  height: 80px;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px;
+}
+
+/* A small window: the song takes some of the controls' share, so its title stays readable. */
+@media (max-width: 1100px) {
+  .player {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.player-track {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The song opens Now Playing, as the phone's mini bar does. */
+.player-song {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin: -4px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 8px;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.player-song:hover {
+  background: var(--hover);
+}
+
+.player-cover {
+  position: relative;
+  flex: none;
+}
+
+.player-expand {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.player-song:is(:hover, :focus-visible) .player-expand {
+  opacity: 1;
+}
+
+/* Up to open; down, like Now Playing's own close, once it is open. */
+.player-song:not([data-open]) .player-expand {
+  transform: rotate(180deg);
+}
+
+.player-tools {
+  display: flex;
+  flex: none;
+}
+
+/* "⋯" holds add to playlist and download, only where the bar has no room for them. */
+.player-tools > .row-more {
+  display: none;
+}
+
+/* A narrow bar, as with the sidebar and the queue both open: the title keeps its room. After every
+   player-tools rule above. */
+@container (max-width: 340px) {
+  .player-tools > :is(.add-btn, .dl-btn) {
+    display: none;
+  }
+
+  .player-tools > .row-more {
+    display: grid;
+  }
+}
+
+.player-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.time {
+  width: 40px;
+  flex: none;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-now {
+  text-align: right;
+}
+
+.player-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* A small window: its slider gives way, so that the buttons never reach the seek bar. */
+.volume {
+  display: flex;
+  align-items: center;
+  flex: 0 1 140px;
+  min-width: 72px;
+}
+
+/* Tracks */
+
+.track-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.track-title.active {
+  color: var(--pink);
+}
+
+.track-artist {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Queue panel */
+
+.queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px 12px;
+}
+
+.queue-head h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.queue-label,
+.queue-label-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.queue-label {
+  padding: 12px 12px 4px;
+}
+
+.qrow {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.qrow:hover,
+.qrow:focus-within {
+  background: var(--surface);
+}
+
+/* One height for every row: a long queue draws only those near the screen (drawnRows.tsx). */
+.queue-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.queue-rows > * {
+  flex: none;
+}
+
+.queue-rows > .qrow {
+  height: 60px;
+}
+
+.qrow-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.row-action {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.qrow:hover .row-action,
+.qrow:focus-within .row-action {
+  opacity: 1;
+}
+
+.queue-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.queue-empty .muted {
+  font-weight: 400;
+}
+
+.autoplay-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  /* White in both themes, as switches are. */
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+  transition: transform 0.15s;
+}
+
+[aria-pressed="true"] > .switch,
+[aria-checked="true"] > .switch {
+  background: var(--pink);
+}
+
+[aria-pressed="true"] > .switch::after,
+[aria-checked="true"] > .switch::after {
+  transform: translateX(16px);
+}
+
+/* Toast */
+
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--on-text);
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: toast-in 0.15s ease-out;
+}
+
+.toast-error {
+  border-left: 4px solid var(--pink);
+}
+
+.toast:has(.toast-action) {
+  padding: 8px 8px 8px 18px;
+}
+
+.toast-action {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: #ede9e9;
+  color: #000000;
+  font-weight: 800;
+  pointer-events: auto;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Main area */
+
+.back-btn {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin: -4px 0 -24px -12px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.back-btn:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 24px 0;
+}
+
+.status-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ghost-btn {
+  height: 44px;
+  margin-top: 10px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  font-weight: 700;
+  font-size: 15px;
+  transition: border-color 0.15s;
+}
+
+.ghost-btn:hover {
+  border-color: var(--text);
+}
+
+.pink-play {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #000000;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s;
+}
+
+.pink-play:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pink-play:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.pink-play:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* Artist and album pages */
+
+.detail-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.detail-text {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-kind {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.detail-title {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+/* Track lists */
+
+.track-list {
+  container-type: inline-size;
+  align-self: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.track-item {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.track-item.target {
+  background: var(--surface);
+}
+
+.track-item:hover {
+  background: var(--hover);
+}
+
+.track-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+/* Row tools show on hover or focus. A liked heart always shows: it is information. */
+.row-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.row-tools > *:not([aria-pressed="true"]) {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+:is(.track-item, .song-row):is(:hover, :focus-within) .row-tools > * {
+  opacity: 1;
+}
+
+/*
+ * Also always shown: the pink check of a song in a playlist, a button whose menu is open, and a
+ * download that waits, runs or failed.
+ */
+.row-tools > :is(.in-playlist, [aria-expanded="true"], .dl-shown) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-tools > * {
+    opacity: 1;
+  }
+}
+
+/* A row's "⋯": only where the row has no room for a button per action. */
+.row-tools > .row-more {
+  display: none;
+}
+
+.track-number {
+  width: 24px;
+  flex: none;
+  text-align: right;
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.track-duration {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Narrow lists: the heart, and "⋯" for the rest, while the title still has room for a few words.
+ * After every track-list rule above.
+ */
+@container (max-width: 540px) {
+  .track-item .row-tools > :not(.like-btn, .row-more) {
+    display: none;
+  }
+
+  .track-item .row-tools > .row-more {
+    display: grid;
+    opacity: 1;
+  }
+}
+
+/* Phone width: no length either. */
+@container (max-width: 440px) {
+  .track-item .track-duration {
+    display: none;
+  }
+
+  .track-row {
+    gap: 12px;
+    padding: 8px;
+  }
+}
+
+@container (max-width: 280px) {
+  .track-item .track-number {
+    display: none;
+  }
+}
+
+/* Cards */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(176px, 100%), 1fr));
+  gap: 12px;
+  margin: 0 -12px;
+}
+
+/* A small phone still gets two cards a row, not one card the width of the screen. */
+@media (max-width: 420px) {
+  .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.card:hover {
+  background: var(--surface);
+}
+
+.cover-fill {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.card-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.card-sub {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Search */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search-box {
+  position: relative;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+}
+
+.search-box > .ic {
+  position: absolute;
+  left: 18px;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 52px 0 50px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  font-size: 16px;
+  appearance: none;
+}
+
+.search-input::placeholder {
+  color: var(--text-3);
+}
+
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--text);
+}
+
+.search-clear {
+  position: absolute;
+  right: 4px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  transition: opacity 0.15s;
+}
+
+.results.stale {
+  opacity: 0.6;
+}
+
+.results-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+}
+
+.results-best {
+  flex: 1 1 340px;
+  max-width: 460px;
+}
+
+.results-songs {
+  flex: 999 1 400px;
+  min-width: 0;
+}
+
+.top-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface);
+  transition: background 0.15s;
+}
+
+.top-card:hover {
+  background: var(--hover);
+}
+
+/* An artist card opens the artist: its name's button stretches over the whole card. */
+.top-card:has(.top-card-open) {
+  position: relative;
+}
+
+.top-card-open {
+  text-align: left;
+}
+
+.top-card-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.top-card:has(.top-card-open) .pink-play {
+  position: relative;
+  z-index: 1;
+}
+
+.top-card-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.top-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.key-strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.artist-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.artist-tile {
+  width: 148px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-radius: 10px;
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.artist-tile:hover {
+  background: var(--surface);
+}
+
+.key-hints {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+/* First launch */
+
+.welcome {
+  min-height: 100vh;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.welcome-inner {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* Song tiles */
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 64px;
+  padding-right: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.tile:hover {
+  background: var(--hover);
+}
+
+.tile-placeholder {
+  display: block;
+}
+
+.tile-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.tile-title.active {
+  color: var(--pink);
+}
+
+.tile-play {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #000000;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.tile:hover .tile-play,
+.tile:focus-visible .tile-play,
+.tile[data-playing] .tile-play {
+  opacity: 1;
+  transform: none;
+}
+
+/* Home */
+
+.search-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 15px;
+  text-align: left;
+}
+
+.search-link > .ic {
+  color: var(--text-2);
+}
+
+/* A touch screen has no keyboard shortcuts to show. */
+@media (pointer: coarse) {
+  .search-link > .key,
+  .key-hints,
+  .enter-hint,
+  .song-hint {
+    display: none;
+  }
+}
+
+.section-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.section-row > :first-child {
+  white-space: nowrap;
+}
+
+.section-note {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.greeting {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 720px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.resume-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resume-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.resume-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.resume-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.mini-bar {
+  flex: 1;
+  max-width: 280px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.mini-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+
+.time-inline {
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.resume-cover {
+  width: 88px;
+  flex: none;
+}
+
+/* Sized by its column, which a phone or an open sidebar and queue can make narrow. The width is
+   set: a size container that shrank to fit would have no width at all. */
+.resume-box {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 720px;
+}
+
+/* A narrow column: a smaller cover leaves the title room. After every resume rule above. */
+@container (max-width: 420px) {
+  .resume {
+    gap: 12px;
+    padding: 12px;
+  }
+  .resume-cover {
+    width: 56px;
+  }
+  .resume-title {
+    font-size: 18px;
+  }
+}
+
+/* Sidebar library */
+
+.sidebar-divider {
+  height: 1px;
+  margin: 14px 12px;
+  border: 0;
+  background: var(--divider);
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px 12px;
+}
+
+.sidebar-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.icon-btn.sidebar-add {
+  width: 36px;
+  height: 36px;
+}
+
+.sidebar-note {
+  padding: 4px 12px 8px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.link-btn {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.nav.nav-playlist {
+  height: auto;
+  min-height: 56px;
+  gap: 12px;
+  padding: 6px 12px;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.nav-playlist[aria-current="page"] {
+  background: var(--surface);
+}
+
+.nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nav-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.nav-playlist[aria-current="page"] .nav-name {
+  color: var(--pink);
+}
+
+.nav-sub {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Playlist covers */
+
+.pl-cover {
+  flex: none;
+  display: grid;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.pl-cover-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pl-cover-empty {
+  place-items: center;
+  color: var(--text-3);
+}
+
+.pl-cover-icon {
+  place-items: center;
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pl-cover-liked {
+  place-items: center;
+  background: var(--hover);
+  color: var(--red);
+}
+
+.detail-head > .pl-cover,
+.detail-head > .cover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+/* Playlist page */
+
+.playlist-title {
+  font-size: 56px;
+}
+
+.title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* The pen shows while the name is hovered or focused. */
+.title-btn > svg {
+  color: var(--text-2);
+  opacity: var(--pen, 0);
+  transition: opacity 0.15s;
+}
+
+.title-btn:is(:hover, :focus-visible) {
+  --pen: 1;
+}
+
+.rename {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 560px;
+}
+
+.rename-input {
+  height: 72px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 2px solid var(--text);
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+
+.fresh-head {
+  margin: -20px -32px 0;
+  padding: 40px 32px 24px;
+  background: linear-gradient(180deg, var(--hover) 0%, var(--panel) 100%);
+}
+
+.back-btn + .fresh-head {
+  margin-top: 0;
+  border-radius: 10px;
+}
+
+.fresh-name {
+  width: 100%;
+  max-width: 720px;
+  padding: 0 0 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.fresh-name::placeholder {
+  color: var(--text);
+  opacity: 0.55;
+}
+
+.fresh-name:hover {
+  border-bottom-color: var(--outline-soft);
+}
+
+.fresh-name:focus {
+  border-bottom-color: var(--text);
+}
+
+.fresh-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.saved > svg {
+  color: var(--pink);
+}
+
+.list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.ghost-btn.done-btn {
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border-color: var(--outline-soft);
+  font-size: 14px;
+}
+
+.find-box {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+}
+
+.find-box > svg {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.find-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px 0 38px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 2px solid transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.find-input::placeholder,
+.add-input::placeholder {
+  color: var(--text-3);
+}
+
+.find-input:focus {
+  border-color: var(--text);
+}
+
+/*
+ * The space before a list's find box takes no room of its own, not even the gap, so it never wraps
+ * along with the box. The box then fills the line it wrapped to.
+ */
+.list-actions > .grow {
+  flex-grow: 999;
+  margin-left: -16px;
+}
+
+.list-actions > .find-box {
+  flex: 1 1 240px;
+}
+
+/* Library */
+
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.library-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.white-pill {
+  height: 44px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--on-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  transition: transform 0.1s;
+}
+
+.white-pill:hover {
+  transform: scale(1.03);
+}
+
+.library-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -12px;
+}
+
+.chip-btn {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.chip-btn:hover {
+  background: var(--surface);
+}
+
+.view-toggle {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.view-toggle > button {
+  width: 40px;
+  height: 36px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.view-toggle > button[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--text);
+}
+
+.lib-new {
+  margin: 12px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 2px dashed var(--outline-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.lib-new:hover {
+  border-color: var(--text-2);
+  color: var(--text);
+}
+
+/* The play button sits on the cover's lower right corner. The cover is the card's width less its
+   12px padding on each side, and a margin in % is a share of that width. */
+.lib-card {
+  display: grid;
+  min-width: 0;
+}
+
+.lib-open,
+.lib-play {
+  grid-area: 1 / 1;
+}
+
+.lib-play {
+  align-self: start;
+  justify-self: end;
+  width: 48px;
+  height: 48px;
+  margin: calc(100% - 70px) 22px 0 0;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #000000;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.lib-card:is(:hover, :focus-within) .lib-play,
+.lib-play[data-playing] {
+  opacity: 1;
+  transform: none;
+}
+
+.pl-cover-fill {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 120px 140px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.lib-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.lib-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+}
+
+.lib-row {
+  width: 100%;
+  height: 60px;
+  border-radius: 6px;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.lib-row:hover {
+  background: var(--surface);
+}
+
+.lib-meta {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* Downloaded, Local files and Settings, at phone width only: the sidebar has them elsewhere. */
+.library-more {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.library-more > .chip-btn {
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* Song table: a playlist's or Liked songs' rows */
+
+.songs {
+  --tools: 220px;
+  display: flex;
+  flex-direction: column;
+  /* The table sizes its columns by its own width: the sidebar and queue panel squeeze it. */
+  container-type: inline-size;
+}
+
+.song-grid {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 140px 56px var(--tools);
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.songs-compact .song-grid {
+  grid-template-columns: 40px minmax(0, 1fr) 56px var(--tools);
+}
+
+.song-head {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.song-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.song-row {
+  /* SongTable's ROW_HEIGHT: a long table draws only the rows near the screen. */
+  height: 56px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.song-row:hover,
+.song-row:focus-within {
+  background: var(--surface);
+}
+
+.song-row[draggable="true"] {
+  cursor: grab;
+}
+
+.song-row.dragging {
+  opacity: 0.4;
+}
+
+.song-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--pink);
+}
+
+.song-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--pink);
+}
+
+.song-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.num.active {
+  color: var(--pink);
+}
+
+.grip {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32px;
+  height: 40px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  cursor: grab;
+  opacity: 0;
+}
+
+.grip:focus-visible {
+  opacity: 1;
+}
+
+.song-row:hover .grip {
+  opacity: 1;
+}
+
+.song-row:hover .num:has(+ .grip),
+.song-num:has(.grip:focus-visible) .num {
+  visibility: hidden;
+}
+
+.song-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.song-added {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.song-time {
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-row .row-tools {
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.song-row .row-tools > .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.song-hint {
+  padding: 12px 12px 0;
+}
+
+/*
+ * Narrow tables. Last in the section: these must win over every song-table rule above. Each step
+ * comes while the title still has room for a few words.
+ */
+@container (max-width: 700px) {
+  .song-added {
+    display: none;
+  }
+
+  .song-grid,
+  .songs-compact .song-grid {
+    grid-template-columns: 40px minmax(0, 1fr) 56px var(--tools);
+  }
+}
+
+/* Narrower: the heart, and "⋯" for the rest. */
+@container (max-width: 560px) {
+  .song-grid {
+    --tools: 84px;
+  }
+
+  .song-row .row-tools > :not(.like-btn, .row-more, .row-play) {
+    display: none;
+  }
+
+  /* A tap on the row plays it. The button stays for keys and screen readers. */
+  .song-row .row-tools > .row-play {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .song-row .row-tools > .row-more {
+    display: grid;
+    opacity: 1;
+  }
+}
+
+/* Phone width: no number, time or headings either. */
+@container (max-width: 440px) {
+  .song-time,
+  .song-num,
+  .song-head {
+    display: none;
+  }
+
+  .song-grid,
+  .songs-compact .song-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Find songs for a playlist */
+
+.add-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 28px;
+  border-top: 1px solid var(--divider);
+}
+
+.add-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 480px;
+  height: 48px;
+  padding: 0 8px 0 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 2px solid transparent;
+  color: var(--text-2);
+}
+
+.add-search:focus-within {
+  border-color: var(--text);
+}
+
+.add-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  font-size: 15px;
+  color: var(--text);
+  outline: none;
+}
+
+.icon-btn.add-clear {
+  width: 32px;
+  height: 32px;
+}
+
+.add-list {
+  /* The rows size by the list's own width, as song tables do. */
+  container-type: inline-size;
+  list-style: none;
+  margin: 0 -12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 64px 88px;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 12px;
+  border-radius: 6px;
+  transition: background 0.12s;
+}
+
+.add-row:hover {
+  background: var(--surface);
+}
+
+.add-why {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.pill-btn {
+  justify-self: end;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 0.15s;
+}
+
+.pill-btn:disabled {
+  border-color: transparent;
+  color: var(--text-3);
+  cursor: default;
+}
+
+.pill-btn:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+/* Narrow lists: the title keeps its room, and the reason goes, then the length. */
+@container (max-width: 600px) {
+  .add-row {
+    grid-template-columns: minmax(0, 1fr) 64px 88px;
+  }
+
+  .add-why {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .add-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .add-row > .song-time {
+    display: none;
+  }
+}
+
+/* Menus and dialogs */
+
+.menu {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--hover);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  overflow: auto;
+}
+
+.menu-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--line);
+}
+
+.menu-title {
+  padding: 6px 10px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.menu-item.menu-pick {
+  min-height: 48px;
+  padding: 0 10px;
+}
+
+.menu-thumb {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--line);
+  display: grid;
+  place-items: center;
+}
+
+.menu-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.check-off {
+  width: 18px;
+  height: 18px;
+  margin: 1px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--outline);
+}
+
+.menu-item.menu-done {
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+.menu-danger {
+  color: var(--danger);
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 8px;
+  border: 0;
+  background: var(--divider);
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog-title {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dialog-actions .ghost-btn {
+  margin: 0;
+}
+
+.danger-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #000000;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* Phone width: the main area and the player bar only. */
+
+/* Phone width: the song playing and three tabs, docked at the bottom in place of the sidebar and
+   the player bar. */
+
+.dock {
+  display: none;
+}
+
+.dock-player {
+  position: relative;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 8px;
+  background: var(--surface);
+}
+
+.dock-player::before,
+.dock-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  pointer-events: none;
+}
+
+.dock-player::before {
+  content: "";
+  background: var(--line);
+}
+
+.dock-progress {
+  background: var(--pink);
+  transform-origin: left;
+}
+
+.dock-song {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.dock-song .track-title {
+  font-size: 14px;
+}
+
+.dock-btn {
+  width: 48px;
+  height: 48px;
+  color: var(--text);
+}
+
+.dock-tabs {
+  display: flex;
+  border-top: 1px solid var(--line);
+  /* Clear of the phone's home bar. */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.dock-tab {
+  flex: 1;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dock-tab > .ic {
+  width: 24px;
+  height: 24px;
+}
+
+.dock-tab[aria-current="page"] {
+  color: var(--pink);
+}
+
+@media (max-width: 900px) {
+  .sidebar,
+  .queue,
+  .volume {
+    display: none;
+  }
+
+  /* Edge to edge: a phone has no room for gaps between panels. The small viewport height keeps
+     the dock above the browser's own toolbar. */
+  .shell {
+    height: 100dvh;
+    min-height: 0;
+    padding: env(safe-area-inset-top) 0 0;
+    gap: 0;
+  }
+
+  .main {
+    border-radius: 0;
+    padding: 16px 16px 32px;
+    gap: 28px;
+  }
+
+  /* Now Playing has no controls of its own yet: it keeps the player bar. */
+  .shell:not(.np-open) .player {
+    display: none;
+  }
+
+  .dock {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    background: var(--bg);
+  }
+
+  .toast-region {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+
+  .lib-meta {
+    display: none;
+  }
+
+  .library-more {
+    display: flex;
+  }
+
+  .lib-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playlist-title,
+  .fresh-name {
+    font-size: 40px;
+  }
+
+  /* Now Playing shows the song itself: its bar keeps only the controls and the seek bar. */
+  .shell.np-open .player {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .shell.np-open :is(.player-track, .player-side) {
+    display: none;
+  }
+}
+
+/* Phone width: the cover on its own line, centred, and a title that fits in two lines. */
+@media (max-width: 600px) {
+  .detail-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .detail-head > :is(.pl-cover, .cover) {
+    align-self: center;
+  }
+
+  .detail-text {
+    min-width: 0;
+  }
+
+  .detail-title,
+  .playlist-title,
+  .fresh-name {
+    font-size: 30px;
+  }
+}
+
+/* Pasted links: a note on why a link cannot be used. */
+
+.link-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 640px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.link-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+
+.link-note-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.link-note-why {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Pasted playlist links: the import card. */
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  border: 3px solid var(--hover);
+  border-top-color: var(--pink);
+  animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.import-reading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 640px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 880px;
+}
+
+.import-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.import-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.import-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.import-head > .pl-cover,
+.import-head > .cover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.import-meta {
+  flex: 1;
+  min-width: min(260px, 100%);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.import-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.import-name {
+  width: 100%;
+  padding: 0 0 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  /* Long names fit more of their text in a narrow card. */
+  font-size: clamp(22px, 8cqi, 36px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.import-name:hover {
+  border-bottom-color: var(--outline-soft);
+}
+
+.import-name:focus {
+  border-bottom-color: var(--text);
+}
+
+.import-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.import-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-note > svg,
+.import-note-done {
+  flex: none;
+  display: inline-flex;
+}
+
+.import-note-done {
+  color: var(--pink);
+}
+
+/* The rows size by the card's width: the sidebar and queue panel squeeze it. */
+.import-list {
+  container-type: inline-size;
+}
+
+.import-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 24px 40px minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+}
+
+/* Too narrow for the swap tag next to the title: keep the title. The card's summary line still
+   says how many songs were swapped. */
+@container (max-width: 440px) {
+  .import-row {
+    grid-template-columns: 24px 40px minmax(0, 1fr) 48px;
+  }
+
+  .import-swap {
+    display: none;
+  }
+}
+
+.import-row > .track-duration {
+  text-align: right;
+}
+
+.import-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--outline-soft);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.import-more {
+  display: block;
+  padding: 6px 0 0 36px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* The smallest phones: the title, and nothing else beside the cover. */
+@container (max-width: 280px) {
+  .import-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .import-row > :is(.track-number, .track-duration) {
+    display: none;
+  }
+
+  .import-more {
+    padding-left: 0;
+  }
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.import-actions > .hint {
+  font-size: 13px;
+}
+
+.ghost-btn.import-cancel {
+  height: 48px;
+  margin: 0;
+}
+
+.import-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pink-btn,
+.white-btn {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.1s;
+}
+
+.pink-btn {
+  background: var(--pink);
+  color: #000000;
+}
+
+.white-btn {
+  height: 44px;
+  padding: 0 20px;
+  background: var(--text);
+  color: var(--on-text);
+}
+
+.pink-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pink-btn:active:not(:disabled),
+.white-btn:active {
+  transform: scale(0.97);
+}
+
+/* Downloads */
+
+.dl-ring circle {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.dl-ring-track {
+  stroke: var(--line);
+}
+
+.dl-ring-fill {
+  stroke: var(--pink);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s;
+}
+
+.dl-ring-wait {
+  stroke: var(--text-3);
+  stroke-dasharray: 2.5 3;
+}
+
+.list-dl {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+
+.list-dl:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .list-dl:hover:not(:disabled, [aria-pressed="true"]) {
+    color: var(--text);
+  }
+}
+
+.list-dl[aria-pressed="true"] {
+  color: var(--pink);
+}
+
+/* Local files: the music folders setting */
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 640px;
+}
+
+.folder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 6px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.folder-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.folder-path {
+  font-size: 14px;
+}
+
+.folder-note {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.folder-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.folder-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.folder-field {
+  display: flex;
+  gap: 10px;
+}
+
+.folder-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 2px solid transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.folder-input::placeholder {
+  color: var(--text-3);
+}
+
+.folder-input:focus {
+  border-color: var(--text);
+}
+
+.folder-field > .white-pill {
+  padding: 0 20px;
+}
+
+.folder-field > .white-pill:disabled {
+  opacity: 0.5;
+  transform: none;
+}
+
+.folder-problem {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.folder-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  font-size: 14px;
+}

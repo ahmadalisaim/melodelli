@@ -1,0 +1,728 @@
+# Made by edits.test.ts, which says how.
+playlist: 6 5 4 3 2 1 0
+move 2 from 4 to 1: 6 2 5 4 3 1 0
+move 2 from 1 to 7: 6 2 5 4 3 1 0
+remove 99 at 9: 6 2 5 4 3 1 0
+add 0 at 3: 6 2 5 4 3 1 0
+add 4 at 7: 6 2 5 4 3 1 0
+add 9 8 3 at 5: 6 2 5 4 3 9 8 1 0
+remove 1 at 7: 6 2 5 4 3 9 8 0
+add 9 0 11 at 2: 6 2 11 5 4 3 9 8 0
+add 1 4 5 at 1: 6 1 2 11 5 4 3 9 8 0
+add 11 3 9: 6 1 2 11 5 4 3 9 8 0
+remove 4 at 5: 6 1 2 11 5 3 9 8 0
+add 8 at 9: 6 1 2 11 5 3 9 8 0
+move 6 from 0 to 6: 1 2 11 5 3 9 6 8 0
+remove 1 at 0: 2 11 5 3 9 6 8 0
+remove 99 at 8: 2 11 5 3 9 6 8 0
+add 2 8 10: 2 11 5 3 9 6 8 0 10
+move 99 from 9 to 3: 2 11 5 3 9 6 8 0 10
+add 4 0 at 3: 2 11 5 4 3 9 6 8 0 10
+move 9 from 5 to 1: 2 9 11 5 4 3 6 8 0 10
+remove 3 at 5: 2 9 11 5 4 6 8 0 10
+liked: 1 0
+like 4: 4 1 0
+like 3: 3 4 1 0
+like 4: 3 4 1 0
+unlike 4: 3 1 0
+undo 4: 3 4 1 0
+like 4: 3 4 1 0
+move 3 above 0: 4 1 3 0
+like 3: 4 1 3 0
+move 3 above 0: 4 1 3 0
+playlist: 2 1 0
+remove 2 at 0: 1 0
+add 5: 1 0 5
+add 7: 1 0 5 7
+add 11 5: 1 0 5 7 11
+move 5 from 2 to 7: 1 0 5 7 11
+remove 99 at 7: 1 0 5 7 11
+add 2 5: 1 0 5 7 11 2
+remove 7 at 3: 1 0 5 11 2
+add 10 5 10 at 5: 1 0 5 11 2 10
+add 4: 1 0 5 11 2 10 4
+move 1 from 0 to 7: 1 0 5 11 2 10 4
+add 0 6 7 at 1: 1 6 7 0 5 11 2 10 4
+move 99 from 9 to 0: 1 6 7 0 5 11 2 10 4
+add 6 at 0: 1 6 7 0 5 11 2 10 4
+add 10: 1 6 7 0 5 11 2 10 4
+move 99 from 9 to 5: 1 6 7 0 5 11 2 10 4
+add 6 1 7 at 1: 1 6 7 0 5 11 2 10 4
+remove 0 at 3: 1 6 7 5 11 2 10 4
+add 7: 1 6 7 5 11 2 10 4
+move 5 from 3 to 1: 1 5 6 7 11 2 10 4
+liked: 6 5 4 3 2 1 0
+like 6: 6 5 4 3 2 1 0
+like 4: 6 5 4 3 2 1 0
+move 2 above 1: 6 5 4 3 2 1 0
+like 1: 6 5 4 3 2 1 0
+like 7: 7 6 5 4 3 2 1 0
+unlike 4: 7 6 5 3 2 1 0
+like 5: 7 6 5 3 2 1 0
+unlike 3: 7 6 5 2 1 0
+unlike 7: 6 5 2 1 0
+unlike 5: 6 2 1 0
+unlike 1: 6 2 0
+unlike 0: 6 2
+undo 3: 6 3 2
+undo 1: 6 3 2 1
+like 0: 0 6 3 2 1
+unlike 0: 6 3 2 1
+like 7: 7 6 3 2 1
+like 3: 7 6 3 2 1
+undo 5: 7 6 5 3 2 1
+undo 4: 7 6 5 4 3 2 1
+playlist: 3 2 1 0
+move 99 from 4 to 2: 3 2 1 0
+add 1 at 7: 3 2 1 0
+move 0 from 3 to 2: 3 2 0 1
+add 11 4 0: 3 2 0 1 11 4
+add 10 10: 3 2 0 1 11 4 10
+move 1 from 3 to 4: 3 2 0 11 1 4 10
+add 7: 3 2 0 11 1 4 10 7
+add 2 8: 3 2 0 11 1 4 10 7 8
+move 0 from 2 to 0: 0 3 2 11 1 4 10 7 8
+remove 8 at 8: 0 3 2 11 1 4 10 7
+add 0: 0 3 2 11 1 4 10 7
+add 7 10 9: 0 3 2 11 1 4 10 7 9
+add 7 8: 0 3 2 11 1 4 10 7 9 8
+add 0: 0 3 2 11 1 4 10 7 9 8
+add 6: 0 3 2 11 1 4 10 7 9 8 6
+add 2 9: 0 3 2 11 1 4 10 7 9 8 6
+remove 9 at 8: 0 3 2 11 1 4 10 7 8 6
+add 4 11 at 4: 0 3 2 11 1 4 10 7 8 6
+remove 4 at 5: 0 3 2 11 1 10 7 8 6
+move 8 from 7 to 2: 0 3 8 2 11 1 10 7 6
+liked: 5 4 3 2 1 0
+unlike 2: 5 4 3 1 0
+undo 2: 5 4 3 2 1 0
+like 6: 6 5 4 3 2 1 0
+like 1: 6 5 4 3 2 1 0
+move 4 above 3: 6 5 4 3 2 1 0
+like 1: 6 5 4 3 2 1 0
+like 0: 6 5 4 3 2 1 0
+like 7: 7 6 5 4 3 2 1 0
+move 4 last: 7 6 5 3 2 1 0 4
+like 0: 7 6 5 3 2 1 0 4
+move 3 above 5: 7 6 3 5 2 1 0 4
+like 0: 7 6 3 5 2 1 0 4
+unlike 5: 7 6 3 2 1 0 4
+like 7: 7 6 3 2 1 0 4
+undo 5: 7 6 3 5 2 1 0 4
+move 7 last: 6 3 5 2 1 0 4 7
+playlist: 2 1 0
+add 0 1 4 at 9: 2 1 0 4
+remove 99 at 7: 2 1 0 4
+add 2 3 7 at 9: 2 1 0 4 3 7
+add 9 2 9: 2 1 0 4 3 7 9
+add 2 2 at 3: 2 1 0 4 3 7 9
+move 2 from 0 to 5: 1 0 4 3 7 2 9
+move 0 from 1 to 2: 1 4 0 3 7 2 9
+add 4 6 0 at 5: 1 4 0 3 7 6 2 9
+add 5 0: 1 4 0 3 7 6 2 9 5
+add 0 2: 1 4 0 3 7 6 2 9 5
+add 2 5 0 at 8: 1 4 0 3 7 6 2 9 5
+move 99 from 9 to 8: 1 4 0 3 7 6 2 9 5
+move 99 from 9 to 1: 1 4 0 3 7 6 2 9 5
+add 4: 1 4 0 3 7 6 2 9 5
+add 3 9 at 7: 1 4 0 3 7 6 2 9 5
+move 99 from 9 to 8: 1 4 0 3 7 6 2 9 5
+remove 5 at 8: 1 4 0 3 7 6 2 9
+remove 7 at 4: 1 4 0 3 6 2 9
+add 4 7 3 at 7: 1 4 0 3 6 2 9 7
+add 3 6: 1 4 0 3 6 2 9 7
+liked: 4 3 2 1 0
+like 4: 4 3 2 1 0
+unlike 1: 4 3 2 0
+undo 1: 4 3 2 1 0
+unlike 7: 4 3 2 1 0
+move 2 above 0: 4 3 1 2 0
+unlike 3: 4 1 2 0
+undo 3: 4 3 1 2 0
+unlike 3: 4 1 2 0
+like 4: 4 1 2 0
+move 0 above 2: 4 1 0 2
+unlike 0: 4 1 2
+like 2: 4 1 2
+unlike 3: 4 1 2
+undo 3: 4 3 1 2
+playlist: 3 2 1 0
+move 99 from 4 to 3: 3 2 1 0
+remove 99 at 9: 3 2 1 0
+remove 99 at 9: 3 2 1 0
+add 9 0 at 4: 3 2 1 0 9
+remove 99 at 7: 3 2 1 0 9
+remove 3 at 0: 2 1 0 9
+add 11 11 7 at 8: 2 1 0 9 11 7
+add 9 0 at 4: 2 1 0 9 11 7
+move 1 from 1 to 2: 2 0 1 9 11 7
+add 3 at 6: 2 0 1 9 11 7 3
+add 10 8 at 4: 2 0 1 9 10 8 11 7 3
+move 10 from 4 to 1: 2 10 0 1 9 8 11 7 3
+move 11 from 6 to 7: 2 10 0 1 9 8 7 11 3
+add 1 at 4: 2 10 0 1 9 8 7 11 3
+add 3 3 1 at 5: 2 10 0 1 9 8 7 11 3
+move 10 from 1 to 9: 2 10 0 1 9 8 7 11 3
+add 9 at 7: 2 10 0 1 9 8 7 11 3
+remove 8 at 5: 2 10 0 1 9 7 11 3
+move 9 from 4 to 1: 2 9 10 0 1 7 11 3
+remove 99 at 9: 2 9 10 0 1 7 11 3
+liked: 2 1 0
+like 3: 3 2 1 0
+like 0: 3 2 1 0
+unlike 0: 3 2 1
+move 1 last: 3 2 1
+like 4: 4 3 2 1
+move 1 above 4: 1 4 3 2
+unlike 2: 1 4 3
+like 7: 7 1 4 3
+unlike 7: 1 4 3
+unlike 6: 1 4 3
+undo 2: 1 4 3 2
+unlike 2: 1 4 3
+like 2: 2 1 4 3
+like 7: 7 2 1 4 3
+playlist: 2 1 0
+add 8 3 at 1: 2 8 3 1 0
+move 99 from 6 to 9: 2 8 3 1 0
+move 99 from 9 to 1: 2 8 3 1 0
+add 8: 2 8 3 1 0
+add 0 10 at 7: 2 8 3 1 0 10
+add 3 5 6: 2 8 3 1 0 10 5 6
+add 9 2: 2 8 3 1 0 10 5 6 9
+add 3 10: 2 8 3 1 0 10 5 6 9
+add 3: 2 8 3 1 0 10 5 6 9
+add 4 10: 2 8 3 1 0 10 5 6 9 4
+add 9 9 7: 2 8 3 1 0 10 5 6 9 4 7
+add 9 9 4: 2 8 3 1 0 10 5 6 9 4 7
+add 2: 2 8 3 1 0 10 5 6 9 4 7
+move 0 from 4 to 6: 2 8 3 1 10 5 0 6 9 4 7
+add 10 2 8: 2 8 3 1 10 5 0 6 9 4 7
+remove 3 at 2: 2 8 1 10 5 0 6 9 4 7
+move 9 from 7 to 3: 2 8 1 9 10 5 0 6 4 7
+move 1 from 2 to 1: 2 1 8 9 10 5 0 6 4 7
+add 8 5 7 at 0: 2 1 8 9 10 5 0 6 4 7
+add 9 at 5: 2 1 8 9 10 5 0 6 4 7
+liked: 1 0
+unlike 0: 1
+unlike 4: 1
+unlike 2: 1
+move 1 last: 1
+like 2: 2 1
+like 5: 5 2 1
+unlike 1: 5 2
+like 2: 5 2
+move 5 last: 2 5
+undo 1: 2 1 5
+unlike 7: 2 1 5
+like 3: 3 2 1 5
+like 4: 4 3 2 1 5
+move 4 last: 3 2 1 5 4
+unlike 3: 2 1 5 4
+like 7: 7 2 1 5 4
+playlist: 1 0
+remove 99 at 4: 1 0
+add 1 7 6 at 4: 1 0 7 6
+remove 6 at 3: 1 0 7
+move 99 from 3 to 5: 1 0 7
+add 0 3: 1 0 7 3
+remove 99 at 7: 1 0 7 3
+add 2 11 10: 1 0 7 3 2 11 10
+add 6 1: 1 0 7 3 2 11 10 6
+add 4 10 0: 1 0 7 3 2 11 10 6 4
+remove 6 at 7: 1 0 7 3 2 11 10 4
+add 4 8 at 8: 1 0 7 3 2 11 10 4 8
+move 4 from 7 to 3: 1 0 7 4 3 2 11 10 8
+move 3 from 4 to 9: 1 0 7 4 3 2 11 10 8
+add 0 0 7: 1 0 7 4 3 2 11 10 8
+remove 2 at 5: 1 0 7 4 3 11 10 8
+add 4 3 6: 1 0 7 4 3 11 10 8 6
+move 6 from 8 to 9: 1 0 7 4 3 11 10 8 6
+move 1 from 0 to 4: 0 7 4 3 1 11 10 8 6
+move 0 from 0 to 2: 7 4 0 3 1 11 10 8 6
+remove 8 at 7: 7 4 0 3 1 11 10 6
+liked: 3 2 1 0
+unlike 0: 3 2 1
+move 3 above 1: 2 3 1
+unlike 6: 2 3 1
+unlike 6: 2 3 1
+like 5: 5 2 3 1
+like 7: 7 5 2 3 1
+like 1: 7 5 2 3 1
+move 7 above 3: 5 2 7 3 1
+unlike 3: 5 2 7 1
+move 5 last: 2 7 1 5
+undo 3: 2 7 3 1 5
+unlike 7: 2 3 1 5
+unlike 7: 2 3 1 5
+undo 7: 2 7 3 1 5
+unlike 5: 2 7 3 1
+like 2: 2 7 3 1
+undo 5: 2 7 3 1 5
+move 3 above 1: 2 7 3 1 5
+playlist: 1 0
+add 3 7: 1 0 3 7
+move 99 from 9 to 0: 1 0 3 7
+add 9 1 at 1: 1 9 0 3 7
+move 0 from 2 to 3: 1 9 3 0 7
+remove 9 at 1: 1 3 0 7
+add 5 at 8: 1 3 0 7 5
+add 6: 1 3 0 7 5 6
+add 1: 1 3 0 7 5 6
+add 4 at 7: 1 3 0 7 5 6 4
+move 99 from 7 to 5: 1 3 0 7 5 6 4
+move 3 from 1 to 7: 1 3 0 7 5 6 4
+move 3 from 1 to 8: 1 3 0 7 5 6 4
+remove 99 at 8: 1 3 0 7 5 6 4
+move 1 from 0 to 4: 3 0 7 5 1 6 4
+remove 0 at 1: 3 7 5 1 6 4
+add 2 10 3: 3 7 5 1 6 4 2 10
+add 1 11 at 9: 3 7 5 1 6 4 2 10 11
+remove 2 at 6: 3 7 5 1 6 4 10 11
+remove 11 at 7: 3 7 5 1 6 4 10
+remove 99 at 8: 3 7 5 1 6 4 10
+liked: 3 2 1 0
+move 1 above 0: 3 2 1 0
+move 0 above 3: 0 3 2 1
+move 3 above 1: 0 2 3 1
+like 7: 7 0 2 3 1
+move 7 above 2: 0 7 2 3 1
+unlike 6: 0 7 2 3 1
+move 0 above 2: 7 0 2 3 1
+like 5: 5 7 0 2 3 1
+unlike 2: 5 7 0 3 1
+move 7 above 0: 5 7 0 3 1
+unlike 4: 5 7 0 3 1
+playlist: 6 5 4 3 2 1 0
+remove 0 at 6: 6 5 4 3 2 1
+move 6 from 0 to 7: 6 5 4 3 2 1
+add 8 0 10 at 1: 6 8 0 10 5 4 3 2 1
+add 1 4 3: 6 8 0 10 5 4 3 2 1
+move 6 from 0 to 6: 8 0 10 5 4 3 6 2 1
+add 4: 8 0 10 5 4 3 6 2 1
+remove 4 at 4: 8 0 10 5 3 6 2 1
+remove 99 at 9: 8 0 10 5 3 6 2 1
+add 7 at 6: 8 0 10 5 3 6 7 2 1
+add 10 at 3: 8 0 10 5 3 6 7 2 1
+add 2 0 0: 8 0 10 5 3 6 7 2 1
+remove 0 at 1: 8 10 5 3 6 7 2 1
+remove 7 at 5: 8 10 5 3 6 2 1
+add 5: 8 10 5 3 6 2 1
+add 4 4 6: 8 10 5 3 6 2 1 4
+move 99 from 8 to 4: 8 10 5 3 6 2 1 4
+add 5 5 0: 8 10 5 3 6 2 1 4 0
+add 3 2 1: 8 10 5 3 6 2 1 4 0
+remove 99 at 9: 8 10 5 3 6 2 1 4 0
+remove 1 at 6: 8 10 5 3 6 2 4 0
+liked: 1 0
+like 6: 6 1 0
+like 5: 5 6 1 0
+unlike 7: 5 6 1 0
+move 5 above 1: 6 5 1 0
+unlike 1: 6 5 0
+unlike 7: 6 5 0
+undo 1: 6 5 1 0
+unlike 0: 6 5 1
+unlike 2: 6 5 1
+like 4: 4 6 5 1
+like 4: 4 6 5 1
+move 4 above 5: 6 4 5 1
+move 1 above 6: 1 6 4 5
+like 4: 1 6 4 5
+undo 0: 1 6 4 5 0
+like 4: 1 6 4 5 0
+playlist:
+add 1 at 3: 1
+add 7 at 0: 7 1
+add 8 at 2: 7 1 8
+add 8 1 8: 7 1 8
+add 1 at 6: 7 1 8
+move 99 from 4 to 1: 7 1 8
+move 99 from 4 to 0: 7 1 8
+remove 99 at 7: 7 1 8
+move 99 from 5 to 8: 7 1 8
+add 6: 7 1 8 6
+move 8 from 2 to 3: 7 1 6 8
+move 99 from 6 to 8: 7 1 6 8
+add 0 at 0: 0 7 1 6 8
+add 10 at 4: 0 7 1 6 10 8
+move 99 from 8 to 1: 0 7 1 6 10 8
+remove 99 at 7: 0 7 1 6 10 8
+move 0 from 0 to 1: 7 0 1 6 10 8
+move 99 from 9 to 4: 7 0 1 6 10 8
+add 0 at 4: 7 0 1 6 10 8
+move 10 from 4 to 4: 7 0 1 6 10 8
+liked: 2 1 0
+unlike 1: 2 0
+unlike 5: 2 0
+undo 1: 2 1 0
+like 3: 3 2 1 0
+move 3 above 0: 2 1 3 0
+like 6: 6 2 1 3 0
+move 0 above 6: 0 6 2 1 3
+unlike 0: 6 2 1 3
+unlike 6: 2 1 3
+undo 0: 0 2 1 3
+undo 6: 0 6 2 1 3
+unlike 7: 0 6 2 1 3
+like 1: 0 6 2 1 3
+like 6: 0 6 2 1 3
+playlist: 4 3 2 1 0
+add 2 at 0: 4 3 2 1 0
+add 8 10 at 2: 4 3 8 10 2 1 0
+remove 1 at 5: 4 3 8 10 2 0
+add 1 10 9: 4 3 8 10 2 0 1 9
+add 5: 4 3 8 10 2 0 1 9 5
+add 7 at 1: 4 7 3 8 10 2 0 1 9 5
+add 11 8 10 at 4: 4 7 3 8 11 10 2 0 1 9 5
+remove 3 at 2: 4 7 8 11 10 2 0 1 9 5
+add 0 7 1 at 3: 4 7 8 11 10 2 0 1 9 5
+add 7: 4 7 8 11 10 2 0 1 9 5
+remove 1 at 7: 4 7 8 11 10 2 0 9 5
+add 8 at 3: 4 7 8 11 10 2 0 9 5
+add 10: 4 7 8 11 10 2 0 9 5
+add 5 at 8: 4 7 8 11 10 2 0 9 5
+add 6 at 6: 4 7 8 11 10 2 6 0 9 5
+remove 11 at 3: 4 7 8 10 2 6 0 9 5
+add 11: 4 7 8 10 2 6 0 9 5 11
+remove 0 at 6: 4 7 8 10 2 6 9 5 11
+move 6 from 5 to 1: 4 6 7 8 10 2 9 5 11
+remove 10 at 4: 4 6 7 8 2 9 5 11
+liked: 5 4 3 2 1 0
+like 5: 5 4 3 2 1 0
+move 3 above 5: 3 5 4 2 1 0
+unlike 1: 3 5 4 2 0
+unlike 7: 3 5 4 2 0
+unlike 7: 3 5 4 2 0
+undo 1: 3 5 4 2 1 0
+unlike 5: 3 4 2 1 0
+unlike 5: 3 4 2 1 0
+like 4: 3 4 2 1 0
+move 2 above 0: 3 4 1 2 0
+unlike 0: 3 4 1 2
+undo 0: 3 4 1 2 0
+undo 5: 3 5 4 1 2 0
+move 3 above 0: 5 4 1 2 3 0
+unlike 7: 5 4 1 2 3 0
+playlist:
+move 99 from 1 to 6:
+move 99 from 9 to 8:
+add 11 4 at 3: 11 4
+add 9: 11 4 9
+add 10 9 9 at 8: 11 4 9 10
+add 2 8 at 5: 11 4 9 10 2 8
+move 4 from 1 to 1: 11 4 9 10 2 8
+add 5 10: 11 4 9 10 2 8 5
+remove 2 at 4: 11 4 9 10 8 5
+add 8: 11 4 9 10 8 5
+move 4 from 1 to 4: 11 9 10 8 4 5
+add 3 4: 11 9 10 8 4 5 3
+move 99 from 7 to 7: 11 9 10 8 4 5 3
+add 0 2 11 at 7: 11 9 10 8 4 5 3 0 2
+remove 10 at 2: 11 9 8 4 5 3 0 2
+remove 4 at 3: 11 9 8 5 3 0 2
+move 9 from 1 to 2: 11 8 9 5 3 0 2
+remove 99 at 9: 11 8 9 5 3 0 2
+add 1 at 9: 11 8 9 5 3 0 2 1
+add 6: 11 8 9 5 3 0 2 1 6
+liked: 0
+unlike 4: 0
+like 4: 4 0
+move 0 last: 4 0
+move 0 above 4: 0 4
+unlike 3: 0 4
+like 1: 1 0 4
+unlike 2: 1 0 4
+unlike 7: 1 0 4
+like 3: 3 1 0 4
+like 6: 6 3 1 0 4
+playlist: 5 4 3 2 1 0
+add 3 at 0: 5 4 3 2 1 0
+move 1 from 4 to 2: 5 4 1 3 2 0
+add 5 2 at 5: 5 4 1 3 2 0
+move 99 from 7 to 7: 5 4 1 3 2 0
+remove 1 at 2: 5 4 3 2 0
+add 8 5 3 at 1: 5 8 4 3 2 0
+add 0 3 10: 5 8 4 3 2 0 10
+add 5 10 at 9: 5 8 4 3 2 0 10
+move 4 from 2 to 8: 5 8 4 3 2 0 10
+move 10 from 6 to 9: 5 8 4 3 2 0 10
+add 1 1 at 2: 5 8 1 4 3 2 0 10
+move 99 from 9 to 9: 5 8 1 4 3 2 0 10
+add 8 2 5: 5 8 1 4 3 2 0 10
+move 8 from 1 to 8: 5 8 1 4 3 2 0 10
+move 99 from 9 to 8: 5 8 1 4 3 2 0 10
+move 8 from 1 to 7: 5 1 4 3 2 0 10 8
+add 0 at 4: 5 1 4 3 2 0 10 8
+add 3 8 at 4: 5 1 4 3 2 0 10 8
+move 4 from 2 to 5: 5 1 3 2 0 4 10 8
+add 2 1 7: 5 1 3 2 0 4 10 8 7
+liked: 2 1 0
+unlike 1: 2 0
+undo 1: 2 1 0
+unlike 4: 2 1 0
+move 2 above 0: 1 2 0
+move 0 above 2: 1 0 2
+move 2 last: 1 0 2
+unlike 3: 1 0 2
+unlike 3: 1 0 2
+unlike 2: 1 0
+unlike 1: 0
+like 7: 7 0
+unlike 4: 7 0
+undo 2: 7 0 2
+like 0: 7 0 2
+playlist: 2 1 0
+remove 99 at 4: 2 1 0
+add 8 at 1: 2 8 1 0
+add 8 6 7: 2 8 1 0 6 7
+move 0 from 3 to 0: 0 2 8 1 6 7
+move 8 from 2 to 0: 8 0 2 1 6 7
+add 11 6 5: 8 0 2 1 6 7 11 5
+add 2 at 6: 8 0 2 1 6 7 11 5
+remove 99 at 8: 8 0 2 1 6 7 11 5
+remove 2 at 2: 8 0 1 6 7 11 5
+add 7: 8 0 1 6 7 11 5
+remove 0 at 1: 8 1 6 7 11 5
+move 6 from 2 to 9: 8 1 6 7 11 5
+move 7 from 3 to 4: 8 1 6 11 7 5
+move 99 from 7 to 0: 8 1 6 11 7 5
+remove 6 at 2: 8 1 11 7 5
+move 99 from 9 to 5: 8 1 11 7 5
+add 11 5 9 at 6: 8 1 11 7 5 9
+add 8 at 1: 8 1 11 7 5 9
+add 4 7: 8 1 11 7 5 9 4
+add 8 at 7: 8 1 11 7 5 9 4
+liked:
+unlike 7:
+like 1: 1
+unlike 2: 1
+like 5: 5 1
+like 6: 6 5 1
+unlike 0: 6 5 1
+unlike 3: 6 5 1
+like 2: 2 6 5 1
+like 1: 2 6 5 1
+playlist: 2 1 0
+add 5 11: 2 1 0 5 11
+remove 99 at 9: 2 1 0 5 11
+add 11 5 1: 2 1 0 5 11
+add 8 6 0: 2 1 0 5 11 8 6
+move 99 from 9 to 3: 2 1 0 5 11 8 6
+remove 8 at 5: 2 1 0 5 11 6
+remove 99 at 7: 2 1 0 5 11 6
+add 10 3 at 6: 2 1 0 5 11 6 10 3
+add 10 2: 2 1 0 5 11 6 10 3
+move 99 from 8 to 2: 2 1 0 5 11 6 10 3
+add 4 5 at 0: 4 2 1 0 5 11 6 10 3
+move 4 from 0 to 7: 2 1 0 5 11 6 10 4 3
+move 10 from 6 to 6: 2 1 0 5 11 6 10 4 3
+add 1 8 4: 2 1 0 5 11 6 10 4 3 8
+add 4 2: 2 1 0 5 11 6 10 4 3 8
+remove 6 at 5: 2 1 0 5 11 10 4 3 8
+remove 3 at 7: 2 1 0 5 11 10 4 8
+move 0 from 2 to 6: 2 1 5 11 10 4 0 8
+add 4 7 9 at 1: 2 7 9 1 5 11 10 4 0 8
+add 8 2 at 6: 2 7 9 1 5 11 10 4 0 8
+liked: 4 3 2 1 0
+move 2 above 1: 4 3 2 1 0
+move 1 above 3: 4 1 3 2 0
+like 5: 5 4 1 3 2 0
+unlike 6: 5 4 1 3 2 0
+move 0 last: 5 4 1 3 2 0
+like 3: 5 4 1 3 2 0
+like 3: 5 4 1 3 2 0
+move 1 above 3: 5 4 1 3 2 0
+like 3: 5 4 1 3 2 0
+unlike 4: 5 1 3 2 0
+unlike 7: 5 1 3 2 0
+playlist: 3 2 1 0
+move 0 from 3 to 0: 0 3 2 1
+move 99 from 5 to 7: 0 3 2 1
+move 99 from 7 to 2: 0 3 2 1
+add 0 2 8 at 6: 0 3 2 1 8
+move 99 from 6 to 5: 0 3 2 1 8
+move 3 from 1 to 8: 0 3 2 1 8
+remove 2 at 2: 0 3 1 8
+add 8 10 5: 0 3 1 8 10 5
+move 5 from 5 to 8: 0 3 1 8 10 5
+remove 1 at 2: 0 3 8 10 5
+add 5 7 11 at 7: 0 3 8 10 5 7 11
+add 10: 0 3 8 10 5 7 11
+add 3 at 4: 0 3 8 10 5 7 11
+add 10 1 at 5: 0 3 8 10 5 1 7 11
+move 11 from 7 to 1: 0 11 3 8 10 5 1 7
+move 8 from 3 to 2: 0 11 8 3 10 5 1 7
+move 0 from 0 to 1: 11 0 8 3 10 5 1 7
+move 99 from 8 to 2: 11 0 8 3 10 5 1 7
+move 11 from 0 to 0: 11 0 8 3 10 5 1 7
+move 7 from 7 to 8: 11 0 8 3 10 5 1 7
+liked: 1 0
+like 7: 7 1 0
+move 0 above 7: 0 7 1
+move 7 last: 0 1 7
+like 2: 2 0 1 7
+move 0 above 2: 0 2 1 7
+move 7 above 0: 7 0 2 1
+unlike 7: 0 2 1
+unlike 5: 0 2 1
+move 1 above 2: 0 1 2
+undo 7: 7 0 1 2
+move 1 above 2: 7 0 1 2
+like 5: 5 7 0 1 2
+move 5 last: 7 0 1 2 5
+move 1 above 2: 7 0 1 2 5
+unlike 7: 0 1 2 5
+playlist: 3 2 1 0
+remove 3 at 0: 2 1 0
+add 8 10 at 9: 2 1 0 8 10
+add 5 9 at 5: 2 1 0 8 10 5 9
+move 8 from 3 to 8: 2 1 0 8 10 5 9
+add 0 1 5: 2 1 0 8 10 5 9
+remove 99 at 9: 2 1 0 8 10 5 9
+move 1 from 1 to 3: 2 0 8 1 10 5 9
+remove 5 at 5: 2 0 8 1 10 9
+move 10 from 4 to 8: 2 0 8 1 10 9
+move 99 from 8 to 9: 2 0 8 1 10 9
+remove 99 at 6: 2 0 8 1 10 9
+add 2 8 at 6: 2 0 8 1 10 9
+add 6: 2 0 8 1 10 9 6
+move 99 from 8 to 6: 2 0 8 1 10 9 6
+move 99 from 9 to 4: 2 0 8 1 10 9 6
+move 9 from 5 to 6: 2 0 8 1 10 6 9
+add 2 5 at 2: 2 0 5 8 1 10 6 9
+add 6: 2 0 5 8 1 10 6 9
+move 6 from 6 to 2: 2 0 6 5 8 1 10 9
+remove 2 at 0: 0 6 5 8 1 10 9
+liked: 5 4 3 2 1 0
+like 2: 5 4 3 2 1 0
+unlike 7: 5 4 3 2 1 0
+move 0 above 3: 5 4 0 3 2 1
+move 5 above 3: 4 0 5 3 2 1
+like 1: 4 0 5 3 2 1
+like 2: 4 0 5 3 2 1
+unlike 6: 4 0 5 3 2 1
+like 1: 4 0 5 3 2 1
+like 7: 7 4 0 5 3 2 1
+unlike 7: 4 0 5 3 2 1
+unlike 1: 4 0 5 3 2
+undo 1: 4 0 5 3 2 1
+move 2 last: 4 0 5 3 1 2
+unlike 1: 4 0 5 3 2
+like 2: 4 0 5 3 2
+like 6: 6 4 0 5 3 2
+unlike 1: 6 4 0 5 3 2
+playlist: 4 3 2 1 0
+add 4 5: 4 3 2 1 0 5
+add 2 3 at 8: 4 3 2 1 0 5
+move 0 from 4 to 6: 4 3 2 1 0 5
+remove 99 at 7: 4 3 2 1 0 5
+add 2 1: 4 3 2 1 0 5
+add 5 10 at 2: 4 3 10 2 1 0 5
+move 4 from 0 to 9: 4 3 10 2 1 0 5
+remove 0 at 5: 4 3 10 2 1 5
+remove 5 at 5: 4 3 10 2 1
+add 8 0: 4 3 10 2 1 8 0
+remove 8 at 5: 4 3 10 2 1 0
+move 0 from 5 to 1: 4 0 3 10 2 1
+add 6: 4 0 3 10 2 1 6
+move 4 from 0 to 6: 0 3 10 2 1 6 4
+add 10 5: 0 3 10 2 1 6 4 5
+add 0: 0 3 10 2 1 6 4 5
+add 10 6 at 3: 0 3 10 2 1 6 4 5
+add 9 2 at 9: 0 3 10 2 1 6 4 5 9
+add 8 1: 0 3 10 2 1 6 4 5 9 8
+move 9 from 8 to 1: 0 9 3 10 2 1 6 4 5 8
+liked: 6 5 4 3 2 1 0
+unlike 7: 6 5 4 3 2 1 0
+unlike 7: 6 5 4 3 2 1 0
+unlike 1: 6 5 4 3 2 0
+undo 1: 6 5 4 3 2 1 0
+unlike 3: 6 5 4 2 1 0
+like 1: 6 5 4 2 1 0
+undo 3: 6 5 4 3 2 1 0
+like 1: 6 5 4 3 2 1 0
+unlike 5: 6 4 3 2 1 0
+undo 5: 6 5 4 3 2 1 0
+move 5 above 4: 6 5 4 3 2 1 0
+move 5 above 2: 6 4 3 5 2 1 0
+like 0: 6 4 3 5 2 1 0
+unlike 5: 6 4 3 2 1 0
+unlike 3: 6 4 2 1 0
+like 5: 5 6 4 2 1 0
+like 6: 5 6 4 2 1 0
+playlist: 3 2 1 0
+move 99 from 5 to 5: 3 2 1 0
+remove 99 at 8: 3 2 1 0
+add 6 9 at 3: 3 2 1 6 9 0
+remove 99 at 9: 3 2 1 6 9 0
+add 7 9: 3 2 1 6 9 0 7
+add 10 7 at 5: 3 2 1 6 9 10 0 7
+add 7 3: 3 2 1 6 9 10 0 7
+add 5 2 at 8: 3 2 1 6 9 10 0 7 5
+remove 5 at 8: 3 2 1 6 9 10 0 7
+add 6: 3 2 1 6 9 10 0 7
+add 4 5 8: 3 2 1 6 9 10 0 7 4 5 8
+remove 9 at 4: 3 2 1 6 10 0 7 4 5 8
+remove 4 at 7: 3 2 1 6 10 0 7 5 8
+remove 0 at 5: 3 2 1 6 10 7 5 8
+add 11 0: 3 2 1 6 10 7 5 8 11 0
+move 10 from 4 to 8: 3 2 1 6 7 5 8 11 10 0
+add 0 5: 3 2 1 6 7 5 8 11 10 0
+add 7: 3 2 1 6 7 5 8 11 10 0
+remove 1 at 2: 3 2 6 7 5 8 11 10 0
+add 6 1 10 at 4: 3 2 6 7 1 5 8 11 10 0
+liked: 0
+like 5: 5 0
+like 0: 5 0
+like 3: 3 5 0
+unlike 0: 3 5
+unlike 6: 3 5
+unlike 0: 3 5
+unlike 7: 3 5
+unlike 6: 3 5
+move 3 above 5: 3 5
+unlike 7: 3 5
+move 5 last: 3 5
+unlike 0: 3 5
+unlike 5: 3
+playlist: 2 1 0
+add 0 4 at 1: 2 4 1 0
+add 6 at 6: 2 4 1 0 6
+add 1 1: 2 4 1 0 6
+remove 99 at 5: 2 4 1 0 6
+move 99 from 8 to 5: 2 4 1 0 6
+add 0 10 4: 2 4 1 0 6 10
+move 0 from 3 to 5: 2 4 1 6 10 0
+add 10 9 at 2: 2 4 9 1 6 10 0
+move 6 from 4 to 0: 6 2 4 9 1 10 0
+add 10 9: 6 2 4 9 1 10 0
+move 9 from 3 to 6: 6 2 4 1 10 0 9
+move 2 from 1 to 6: 6 4 1 10 0 9 2
+remove 99 at 9: 6 4 1 10 0 9 2
+remove 99 at 7: 6 4 1 10 0 9 2
+add 4 10: 6 4 1 10 0 9 2
+add 7 4 at 6: 6 4 1 10 0 9 7 2
+add 6 9 6: 6 4 1 10 0 9 7 2
+add 11 1 4 at 9: 6 4 1 10 0 9 7 2 11
+remove 99 at 9: 6 4 1 10 0 9 7 2 11
+add 6: 6 4 1 10 0 9 7 2 11
+liked: 6 5 4 3 2 1 0
+like 6: 6 5 4 3 2 1 0
+unlike 6: 5 4 3 2 1 0
+unlike 7: 5 4 3 2 1 0
+undo 6: 6 5 4 3 2 1 0
+move 2 above 5: 6 2 5 4 3 1 0
+like 2: 6 2 5 4 3 1 0
+move 2 above 4: 6 5 2 4 3 1 0
+move 5 above 0: 6 2 4 3 1 5 0
+like 4: 6 2 4 3 1 5 0
+like 4: 6 2 4 3 1 5 0
+move 6 above 3: 2 4 6 3 1 5 0
+like 5: 2 4 6 3 1 5 0
+unlike 3: 2 4 6 1 5 0
+move 1 above 6: 2 4 1 6 5 0
+move 6 last: 2 4 1 5 0 6
+unlike 7: 2 4 1 5 0 6
+undo 3: 2 4 1 3 5 0 6
+unlike 6: 2 4 1 3 5 0
