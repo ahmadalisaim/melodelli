@@ -1,0 +1,511 @@
+import { current, type Track } from "@looptone/core";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackIcon } from "./components/Icons";
+import { PhoneDock } from "./components/PhoneDock";
+import { PlayerBar } from "./components/PlayerBar";
+import { QueuePanel } from "./components/QueuePanel";
+import { Sidebar } from "./components/Sidebar";
+import { Spotlight } from "./components/Spotlight";
+import { Toast, useToast } from "./components/Toast";
+import { DownloadsProvider } from "./library/useDownloads";
+import { LibraryProvider } from "./library/useLibrary";
+import { MiniBroadcast } from "./mini/channel";
+import { MiniPip, useMiniPlayer } from "./mini/useMiniPlayer";
+import { inDesktopApp } from "./platform";
+import { endAndroidSplash } from "./player/androidMedia";
+import { type CurrentSong, usePaused } from "./player/nowPlaying";
+import { RadioContext } from "./player/radio";
+import { useAudioState } from "./player/useAudioState";
+import { usePlayer } from "./player/usePlayer";
+import { queries } from "./queries";
+import { type Navigation, NavigationContext, parseUrl, type Route, routeUrl } from "./route";
+import { AlbumScreen } from "./screens/Album";
+import { ArtistScreen } from "./screens/Artist";
+import { ConcertDetailScreen } from "./screens/ConcertDetail";
+import { ConcertsScreen } from "./screens/Concerts";
+import { DownloadedScreen } from "./screens/Downloaded";
+import { ExploreScreen } from "./screens/Explore";
+import { HomeScreen } from "./screens/Home";
+import { LibraryScreen } from "./screens/Library";
+import { LikedScreen } from "./screens/Liked";
+import { ListingScreen } from "./screens/Listing";
+import { LocalFilesScreen } from "./screens/LocalFiles";
+import { LyricsPanel } from "./screens/LyricsPanel";
+import { NowPlaying } from "./screens/NowPlaying";
+import { PlaylistScreen } from "./screens/Playlist";
+import { RadioScreen } from "./screens/Radio";
+import { type FocusRequest, SearchScreen } from "./screens/Search";
+import { ServerScreen } from "./screens/Server";
+import { SettingsScreen } from "./screens/Settings";
+import { StatsScreen } from "./screens/Stats";
+import { StudioScreen } from "./screens/Studio";
+import { FirstTaste, TasteScreen } from "./screens/Taste";
+
+const HOME: Route = { name: "home" };
+
+/** What the app keeps in each browser-history entry. */
+type Entry = { depth: number };
+
+const depthOf = (state: unknown): number => {
+  const depth = (state as Partial<Entry> | null)?.depth;
+  return typeof depth === "number" ? depth : 0;
+};
+
+/** The screen the address bar names; Home for a path that names none. */
+const screenInUrl = () => parseUrl(location) ?? { route: HOME, query: "" };
+
+export function App() {
+  const [toast, notify, dismissToast] = useToast();
+  // Null until the owner saved or skipped the first-launch picks. If the server is down, the app
+  // goes on without asking: its screens say what is wrong.
+  const taste = useQuery(queries.taste());
+  // Nothing shows until that is known: the Android app keeps its splash screen for as long.
+  const shown = !taste.isPending;
+  useEffect(() => {
+    if (shown) endAndroidSplash();
+  }, [shown]);
+  const player = usePlayer(notify);
+  const mini = useMiniPlayer(notify);
+  const playingId = current(player.state.queue)?.id ?? null;
+  const paused = usePaused(player.audio);
+  const nowPlaying = useMemo<CurrentSong | null>(
+    () => (playingId ? { id: playingId, paused } : null),
+    [playingId, paused],
+  );
+  const [queueOpen, setQueueOpen] = useState(true);
+  const [sideTab, setSideTab] = useState<"queue" | "lyrics">("queue");
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const audioNow = useAudioState(player.audio);
+  /** Now Playing covers the screens until it is closed or the user goes to another screen. */
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const showNowPlaying = lyricsOpen && playingId !== null;
+  const closeNowPlaying = useCallback(() => setLyricsOpen(false), []);
+
+  /**
+   * The screen comes from the URL, and the browser's history is the app's: its Back and Forward
+   * move between screens. Each entry remembers its depth, the screens opened since the sidebar
+   * last started over, so the app's own Back shows only where it leads to one of them.
+   */
+  const [opened] = useState(screenInUrl);
+  const [route, setRoute] = useState(opened.route);
+  const [depth, setDepth] = useState(() => depthOf(window.history.state));
+  /** Kept here so that the search survives a visit to an artist or an album. */
+  const [query, setQuery] = useState(opened.query);
+  const queryNow = useRef(query);
+  queryNow.current = query;
+  const main = useRef<HTMLElement>(null);
+
+  const go = useCallback((to: Route, depth: number, query = queryNow.current) => {
+    window.history.pushState({ depth } satisfies Entry, "", routeUrl(to, query));
+    setRoute(to);
+    setDepth(depth);
+    setLyricsOpen(false);
+    main.current?.scrollTo(0, 0);
+  }, []);
+  const back = useCallback(() => window.history.back(), []);
+  /** Start a new history from the sidebar or the phone dock: the app's Back hides. */
+  const startOver = useCallback((to: Route) => go(to, 0), [go]);
+  const navigation = useMemo<Navigation>(
+    () => ({
+      open: (to) => go(to, depthOf(window.history.state) + 1),
+      replace: (to) => {
+        window.history.replaceState(window.history.state, "", routeUrl(to, queryNow.current));
+        setRoute(to);
+      },
+      forget: (id) => {
+        if (location.pathname !== routeUrl({ name: "playlist", id })) return;
+        if (depthOf(window.history.state) > 0) back();
+        else startOver({ name: "library" });
+      },
+    }),
+    [go, back, startOver],
+  );
+  const navigate = navigation.open;
+
+  useEffect(() => {
+    // A path that names no screen shows Home, so its URL says so too.
+    window.history.replaceState(window.history.state, "", routeUrl(opened.route, opened.query));
+    const onPop = (e: PopStateEvent) => {
+      const shown = screenInUrl();
+      setRoute(shown.route);
+      setDepth(depthOf(e.state));
+      if (shown.route.name === "search") setQuery(shown.query);
+      setLyricsOpen(false);
+      main.current?.scrollTo(0, 0);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [opened]);
+
+  // Typing in Search keeps its URL up to date, without an entry per key.
+  useEffect(() => {
+    if (route.name !== "search") return;
+    const url = routeUrl(route, query);
+    if (url !== location.pathname + location.search)
+      window.history.replaceState(window.history.state, "", url);
+  }, [route, query]);
+
+  const [searchFocus, setSearchFocus] = useState<FocusRequest>({ selectAll: false });
+  const openSearch = useCallback(
+    (selectAll: boolean) => {
+      if (location.pathname !== "/search")
+        go({ name: "search" }, depthOf(window.history.state) + 1);
+      else {
+        setLyricsOpen(false);
+        main.current?.scrollTo(0, 0);
+      }
+      setSearchFocus({ selectAll });
+    },
+    [go],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      if (mod && (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "f")) {
+        e.preventDefault();
+        setSpotlightOpen((open) => !open);
+        return;
+      }
+      if (!mod || typing) return;
+      switch (e.key.toLowerCase()) {
+        case "p":
+          e.preventDefault();
+          player.togglePlay();
+          break;
+        case "arrowright":
+          e.preventDefault();
+          player.dispatch({ type: "next" });
+          break;
+        case "arrowleft":
+          e.preventDefault();
+          player.previous();
+          break;
+        case "arrowup":
+          e.preventDefault();
+          player.audio.volume = Math.min(1, player.audio.volume + 0.05);
+          break;
+        case "arrowdown":
+          e.preventDefault();
+          player.audio.volume = Math.max(0, player.audio.volume - 0.05);
+          break;
+        case "l":
+          e.preventDefault();
+          setLyricsOpen((open) => !open);
+          break;
+        case "u":
+          e.preventDefault();
+          setQueueOpen(true);
+          setSideTab("queue");
+          break;
+        case "s":
+          e.preventDefault();
+          player.dispatch({ type: "shuffle", on: !player.state.queue.shuffle });
+          break;
+        case "r": {
+          e.preventDefault();
+          const cur = player.state.queue.repeat;
+          const next = cur === "off" ? "all" : cur === "all" ? "one" : "off";
+          player.dispatch({ type: "repeat", repeat: next });
+          break;
+        }
+        case "1":
+          e.preventDefault();
+          startOver({ name: "home" });
+          break;
+        case "2":
+          e.preventDefault();
+          startOver({ name: "explore" });
+          break;
+        case "3":
+          e.preventDefault();
+          startOver({ name: "library" });
+          break;
+        case "4":
+          e.preventDefault();
+          startOver({ name: "radio" });
+          break;
+        case "5":
+          e.preventDefault();
+          startOver({ name: "studio" });
+          break;
+        case "6":
+          e.preventDefault();
+          startOver({ name: "settings" });
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [player, startOver]);
+
+  // Listen to Tauri desktop system tray events.
+  useEffect(() => {
+    if (!inDesktopApp) return;
+    const tauri = window.__TAURI_INTERNALS__ as
+      | {
+          invoke: (cmd: string, args?: object) => Promise<unknown>;
+          transformCallback?: (cb: () => void, once?: boolean) => number;
+        }
+      | undefined;
+    if (!tauri?.transformCallback) return;
+    let active = true;
+    const unlistenIds: { event: string; id: number }[] = [];
+    const listen = (event: string, fn: () => void) => {
+      const handler = tauri.transformCallback?.(() => {
+        if (active) fn();
+      });
+      if (handler === undefined) return;
+      tauri
+        .invoke("plugin:event|listen", { event, target: { kind: "Any" }, handler })
+        .then((id) => {
+          if (typeof id === "number") unlistenIds.push({ event, id });
+        })
+        .catch(() => {});
+    };
+    listen("tray:play-pause", () => player.togglePlay());
+    listen("tray:next", () => player.dispatch({ type: "next" }));
+    listen("tray:previous", () => player.previous());
+    return () => {
+      active = false;
+      for (const item of unlistenIds) {
+        tauri.invoke("plugin:event|unlisten", { event: item.event, eventId: item.id }).catch(() => {});
+      }
+    };
+  }, [player]);
+
+  const play = (tracks: readonly Track[], start: number) => player.play(tracks, start);
+
+  const screen = () => {
+    switch (route.name) {
+      case "home":
+        return (
+          <HomeScreen
+            player={player}
+            nowPlaying={nowPlaying}
+            onPlay={play}
+            onNavigate={navigate}
+            onOpenSearch={() => openSearch(false)}
+          />
+        );
+      case "explore":
+        return <ExploreScreen nowPlaying={nowPlaying} onPlay={play} onNavigate={navigate} />;
+      case "listing":
+        return (
+          <ListingScreen
+            key={`${route.id}-${route.params ?? ""}`}
+            id={route.id}
+            params={route.params}
+            title={route.title}
+            onPlay={play}
+            onNavigate={navigate}
+          />
+        );
+      case "radio":
+        return <RadioScreen onPlay={play} notify={notify} />;
+      case "concerts":
+        return <ConcertsScreen onNavigate={navigate} />;
+      case "concert":
+        return <ConcertDetailScreen key={route.id} id={route.id} onPlay={play} />;
+      case "studio":
+        return <StudioScreen player={player} notify={notify} />;
+      case "server":
+        return <ServerScreen onPlay={play} notify={notify} />;
+      case "search":
+        return (
+          <SearchScreen
+            query={query}
+            onQuery={setQuery}
+            focus={searchFocus}
+            nowPlaying={nowPlaying}
+            player={player}
+            onPlay={play}
+            onNavigate={navigate}
+            notify={notify}
+          />
+        );
+      case "artist":
+        return (
+          <ArtistScreen
+            key={route.id}
+            id={route.id}
+            player={player}
+            nowPlaying={nowPlaying}
+            onPlay={play}
+            onNavigate={navigate}
+          />
+        );
+      case "album":
+        return (
+          <AlbumScreen
+            key={route.id}
+            id={route.id}
+            player={player}
+            nowPlaying={nowPlaying}
+            onPlay={play}
+          />
+        );
+      case "stats":
+        return (
+          <StatsScreen
+            range={route.range}
+            player={player}
+            nowPlaying={nowPlaying}
+            onNavigate={navigate}
+          />
+        );
+      case "taste":
+        return (
+          <TasteScreen notify={notify} onDone={() => (depth > 0 ? back() : startOver(HOME))} />
+        );
+      case "settings":
+        return <SettingsScreen section={route.section} player={player} />;
+      case "library":
+        return <LibraryScreen player={player} notify={notify} />;
+      case "liked":
+        return <LikedScreen player={player} nowPlaying={nowPlaying} />;
+      case "downloaded":
+        return <DownloadedScreen player={player} nowPlaying={nowPlaying} />;
+      case "local":
+        return <LocalFilesScreen player={player} nowPlaying={nowPlaying} notify={notify} />;
+      case "playlist":
+        return (
+          <PlaylistScreen
+            key={route.id}
+            id={route.id}
+            fresh={route.fresh === true}
+            player={player}
+            nowPlaying={nowPlaying}
+          />
+        );
+    }
+  };
+
+  if (!shown) return null;
+  if (taste.data === null)
+    return (
+      <>
+        <FirstTaste notify={notify} />
+        <Toast message={toast} onDismiss={dismissToast} />
+      </>
+    );
+
+  return (
+    <LibraryProvider notify={notify}>
+      <DownloadsProvider notify={notify}>
+        <NavigationContext.Provider value={navigation}>
+          <RadioContext.Provider value={player.startRadio}>
+            <div className={showNowPlaying ? "shell np-open" : "shell"}>
+              <div className="np-stage">
+                <div className="shell-body" inert={showNowPlaying}>
+                  <Sidebar route={route} onNavigate={startOver} />
+                  <main ref={main} className="main panel scroll">
+                    {depth > 0 && (
+                      <button type="button" className="back-btn" onClick={back}>
+                        <BackIcon />
+                        Back
+                      </button>
+                    )}
+                    {screen()}
+                  </main>
+                  {queueOpen && (
+                    <aside
+                      className="side-pane panel"
+                      style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 6,
+                          padding: "10px 12px 0",
+                          borderBottom: "1px solid var(--border, rgba(255,255,255,0.08))",
+                        }}
+                      >
+                        {(
+                          [
+                            ["queue", "Up next"],
+                            ["lyrics", "Lyrics"],
+                          ] as const
+                        ).map(([tab, label]) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            onClick={() => setSideTab(tab)}
+                            style={{
+                              padding: "6px 12px 8px",
+                              border: "none",
+                              borderBottom:
+                                sideTab === tab
+                                  ? "2px solid var(--fg, #fff)"
+                                  : "2px solid transparent",
+                              background: "transparent",
+                              color: "inherit",
+                              fontWeight: sideTab === tab ? 650 : 450,
+                              opacity: sideTab === tab ? 1 : 0.65,
+                              cursor: "pointer",
+                              fontSize: 13,
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+                        {sideTab === "queue" || !playingId ? (
+                          <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
+                        ) : (
+                          <div style={{ padding: 12 }}>
+                            <LyricsPanel
+                              key={playingId}
+                              trackId={playingId}
+                              positionMs={audioNow.currentMs}
+                              onSeek={(ms) => {
+                                player.audio.currentTime = ms / 1000;
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </aside>
+                  )}
+                </div>
+                {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
+              </div>
+              {!showNowPlaying && (
+                <PhoneDock
+                  player={player}
+                  route={route}
+                  onNavigate={startOver}
+                  onOpenNowPlaying={() => setLyricsOpen(true)}
+                />
+              )}
+              <PlayerBar
+                player={player}
+                queueOpen={queueOpen}
+                onToggleQueue={() => setQueueOpen((open) => !open)}
+                lyricsOpen={showNowPlaying}
+                onToggleLyrics={() => setLyricsOpen((open) => !open)}
+                mini={mini.control}
+              />
+              <Spotlight
+                open={spotlightOpen}
+                onClose={() => setSpotlightOpen(false)}
+                onNavigate={(to) => startOver(to)}
+                onSearch={(q) => {
+                  setQuery(q);
+                  go({ name: "search" }, depthOf(window.history.state) + 1, q);
+                }}
+              />
+              <Toast message={toast} onDismiss={dismissToast} />
+              {inDesktopApp && <MiniBroadcast player={player} />}
+              {mini.pip && <MiniPip player={player} target={mini.pip} />}
+            </div>
+          </RadioContext.Provider>
+        </NavigationContext.Provider>
+      </DownloadsProvider>
+    </LibraryProvider>
+  );
+}

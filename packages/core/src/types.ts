@@ -1,0 +1,551 @@
+export type VideoId = string & { readonly brand: "VideoId" };
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** Parse untrusted input into a VideoId. Returns null when the shape is wrong. */
+export function parseVideoId(value: string): VideoId | null {
+  return VIDEO_ID.test(value) ? (value as VideoId) : null;
+}
+
+/** A song file in one of the user's music folders: "local:" and a hash of the file's path. */
+export type LocalId = string & { readonly brand: "LocalId" };
+
+export const LOCAL_PREFIX = "local:";
+export const RADIO_PREFIX = "radio:";
+export const ARCHIVE_PREFIX = "archive:";
+export const SERVER_PREFIX = "server:";
+const LOCAL_ID = /^local:[0-9a-f]{16}$/;
+const EXT_ID = /^(?:radio|archive|server):[A-Za-z0-9_./-]{1,200}$/;
+
+/** Parse untrusted input into a LocalId. Returns null when the shape is wrong. */
+export function parseLocalId(value: string): LocalId | null {
+  return LOCAL_ID.test(value) ? (value as LocalId) : null;
+}
+
+/**
+ * Which song, from any supported source: a YouTube VideoId, a LocalId ("local:"),
+ * or an external source ("radio:", "archive:", "server:").
+ */
+export type TrackId = VideoId | LocalId;
+
+/** Parse untrusted input into a TrackId. Returns null when it matches none of the shapes. */
+export function parseTrackId(value: string): TrackId | null {
+  if (EXT_ID.test(value) && !value.includes("..")) return value as TrackId;
+  return parseVideoId(value) ?? parseLocalId(value);
+}
+
+export const isLocalId = (id: TrackId): id is LocalId => id.startsWith(LOCAL_PREFIX);
+export const isRadioId = (id: TrackId): boolean => id.startsWith(RADIO_PREFIX);
+export const isArchiveId = (id: TrackId): boolean => id.startsWith(ARCHIVE_PREFIX);
+export const isServerId = (id: TrackId): boolean => id.startsWith(SERVER_PREFIX);
+
+/** The YouTube video a song plays from, or null for local/radio/archive/server tracks. */
+export const videoIdOf = (id: TrackId): VideoId | null =>
+  isLocalId(id) || isRadioId(id) || isArchiveId(id) || isServerId(id) ? null : id;
+
+/** The source/upload kind of a song. */
+const TRACK_KINDS = [
+  "official-audio",
+  "official-lyric-video",
+  "fan-lyric-video",
+  "music-video",
+  "live",
+  "local-file",
+  "radio",
+  "archive",
+  "server",
+  "podcast",
+] as const;
+
+export type TrackKind = (typeof TRACK_KINDS)[number];
+
+export type Track = {
+  id: TrackId;
+  title: string;
+  artists: { id: string; name: string }[];
+  album?: { id: string; name: string };
+  durationMs: number;
+  /** A web URL, a path on the Looptone server (a local file's cover), or "" for none. */
+  artworkUrl: string;
+  kind: TrackKind;
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isNamed = (v: unknown): v is { id: string; name: string } =>
+  isRecord(v) && typeof v.id === "string" && typeof v.name === "string";
+
+/** A web URL, or a path on this server. Never "//host" or another scheme such as javascript:. */
+const ARTWORK_URL = /^(?:https?:\/\/|\/(?!\/))/;
+
+/** Parse untrusted JSON into a Track. Returns null when any field has the wrong shape. */
+export function parseTrack(value: unknown): Track | null {
+  if (!isRecord(value)) return null;
+  const { title, artists, album, durationMs, artworkUrl, kind } = value;
+  const id = typeof value.id === "string" ? parseTrackId(value.id) : null;
+  if (!id || typeof title !== "string") return null;
+  if (!Array.isArray(artists) || !artists.every(isNamed)) return null;
+  if (album !== undefined && !(isNamed(album) && album.id)) return null;
+  if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 0) return null;
+  if (typeof artworkUrl !== "string" || (artworkUrl && !ARTWORK_URL.test(artworkUrl))) return null;
+  if (!TRACK_KINDS.includes(kind as TrackKind)) return null;
+  // Each prefixed source kind must match its prefix.
+  if (
+    isLocalId(id) !== (kind === "local-file") ||
+    isRadioId(id) !== (kind === "radio") ||
+    isArchiveId(id) !== (kind === "archive") ||
+    isServerId(id) !== (kind === "server")
+  )
+    return null;
+  return {
+    id,
+    title,
+    artists: artists.map((a) => ({ id: a.id, name: a.name })),
+    ...(album ? { album: { id: album.id, name: album.name } } : {}),
+    durationMs: Math.round(durationMs),
+    artworkUrl,
+    kind: kind as TrackKind,
+  };
+}
+
+export type Play = { trackId: TrackId; playedAt: number; msListened: number };
+
+/** "import": the song came in with an imported playlist, a weak like for recommendations. */
+export type Feedback = {
+  trackId: TrackId;
+  kind: "like" | "dislike" | "hide" | "import";
+  at: number;
+};
+
+// HTTP contract between the server and the UI.
+
+export type ArtistSummary = { id: string; name: string; artworkUrl: string };
+
+/** The languages the owner can pick on first launch. Each points Home's charts at a region. */
+export const LANGUAGES = [
+  "mandarin",
+  "cantonese",
+  "english",
+  "malay",
+  "hokkien",
+  "korean",
+  "japanese",
+  "hindi",
+  "tamil",
+  "other",
+] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** GET and PUT /api/taste: what the owner picked on first launch. GET answers null until then. */
+export type TastePicks = { languages: Language[]; artists: ArtistSummary[] };
+
+export type AlbumSummary = {
+  id: string;
+  title: string;
+  /** For example "Single • 2025" or "Album • Mock Artist". */
+  subtitle: string;
+  artworkUrl: string;
+};
+
+export type Artist = ArtistSummary & { topSongs: Track[]; albums: AlbumSummary[] };
+
+export type Album = AlbumSummary & { artist: string; tracks: Track[] };
+
+/**
+ * `topArtist` is YouTube Music's top result when that is an artist, as for a search of an artist's
+ * name. Null otherwise: for a song title YouTube Music picks the music video, and `songs[0]` is
+ * the same song's official audio.
+ */
+export type SearchResults = {
+  songs: Track[];
+  artists: ArtistSummary[];
+  topArtist: ArtistSummary | null;
+};
+
+export type Charts = { trending: Track[]; newReleases: AlbumSummary[] };
+
+// The library: liked songs, playlists and listening history, kept by the server.
+
+export type PlaylistId = string & { readonly brand: "PlaylistId" };
+
+/** A song in a collection, and when it went in. */
+export type SavedTrack = { track: Track; addedAt: number };
+
+/** A playlist without its songs: what the sidebar, the library and the add-to-playlist menu need. */
+export type PlaylistSummary = {
+  id: PlaylistId;
+  name: string;
+  /** The songs in playlist order. Gives the count, and which songs the playlist holds. */
+  trackIds: TrackId[];
+  /** The sum of the known song lengths. */
+  durationMs: number;
+  /** Artwork for the cover: up to 4 different images, in playlist order. */
+  covers: string[];
+  importedFrom?: { youtubePlaylistId: string; importedAt: number };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type Playlist = PlaylistSummary & { tracks: SavedTrack[] };
+
+/** POST /api/playlists. A missing or blank name gets "My playlist #N". */
+export type NewPlaylist = { name?: string; tracks?: Track[] };
+
+/**
+ * POST /api/playlists/:id/tracks. Songs already in the playlist are left out.
+ * `position` and `addedAt` let an undo put a removed song back where and as it was.
+ */
+export type AddTracks = { tracks: Track[]; position?: number; addedAt?: number };
+
+/**
+ * PATCH /api/playlists/:id/tracks/:position moves that song to `to`.
+ * `trackId` is the song the UI believes is at the position; the server refuses the move when it is not.
+ */
+export type MoveTrack = { to: number; trackId: TrackId };
+
+/**
+ * The lists Looptone keeps by itself. Like a playlist, each can be put in any order by hand. Songs
+ * that come in later go on top, the newest first.
+ */
+export type SongList = "liked" | "downloaded" | "local";
+
+/**
+ * PATCH /api/lists/:list/:id puts that song right above another one, or last when `above` is null.
+ * It names a song and not a position, because songs can come in while the user drags.
+ */
+export type MoveInList = { above: TrackId | null };
+
+/** PUT /api/likes/:id. `likedAt` lets an undo restore a song's place in Liked songs. */
+export type Like = { track: Track; likedAt?: number };
+
+/** PUT /api/plays/:id. The UI sends one report per listen, again as it goes on; the last one wins. */
+export type PlayReport = {
+  track: Track;
+  /** When the listen started. */
+  playedAt: number;
+  /** Time actually heard. Seeking does not count. */
+  msListened: number;
+  /** Where the song is now, for the resume card. */
+  positionMs: number;
+  /** The song played to its end. */
+  ended: boolean;
+};
+
+/** GET /api/plays/last: the song to offer on the resume card. */
+export type LastPlay = { track: Track; playedAt: number; positionMs: number };
+
+// Importing a YouTube playlist.
+
+/** A music video swapped for the official audio of the same song. */
+export type ImportSwap = { from: Track; to: Track };
+
+/** GET /api/import/preview?url=: what importing a YouTube playlist would save. */
+export type ImportPreview = {
+  youtubePlaylistId: string;
+  /** The playlist's name on YouTube. */
+  name: string;
+  /** The songs to save in playlist order, after the swaps, each song once. */
+  tracks: Track[];
+  /** The sum of the known song lengths. */
+  durationMs: number;
+  swaps: ImportSwap[];
+  /** Deleted or blocked videos, left out. */
+  skipped: number;
+  /** Videos left out because the same song came earlier in the playlist. */
+  duplicates: number;
+};
+
+/** POST /api/import: save the songs of a preview as a new playlist. */
+export type ImportRequest = { youtubePlaylistId: string; name: string; tracks: Track[] };
+
+// Downloads: YouTube songs saved on this computer, so they play with no connection.
+
+/** Where a download stands. A song that is not in the list is not downloaded. */
+export type DownloadStatus =
+  | { state: "queued" }
+  | { state: "downloading"; percent: number }
+  | { state: "done"; bytes: number; savedAt: number }
+  | { state: "failed"; reason: string };
+
+/**
+ * GET /api/downloads: every song the user asked to download. The ones not saved yet come first, the
+ * latest request on top, then the saved ones in the order of the Downloaded list.
+ */
+export type Download = { track: Track; requestedAt: number; status: DownloadStatus };
+
+/**
+ * POST /api/downloads. Songs already downloaded or on their way stay as they are; a failed one tries
+ * again. Local files are on this computer already, so they are refused. `undo` brings back removed
+ * songs: they return to their place in the list instead of the top.
+ */
+export type NewDownloads = { tracks: Track[]; undo?: boolean };
+
+// Local files: songs in the user's own music folders, read by the server.
+
+/** One finished scan of the music folders. */
+export type LocalScan = {
+  finishedAt: number;
+  /** Songs in the folders after the scan. */
+  songs: number;
+  added: number;
+  removed: number;
+  /** Folders that could not be read, such as a drive that is not plugged in. Their songs are kept. */
+  unreadable: string[];
+};
+
+/** GET /api/local: the music folders, how scanning goes, and every song found, in the list's order. */
+export type LocalLibrary = {
+  folders: string[];
+  /** Songs found so far while a scan runs; null when none runs. */
+  scanning: { found: number } | null;
+  lastScan: LocalScan | null;
+  tracks: SavedTrack[];
+};
+
+/** PUT /api/local/folders: absolute paths of folders on the server's computer. Saving starts a scan. */
+export type MusicFolders = { folders: string[] };
+
+// Recommendations: suggestions and radios, built from the owner's plays.
+
+/**
+ * GET /api/radio/:from/:id: songs to start a radio with. More come from autoplay. A song's radio
+ * needs no call: the song plays, and autoplay's suggestions follow it. The id of a "list" is a
+ * SongList.
+ */
+export type RadioFrom = "artist" | "playlist" | "list";
+
+// ---------- 1-wave extended types ----------
+
+export const REGIONS = [
+  { code: "US", name: "United States" },
+  { code: "IN", name: "India" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "DE", name: "Germany" },
+  { code: "FR", name: "France" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "ES", name: "Spain" },
+  { code: "IT", name: "Italy" },
+  { code: "NL", name: "Netherlands" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "FI", name: "Finland" },
+  { code: "PL", name: "Poland" },
+  { code: "PT", name: "Portugal" },
+  { code: "TR", name: "Turkey" },
+  { code: "ID", name: "Indonesia" },
+  { code: "MY", name: "Malaysia" },
+  { code: "PH", name: "Philippines" },
+  { code: "SG", name: "Singapore" },
+  { code: "TH", name: "Thailand" },
+  { code: "TW", name: "Taiwan" },
+  { code: "HK", name: "Hong Kong" },
+  { code: "PK", name: "Pakistan" },
+] as const;
+
+export type FeedCard = {
+  id: string;
+  title: string;
+  subtitle: string;
+  artworkUrl: string;
+  kind: "song" | "album" | "artist" | "playlist" | "podcast" | "video" | "mood";
+  params?: string;
+  browseId?: string;
+};
+
+export type FeedShelf = {
+  title: string;
+  items: FeedCard[];
+  browseId?: string;
+  params?: string;
+};
+
+export type FeedChip = { title: string; params: string };
+
+export type HomeFeed = {
+  chips: FeedChip[];
+  shelves: FeedShelf[];
+  continuation?: string;
+};
+
+export type MoodItem = { title: string; params: string; color?: string };
+export type MoodSection = { title: string; items: MoodItem[] };
+
+export type ExploreFeed = {
+  newReleases: AlbumSummary[];
+  trending: Track[];
+  moods: MoodSection[];
+  shelves: FeedShelf[];
+};
+
+export type ListingPage = {
+  title: string;
+  shelves: FeedShelf[];
+  items: FeedCard[];
+};
+
+export type SearchSuggestions = { queries: string[]; hits: FeedCard[] };
+
+export type SearchKind = "all" | "songs" | "albums" | "artists" | "playlists" | "videos";
+
+export type TabbedSearchResults = {
+  kind: SearchKind;
+  topResult?: FeedCard;
+  songs: Track[];
+  artists: ArtistSummary[];
+  albums: AlbumSummary[];
+  playlists: FeedCard[];
+  videos: Track[];
+  continuation?: string;
+};
+
+export type RadioStation = {
+  id: string;
+  name: string;
+  url: string;
+  homepage: string;
+  favicon: string;
+  country: string;
+  countryCode: string;
+  language: string;
+  tags: string;
+  codec: string;
+  bitrate: number;
+  votes: number;
+};
+
+export type RadioQuery = {
+  name?: string;
+  tag?: string;
+  language?: string;
+  countryCode?: string;
+  codec?: string;
+  order?: "clickcount" | "clicktrend" | "votes" | "name";
+  reverse?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export type ConcertSummary = {
+  id: string;
+  title: string;
+  creator: string;
+  date: string;
+  venue: string;
+  artworkUrl: string;
+  downloads: number;
+};
+
+export type ConcertTrack = { track: Track; format: string; size: number };
+
+export type ConcertDetail = {
+  summary: ConcertSummary;
+  description: string;
+  tracks: ConcertTrack[];
+};
+
+export type SubsonicConfig = {
+  url: string;
+  username: string;
+  password?: string;
+  hasPassword: boolean;
+};
+
+export type SubsonicAlbum = {
+  id: string;
+  name: string;
+  artist: string;
+  year?: number;
+  songCount: number;
+  durationMs: number;
+  artworkUrl: string;
+};
+
+export type SubsonicAlbumDetail = { album: SubsonicAlbum; tracks: Track[] };
+
+export type SubsonicSearch = {
+  songs: Track[];
+  albums: SubsonicAlbum[];
+  artists: ArtistSummary[];
+};
+
+export type AutoEqHeadphone = { name: string; source: string; path: string };
+
+export type ParametricBand = {
+  kind: "peaking" | "lowshelf" | "highshelf" | "lowpass" | "highpass";
+  freq: number;
+  gain: number;
+  q: number;
+};
+
+export type AutoEqCurve = { name: string; preampDb: number; bands: ParametricBand[] };
+
+export type StreamInfo = {
+  codec: string;
+  bitrateKbps: number;
+  mimeType: string;
+  lossless: boolean;
+  source: string;
+};
+
+export type AudioQuality = "best" | "balanced" | "saver";
+
+export type CustomSoundPreset = {
+  id: string;
+  name: string;
+  gains: number[];
+  bass?: number;
+  clarity?: number;
+  warmth?: number;
+  width?: number;
+  room?: number;
+};
+
+export type AppTheme = "dark" | "black" | "light" | "system";
+export type AppFont = "figtree" | "inter" | "system" | "serif" | "mono";
+export type LyricsScript = "own" | "hinglish" | "both";
+
+export type AppSettings = {
+  region: string;
+  quality: AudioQuality;
+  downloadQuality: AudioQuality;
+  theme: AppTheme;
+  accent: string;
+  font: AppFont;
+  lyricsOffsetMs: number;
+  lyricsScale: number;
+  lyricsScript: LyricsScript;
+  explicitFilter: boolean;
+  minimizeToTray: boolean;
+  customEqPresets: CustomSoundPreset[];
+};
+
+export type ExternalImportPreview = {
+  source: string;
+  sourceId: string;
+  name: string;
+  tracks: Track[];
+  unmatched: string[];
+  durationMs: number;
+};
+
+export type BackupBundle = {
+  format: string;
+  exportedAt: number;
+  likes: SavedTrack[];
+  playlists: Playlist[];
+  radioStations: RadioStation[];
+  settings: AppSettings;
+};
+
+export type RestoreResult = {
+  likesAdded: number;
+  playlistsAdded: number;
+  radioAdded: number;
+};

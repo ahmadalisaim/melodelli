@@ -1,0 +1,14 @@
+{
+  "name": "@looptone/native",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/tauri.ts dev",
+    "build": "node scripts/tauri.ts build",
+    "android": "node scripts/tauri.ts android",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
