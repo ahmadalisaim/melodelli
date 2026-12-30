@@ -7,6 +7,7 @@ import { PlayerBar } from "./components/PlayerBar";
 import { QueuePanel } from "./components/QueuePanel";
 import { Sidebar } from "./components/Sidebar";
 import { Spotlight } from "./components/Spotlight";
+import { TitleBar } from "./components/TitleBar";
 import { Toast, useToast } from "./components/Toast";
 import { DownloadsProvider } from "./library/useDownloads";
 import { LibraryProvider } from "./library/useLibrary";
@@ -398,7 +399,18 @@ export function App() {
       <DownloadsProvider notify={notify}>
         <NavigationContext.Provider value={navigation}>
           <RadioContext.Provider value={player.startRadio}>
-            <div className={showNowPlaying ? "shell np-open" : "shell"}>
+            <div
+              style={
+                inDesktopApp
+                  ? { display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }
+                  : undefined
+              }
+            >
+              <TitleBar track={current(player.state.queue)} />
+              <div
+                className={showNowPlaying ? "shell np-open" : "shell"}
+                style={inDesktopApp ? { flex: 1, minHeight: 0, height: "auto" } : undefined}
+              >
               <div className="np-stage">
                 <div className="shell-body" inert={showNowPlaying}>
                   <Sidebar route={route} onNavigate={startOver} />
@@ -502,6 +514,7 @@ export function App() {
               <Toast message={toast} onDismiss={dismissToast} />
               {inDesktopApp && <MiniBroadcast player={player} />}
               {mini.pip && <MiniPip player={player} target={mini.pip} />}
+              </div>
             </div>
           </RadioContext.Provider>
         </NavigationContext.Provider>
