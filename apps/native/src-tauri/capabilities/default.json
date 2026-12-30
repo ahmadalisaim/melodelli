@@ -8,6 +8,8 @@
     "allow-open-mini-player",
     "allow-ready-update",
     "allow-restart-to-update",
+    "allow-check-github-update",
+    "allow-install-github-update",
     "allow-pick-folder",
     "allow-resize-mini-player",
     "allow-set-minimize-to-tray",

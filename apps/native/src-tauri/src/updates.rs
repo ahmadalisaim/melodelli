@@ -2,12 +2,25 @@
 //! closes, so that music never stops for it. Settings › About can restart into it right away.
 //! A release holds the app signed with the owner's key, and says so in latest.json (README.md).
 
+use serde::Serialize;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use tauri::{async_runtime, AppHandle, Manager, Runtime, State};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
+
+const GITHUB_LATEST_RELEASE: &str =
+    "https://api.github.com/repos/ahmadalisaim/melodelli/releases/latest";
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AvailableUpdate {
+    pub version: String,
+    pub notes: String,
+    pub download_url: String,
+    pub asset_name: String,
+}
 
 /// The app has better things to do in its first seconds.
 const FIRST_LOOK: Duration = Duration::from_secs(30);
@@ -83,6 +96,98 @@ pub fn ready_update(updates: State<'_, Updates>) -> Option<String> {
 pub fn restart_to_update(app: AppHandle) {
     install(&app, true);
     app.restart();
+}
+
+/// Compare semver-like version strings (`0.3.2` > `0.3.1`).
+fn is_newer(remote: &str, local: &str) -> bool {
+    let parse = |s: &str| -> Vec<u32> {
+        s.trim()
+            .trim_start_matches(['v', 'V'])
+            .split('.')
+            .map(|p| p.parse::<u32>().unwrap_or(0))
+            .collect()
+    };
+    let (r, l) = (parse(remote), parse(local));
+    for i in 0..r.len().max(l.len()) {
+        let rv = *r.get(i).unwrap_or(&0);
+        let lv = *l.get(i).unwrap_or(&0);
+        if rv != lv {
+            return rv > lv;
+        }
+    }
+    false
+}
+
+/// Check GitHub Releases API for a newer Melodelli Windows installer without requiring a manual download.
+#[tauri::command]
+pub async fn check_github_update(app: AppHandle) -> Result<Option<AvailableUpdate>, String> {
+    let current = app.package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let resp = client
+        .get(GITHUB_LATEST_RELEASE)
+        .header("user-agent", "Melodelli-Updater")
+        .header("accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("GitHub answered {}", resp.status()));
+    }
+    let body: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
+    let tag = body["tag_name"].as_str().unwrap_or_default();
+    let remote_ver = tag.trim_start_matches(['v', 'V']).to_owned();
+    if remote_ver.is_empty() || !is_newer(&remote_ver, &current) {
+        return Ok(None);
+    }
+    let assets = body["assets"].as_array().map_or(&[][..], Vec::as_slice);
+    let asset = assets.iter().find(|a| {
+        let name = a["name"].as_str().unwrap_or_default().to_ascii_lowercase();
+        name.ends_with(".exe") && name.contains("setup")
+    });
+    let Some(asset) = asset else {
+        return Ok(None);
+    };
+    let download_url = asset["browser_download_url"].as_str().unwrap_or_default().to_owned();
+    let asset_name = asset["name"].as_str().unwrap_or_default().to_owned();
+    let notes = body["body"].as_str().unwrap_or_default().to_owned();
+    Ok(Some(AvailableUpdate { version: remote_ver, notes, download_url, asset_name }))
+}
+
+/// Download the latest installer from GitHub Releases, launch it, and exit Melodelli cleanly.
+#[tauri::command]
+pub async fn install_github_update(app: AppHandle, download_url: String) -> Result<(), String> {
+    if !download_url.starts_with("https://github.com/ahmadalisaim/melodelli/releases/") {
+        return Err("Refusing unexpected update URL".into());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let resp = client
+        .get(&download_url)
+        .header("user-agent", "Melodelli-Updater")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("Download failed: {}", resp.status()));
+    }
+    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+    let dest = std::env::temp_dir().join("Melodelli-Setup-Update.exe");
+    std::fs::write(&dest, &bytes).map_err(|e| e.to_string())?;
+
+    #[cfg(windows)]
+    {
+        std::process::Command::new(&dest)
+            .arg("/S")
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    app.exit(0);
+    Ok(())
 }
 
 #[cfg(test)]

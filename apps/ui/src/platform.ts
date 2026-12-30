@@ -60,3 +60,25 @@ export async function setMinimizeToTray(enabled: boolean): Promise<void> {
     // ignore
   }
 }
+
+export type AvailableUpdate = {
+  version: string;
+  notes: string;
+  downloadUrl: string;
+  assetName: string;
+};
+
+/** Check GitHub Releases for a newer Melodelli installer. */
+export async function checkGithubUpdate(): Promise<AvailableUpdate | null> {
+  if (!inDesktopApp) return null;
+  return (
+    ((await window.__TAURI_INTERNALS__?.invoke("check_github_update")) as AvailableUpdate | null) ??
+    null
+  );
+}
+
+/** Download and run the latest Melodelli installer silently, restarting the app. */
+export async function installGithubUpdate(downloadUrl: string): Promise<void> {
+  if (!inDesktopApp) return;
+  await window.__TAURI_INTERNALS__?.invoke("install_github_update", { downloadUrl });
+}
