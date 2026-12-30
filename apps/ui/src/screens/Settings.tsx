@@ -289,7 +289,7 @@ function BackupSettings() {
           Export JSON backup
         </button>
         <label className="quiet-pill" style={{ cursor: "pointer" }}>
-          Import backup (Looptone / 1-wave)
+          Import backup (JSON)
           <input type="file" accept=".json,application/json" onChange={(e) => void onRestore(e)} hidden />
         </label>
       </div>

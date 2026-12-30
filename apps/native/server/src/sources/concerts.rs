@@ -1,5 +1,4 @@
 //! Internet Archive lossless concerts (`etree` collection: 24-bit FLAC, 16-bit FLAC, MP3).
-//! Mirrors 1-wave's `Concerts` object in `Sources.kt`.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -196,7 +195,7 @@ impl ConcertsSource {
     }
 }
 
-/// Prefer 24bit Flac -> Flac -> VBR MP3 -> MP3, matching 1-wave.
+/// Prefer 24bit Flac -> Flac -> VBR MP3 -> MP3.
 fn pick_best_format(files: &[Value]) -> Vec<&Value> {
     let pick = |target: &[&str]| -> Vec<&Value> {
         let mut list: Vec<&Value> = files

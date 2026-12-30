@@ -1,5 +1,4 @@
 //! AutoEq headphone parametric EQ database (8,800+ measured headphone profiles).
-//! Mirrors 1-wave's `AutoEq` object in `Sources.kt`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

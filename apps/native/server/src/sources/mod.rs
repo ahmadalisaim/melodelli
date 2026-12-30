@@ -1,4 +1,4 @@
-//! Additional music sources ported from 1-wave:
+//! Additional music sources:
 //! - Radio Browser API (50,000+ live stations with 4-host failover)
 //! - Internet Archive lossless concerts (`etree` FLAC / 24-bit FLAC)
 //! - Subsonic / OpenSubsonic / Navidrome personal music servers

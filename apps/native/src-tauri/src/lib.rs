@@ -167,22 +167,45 @@ async fn open_mini_player(app: AppHandle, server: State<'_, Server>) -> Result<(
                 mini.set_focus().map_err(|e| e.to_string())?;
                 return Ok(());
             }
-            let win = WebviewWindowBuilder::new(&handle, "mini", WebviewUrl::External(url))
+            const MINI_W: f64 = 380.0;
+            const MINI_H: f64 = 112.0;
+            let mut builder = WebviewWindowBuilder::new(&handle, "mini", WebviewUrl::External(url))
                 .title("Melodelli")
-                .inner_size(380.0, 112.0)
+                .inner_size(MINI_W, MINI_H)
                 .min_inner_size(320.0, 96.0)
                 .resizable(true)
                 .maximizable(false)
                 .always_on_top(true)
                 .visible(true)
                 .focused(true)
-                .center()
-                .disable_drag_drop_handler()
-                .build()
-                .map_err(|e| {
-                    eprintln!("Melodelli: failed to build mini player window: {e}");
-                    e.to_string()
-                })?;
+                .disable_drag_drop_handler();
+
+            // Place the mini player in the bottom-right corner of the same monitor as the main window.
+            let positioned = handle
+                .get_webview_window("main")
+                .and_then(|m| m.current_monitor().ok().flatten())
+                .map(|mon| {
+                    let scale = mon.scale_factor();
+                    let pos = mon.position();
+                    let size = mon.size();
+                    let mon_x = pos.x as f64 / scale;
+                    let mon_y = pos.y as f64 / scale;
+                    let mon_w = size.width as f64 / scale;
+                    let mon_h = size.height as f64 / scale;
+                    let x = (mon_x + mon_w - MINI_W - 20.0).max(mon_x);
+                    let y = (mon_y + mon_h - MINI_H - 64.0).max(mon_y);
+                    (x, y)
+                });
+            if let Some((x, y)) = positioned {
+                builder = builder.position(x, y);
+            } else {
+                builder = builder.center();
+            }
+
+            let win = builder.build().map_err(|e| {
+                eprintln!("Melodelli: failed to build mini player window: {e}");
+                e.to_string()
+            })?;
             let _ = win.show();
             let _ = win.set_focus();
             Ok(())

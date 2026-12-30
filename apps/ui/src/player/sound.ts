@@ -8,7 +8,7 @@ export const BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as c
 export const MAX_EQ_DB = 12;
 export const MAX_CROSSFADE_S = 12;
 
-/** All 11 graphic EQ presets matching 1-wave Audio Studio. */
+/** Built-in 10-band graphic EQ presets. */
 export const PRESETS = {
   Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   Studio: [1, 1, 0, 0, -1, 0, 1, 2, 2, 1],
