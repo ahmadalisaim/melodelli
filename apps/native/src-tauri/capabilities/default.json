@@ -10,6 +10,11 @@
     "allow-restart-to-update",
     "allow-pick-folder",
     "allow-resize-mini-player",
-    "allow-set-minimize-to-tray"
+    "allow-set-minimize-to-tray",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized"
   ]
 }
