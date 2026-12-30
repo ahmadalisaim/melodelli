@@ -1,5 +1,4 @@
 //! Radio Browser API client with 4-host failover and saved favorite stations.
-//! Mirrors 1-wave's `Radio` object in `Sources.kt`.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,7 +21,7 @@ const HOSTS: [&str; 4] = [
     "https://nl1.api.radio-browser.info",
 ];
 
-const USER_AGENT: &str = "Looptone/0.4 (1-wave rust port)";
+const USER_AGENT: &str = "Melodelli/0.3.1 (self-hosted music player)";
 
 #[derive(Deserialize)]
 struct RawStation {

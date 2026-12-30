@@ -32,7 +32,7 @@ export function NowPlaying({ player, onClose }: Props) {
   const tint = useCoverTint(track?.artworkUrl ?? "");
   /** The video shows in place of the cover, for every song until it is turned off. */
   const [videoOn, setVideoOn] = useState(false);
-  /** 1-wave visual stage modes: Cover, spinning Vinyl disc, or Orbit 64-band FFT spectrum. */
+  /** Visual stage modes: Cover, spinning Vinyl disc, or Orbit 64-band FFT spectrum. */
   const [stage, setStage] = useState<"cover" | "vinyl" | "orbit">("cover");
   const orbitRef = useRef<HTMLCanvasElement>(null);
   const streamInfo = useQuery({

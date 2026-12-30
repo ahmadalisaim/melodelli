@@ -1,6 +1,5 @@
-//! Personal music server client (Subsonic / OpenSubsonic / Navidrome / Gonic / Ampache).
-//! Mirrors 1-wave's `Server` class in `Sources.kt` using MD5 salted token authentication
-//! (`v=1.16.1&c=looptone&f=json`).
+//! Personal music server client (Subsonic / OpenSubsonic / Navidrome / Gonic / Ampache)
+//! using MD5 salted token authentication (`v=1.16.1&c=melodelli&f=json`).
 
 use std::sync::Arc;
 use std::time::Duration;
