@@ -144,9 +144,15 @@ pub async fn update_progress(app: &AppHandle) -> Result<UpdateProgress, String> 
         .map_err(|e| e.to_string())
 }
 
+#[derive(Deserialize)]
+struct InstallAnswer {
+    #[allow(dead_code)]
+    started: Option<bool>,
+}
+
 pub async fn install_update(app: &AppHandle, version: String) -> Result<(), String> {
     let kotlin = app.state::<ServerPlugin>().0.clone();
-    let _: serde_json::Value = kotlin
+    let _: InstallAnswer = kotlin
         .run_mobile_plugin_async("installUpdate", InstallArgs { version })
         .await
         .map_err(|e| e.to_string())?;
