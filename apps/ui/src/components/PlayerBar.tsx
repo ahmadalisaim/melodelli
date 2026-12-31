@@ -1,9 +1,11 @@
 import { current, type Repeat } from "@melodelli/core";
+import { useState } from "react";
 import { artistNames } from "../format";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
 import { AddToPlaylist } from "./AddToPlaylist";
+import { CastButton, ControlsButton } from "./ControlsPopover";
 import { Cover } from "./Cover";
 import { DownloadButton, DownloadItem } from "./DownloadButton";
 import {
@@ -67,6 +69,7 @@ export function PlayerBar({
   const now = useAudioState(audio);
   const { shuffle, repeat } = state.queue;
   const volume = now.muted ? 0 : now.volume;
+  const [castOpen, setCastOpen] = useState(false);
 
   return (
     <footer className="player">
@@ -200,6 +203,14 @@ export function PlayerBar({
         >
           <QueueIcon />
         </button>
+        <ControlsButton
+          player={player}
+          mini={mini}
+          lyricsOpen={lyricsOpen}
+          onToggleLyrics={onToggleLyrics}
+          onOpenCast={() => setCastOpen(true)}
+        />
+        <CastButton player={player} open={castOpen} onOpenChange={setCastOpen} />
         <div className="volume">
           <button
             type="button"

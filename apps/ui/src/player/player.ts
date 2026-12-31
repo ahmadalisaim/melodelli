@@ -8,6 +8,7 @@ import {
   move,
   needsAutoplay,
   next,
+  playNext as playNextInQueue,
   playNow,
   previous,
   type Queue,
@@ -60,6 +61,7 @@ export type PlayerAction =
   /** `loop`: the list starts over after its last song, as a playlist does. */
   | { type: "playNow"; tracks: readonly Track[]; start: number; fromMs?: number; loop?: boolean }
   | { type: "append"; tracks: readonly Track[] }
+  | { type: "playNext"; track: Track }
   /** Start the song restored from last time, from `fromMs`. */
   | { type: "resume"; fromMs: number }
   | { type: "next" }
@@ -117,6 +119,10 @@ export function playerReducer(s: PlayerState, a: PlayerAction): PlayerState {
     }
     case "append": {
       const added = withQueue(s, append(s.queue, a.tracks));
+      return s.queue.position === -1 ? start(added) : added;
+    }
+    case "playNext": {
+      const added = withQueue(s, playNextInQueue(s.queue, a.track));
       return s.queue.position === -1 ? start(added) : added;
     }
     case "resume":

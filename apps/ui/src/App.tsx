@@ -16,6 +16,7 @@ import { MiniPip, useMiniPlayer } from "./mini/useMiniPlayer";
 import { inDesktopApp } from "./platform";
 import { endAndroidSplash } from "./player/androidMedia";
 import { type CurrentSong, usePaused } from "./player/nowPlaying";
+import { type QueueActions, QueueActionsContext } from "./player/queueActions";
 import { RadioContext } from "./player/radio";
 import { useAudioState } from "./player/useAudioState";
 import { usePlayer } from "./player/usePlayer";
@@ -282,6 +283,20 @@ export function App() {
   }, [player]);
 
   const play = (tracks: readonly Track[], start: number) => player.play(tracks, start);
+  const queueActions = useMemo<QueueActions>(
+    () => ({
+      playNext: (track) => {
+        player.dispatch({ type: "playNext", track });
+        notify(`Playing "${track.title}" next`);
+      },
+      addToQueue: (track) => {
+        player.dispatch({ type: "append", tracks: [track] });
+        notify(`Added "${track.title}" to queue`);
+      },
+      notify,
+    }),
+    [player, notify],
+  );
 
   const screen = () => {
     switch (route.name) {
@@ -401,127 +416,129 @@ export function App() {
     <LibraryProvider notify={notify}>
       <DownloadsProvider notify={notify}>
         <NavigationContext.Provider value={navigation}>
-          <RadioContext.Provider value={player.startRadio}>
-            <div
-              style={
-                inDesktopApp
-                  ? {
-                      display: "flex",
-                      flexDirection: "column",
-                      height: "100vh",
-                      overflow: "hidden",
-                    }
-                  : undefined
-              }
-            >
-              <TitleBar track={current(player.state.queue)} />
+          <QueueActionsContext.Provider value={queueActions}>
+            <RadioContext.Provider value={player.startRadio}>
               <div
-                className={showNowPlaying ? "shell np-open" : "shell"}
-                style={inDesktopApp ? { flex: 1, minHeight: 0, height: "auto" } : undefined}
+                style={
+                  inDesktopApp
+                    ? {
+                        display: "flex",
+                        flexDirection: "column",
+                        height: "100vh",
+                        overflow: "hidden",
+                      }
+                    : undefined
+                }
               >
-                <div className="np-stage">
-                  <div className="shell-body" inert={showNowPlaying}>
-                    <Sidebar route={route} onNavigate={startOver} />
-                    <main ref={main} className="main panel scroll">
-                      {depth > 0 && (
-                        <button type="button" className="back-btn" onClick={back}>
-                          <BackIcon />
-                          Back
-                        </button>
-                      )}
-                      {screen()}
-                    </main>
-                    {queueOpen && (
-                      <aside className="side-pane panel">
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 6,
-                            padding: "10px 12px 0",
-                            borderBottom: "1px solid var(--border, rgba(255,255,255,0.08))",
-                          }}
-                        >
-                          {(
-                            [
-                              ["queue", "Up next"],
-                              ["lyrics", "Lyrics"],
-                            ] as const
-                          ).map(([tab, label]) => (
-                            <button
-                              key={tab}
-                              type="button"
-                              onClick={() => setSideTab(tab)}
-                              style={{
-                                padding: "6px 12px 8px",
-                                border: "none",
-                                borderBottom:
-                                  sideTab === tab
-                                    ? "2px solid var(--fg, #fff)"
-                                    : "2px solid transparent",
-                                background: "transparent",
-                                color: "inherit",
-                                fontWeight: sideTab === tab ? 650 : 450,
-                                opacity: sideTab === tab ? 1 : 0.65,
-                                cursor: "pointer",
-                                fontSize: 13,
-                              }}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-                          {sideTab === "queue" || !playingId ? (
-                            <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
-                          ) : (
-                            <div style={{ padding: 12 }}>
-                              <LyricsPanel
-                                key={playingId}
-                                trackId={playingId}
-                                positionMs={audioNow.currentMs}
-                                onSeek={(ms) => {
-                                  player.audio.currentTime = ms / 1000;
+                <TitleBar track={current(player.state.queue)} />
+                <div
+                  className={showNowPlaying ? "shell np-open" : "shell"}
+                  style={inDesktopApp ? { flex: 1, minHeight: 0, height: "auto" } : undefined}
+                >
+                  <div className="np-stage">
+                    <div className="shell-body" inert={showNowPlaying}>
+                      <Sidebar route={route} onNavigate={startOver} />
+                      <main ref={main} className="main panel scroll">
+                        {depth > 0 && (
+                          <button type="button" className="back-btn" onClick={back}>
+                            <BackIcon />
+                            Back
+                          </button>
+                        )}
+                        {screen()}
+                      </main>
+                      {queueOpen && (
+                        <aside className="side-pane panel">
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: 6,
+                              padding: "10px 12px 0",
+                              borderBottom: "1px solid var(--border, rgba(255,255,255,0.08))",
+                            }}
+                          >
+                            {(
+                              [
+                                ["queue", "Up next"],
+                                ["lyrics", "Lyrics"],
+                              ] as const
+                            ).map(([tab, label]) => (
+                              <button
+                                key={tab}
+                                type="button"
+                                onClick={() => setSideTab(tab)}
+                                style={{
+                                  padding: "6px 12px 8px",
+                                  border: "none",
+                                  borderBottom:
+                                    sideTab === tab
+                                      ? "2px solid var(--fg, #fff)"
+                                      : "2px solid transparent",
+                                  background: "transparent",
+                                  color: "inherit",
+                                  fontWeight: sideTab === tab ? 650 : 450,
+                                  opacity: sideTab === tab ? 1 : 0.65,
+                                  cursor: "pointer",
+                                  fontSize: 13,
                                 }}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </aside>
-                    )}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                          <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+                            {sideTab === "queue" || !playingId ? (
+                              <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
+                            ) : (
+                              <div style={{ padding: 12 }}>
+                                <LyricsPanel
+                                  key={playingId}
+                                  trackId={playingId}
+                                  positionMs={audioNow.currentMs}
+                                  onSeek={(ms) => {
+                                    player.audio.currentTime = ms / 1000;
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </aside>
+                      )}
+                    </div>
+                    {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
                   </div>
-                  {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
-                </div>
-                {!showNowPlaying && (
-                  <PhoneDock
+                  {!showNowPlaying && (
+                    <PhoneDock
+                      player={player}
+                      route={route}
+                      onNavigate={startOver}
+                      onOpenNowPlaying={() => setLyricsOpen(true)}
+                    />
+                  )}
+                  <PlayerBar
                     player={player}
-                    route={route}
-                    onNavigate={startOver}
-                    onOpenNowPlaying={() => setLyricsOpen(true)}
+                    queueOpen={queueOpen}
+                    onToggleQueue={() => setQueueOpen((open) => !open)}
+                    lyricsOpen={showNowPlaying}
+                    onToggleLyrics={() => setLyricsOpen((open) => !open)}
+                    mini={mini.control}
                   />
-                )}
-                <PlayerBar
-                  player={player}
-                  queueOpen={queueOpen}
-                  onToggleQueue={() => setQueueOpen((open) => !open)}
-                  lyricsOpen={showNowPlaying}
-                  onToggleLyrics={() => setLyricsOpen((open) => !open)}
-                  mini={mini.control}
-                />
-                <Spotlight
-                  open={spotlightOpen}
-                  onClose={() => setSpotlightOpen(false)}
-                  onNavigate={(to) => startOver(to)}
-                  onSearch={(q) => {
-                    setQuery(q);
-                    go({ name: "search" }, depthOf(window.history.state) + 1, q);
-                  }}
-                />
-                <Toast message={toast} onDismiss={dismissToast} />
-                {inDesktopApp && <MiniBroadcast player={player} />}
-                {mini.pip && <MiniPip player={player} target={mini.pip} />}
+                  <Spotlight
+                    open={spotlightOpen}
+                    onClose={() => setSpotlightOpen(false)}
+                    onNavigate={(to) => startOver(to)}
+                    onSearch={(q) => {
+                      setQuery(q);
+                      go({ name: "search" }, depthOf(window.history.state) + 1, q);
+                    }}
+                  />
+                  <Toast message={toast} onDismiss={dismissToast} />
+                  {inDesktopApp && <MiniBroadcast player={player} />}
+                  {mini.pip && <MiniPip player={player} target={mini.pip} />}
+                </div>
               </div>
-            </div>
-          </RadioContext.Provider>
+            </RadioContext.Provider>
+          </QueueActionsContext.Provider>
         </NavigationContext.Provider>
       </DownloadsProvider>
     </LibraryProvider>

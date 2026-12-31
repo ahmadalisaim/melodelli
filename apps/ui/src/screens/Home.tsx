@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlbumCard } from "../components/AlbumCard";
 import { ArtistRow } from "../components/ArtistRow";
 import { SearchIcon, SettingsIcon, StatsIcon } from "../components/Icons";
+import { MadeForYou } from "../components/MadeForYou";
 import { ResumeCard } from "../components/ResumeCard";
 import { LoadError, Loading } from "../components/Status";
 import { TrackTile } from "../components/TrackTile";
@@ -34,6 +35,9 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
   // The artists played most, then those picked on "Artists you like". Read from this computer, so
   // it shows at once and needs no YouTube.
   const artists = useQuery(queries.favouriteArtists());
+  const madeForYou = useQuery(queries.madeForYou(artists.data ?? []));
+  const madeTracks =
+    madeForYou.data && madeForYou.data.length > 0 ? madeForYou.data : (charts.data?.trending ?? []);
 
   return (
     <>
@@ -100,11 +104,24 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
 
       {artists.data && artists.data.length > 0 && (
         <section className="section" aria-labelledby="your-artists">
-          <h2 id="your-artists" className="section-title">
-            Artists
-          </h2>
+          <div className="section-row">
+            <h2 id="your-artists" className="section-title">
+              Your artists
+            </h2>
+            <button
+              type="button"
+              className="pill-btn"
+              onClick={() => onNavigate({ name: "taste" })}
+            >
+              Edit
+            </button>
+          </div>
           <ArtistRow artists={artists.data} onOpen={(id) => onNavigate({ name: "artist", id })} />
         </section>
+      )}
+
+      {madeTracks.length > 0 && (
+        <MadeForYou tracks={madeTracks} nowPlaying={nowPlaying} onPlay={onPlay} />
       )}
 
       {charts.isPending && <Loading />}

@@ -1,7 +1,7 @@
 import type { ArtistSummary } from "@melodelli/core";
 import { Cover } from "./Cover";
 
-/** Round artist photos with names, each opening the artist's page. */
+/** Horizontally scrollable row of compact circular artist photos with accent rings. */
 export function ArtistRow({
   artists,
   onOpen,
@@ -18,8 +18,10 @@ export function ArtistRow({
           className="artist-tile"
           onClick={() => onOpen(artist.id)}
         >
-          <Cover src={artist.artworkUrl} seed={artist.id} size={132} radius="50%" />
-          <span className="card-title">{artist.name}</span>
+          <span className="artist-ring">
+            <Cover src={artist.artworkUrl} seed={artist.id} size={74} radius="50%" />
+          </span>
+          <span className="artist-name ellipsis">{artist.name}</span>
         </button>
       ))}
     </div>
