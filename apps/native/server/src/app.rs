@@ -271,7 +271,8 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/artist-image", get(artist_image))
         .route("/network/resolve", get(doh_resolve))
         .route("/tools/tinyasr", get(tinyasr_status).delete(tinyasr_remove))
-        .route("/tools/tinyasr/download", post(tinyasr_download));
+        .route("/tools/tinyasr/download", post(tinyasr_download))
+        .route("/history", axum::routing::delete(clear_history));
     let router = Router::new()
         .nest("/api", api)
         .route("/stream/{id}", get(stream))
@@ -953,6 +954,14 @@ async fn tinyasr_download(State(app): AppState) -> Answer<TinyAsrStatus> {
 
 async fn tinyasr_remove(State(app): AppState) -> Answer<TinyAsrStatus> {
     app.tinyasr.remove().map(Json)
+}
+
+async fn clear_history(State(app): AppState) -> Result<StatusCode> {
+    app.db.write(|c| {
+        c.execute("DELETE FROM plays", [])?;
+        Ok(())
+    })?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]

@@ -5,7 +5,6 @@ import {
   getListenBrainzStatus,
   getTinyAsrStatus,
   removeTinyAsr,
-  resolveDoh,
   saveListenBrainzToken,
 } from "../api";
 
@@ -47,6 +46,13 @@ function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const PILL_BTN = {
+  padding: "7px 14px",
+  borderRadius: 999,
+  cursor: "pointer",
+  flexShrink: 0,
+};
+
 export function IntegrationsSettings() {
   const qc = useQueryClient();
   const [sponsorBlock, setSponsorBlock] = useState(() => loadBool(SPONSORBLOCK_KEY, true));
@@ -54,7 +60,6 @@ export function IntegrationsSettings() {
   const [translateLang, setTranslateLang] = useState(() => loadString(TRANSLATE_LANG_KEY, "en"));
   const [tokenInput, setTokenInput] = useState("");
   const [lbMsg, setLbMsg] = useState<string | null>(null);
-  const [dohMsg, setDohMsg] = useState<string | null>(null);
   const [tinyMsg, setTinyMsg] = useState<string | null>(null);
   const [busyTiny, setBusyTiny] = useState(false);
 
@@ -102,25 +107,14 @@ export function IntegrationsSettings() {
 
   const onSaveListenBrainz = async () => {
     setLbMsg(null);
+    const trimmed = tokenInput.trim();
     try {
-      await saveListenBrainzToken(tokenInput.trim());
+      await saveListenBrainzToken(trimmed);
       setTokenInput("");
       await qc.invalidateQueries({ queryKey: ["listenbrainz"] });
-      setLbMsg(tokenInput.trim() ? "ListenBrainz token saved." : "ListenBrainz token cleared.");
+      setLbMsg(trimmed ? "ListenBrainz token saved." : "ListenBrainz token cleared.");
     } catch {
       setLbMsg("Could not save ListenBrainz token.");
-    }
-  };
-
-  const onTestDoh = async () => {
-    setDohMsg("Checking DNS-over-HTTPS…");
-    try {
-      const res = await resolveDoh("www.youtube.com", "A");
-      const first = res.addresses[0] ?? "no records";
-      const provider = res.provider.includes("cloudflare") ? "Cloudflare" : "Google";
-      setDohMsg(`Resolved via ${provider}: ${first}`);
-    } catch {
-      setDohMsg("DNS-over-HTTPS check failed.");
     }
   };
 
@@ -130,9 +124,9 @@ export function IntegrationsSettings() {
     try {
       await downloadTinyAsr();
       await qc.invalidateQueries({ queryKey: ["tinyasr"] });
-      setTinyMsg("TinyASR model downloaded and verified.");
+      setTinyMsg("Voice pack downloaded and verified.");
     } catch (err) {
-      setTinyMsg(err instanceof Error ? err.message : "Could not download TinyASR model.");
+      setTinyMsg(err instanceof Error ? err.message : "Could not download voice pack.");
     } finally {
       setBusyTiny(false);
     }
@@ -144,9 +138,9 @@ export function IntegrationsSettings() {
     try {
       await removeTinyAsr();
       await qc.invalidateQueries({ queryKey: ["tinyasr"] });
-      setTinyMsg("TinyASR model removed.");
+      setTinyMsg("Voice pack removed.");
     } catch {
-      setTinyMsg("Could not remove TinyASR model.");
+      setTinyMsg("Could not remove voice pack.");
     } finally {
       setBusyTiny(false);
     }
@@ -176,23 +170,35 @@ export function IntegrationsSettings() {
       </section>
 
       <section className="sound-section" aria-labelledby="translate-title">
-        <h3 id="translate-title" className="sound-label">
-          Lyrics translation language
-        </h3>
-        <select
-          className="field"
-          aria-labelledby="translate-title"
-          value={translateLang}
-          onChange={(e) => changeTranslateLang(e.target.value)}
-          style={{ maxWidth: 220 }}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
         >
-          {TRANSLATE_LANGS.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-        <p className="hint">Used when translating lyrics via Google Translate.</p>
+          <span className="track-text">
+            <h3 id="translate-title" className="sound-label">
+              Lyrics translation language
+            </h3>
+            <span className="hint">Used by the Translate button in Now Playing lyrics.</span>
+          </span>
+          <select
+            className="field"
+            aria-labelledby="translate-title"
+            value={translateLang}
+            onChange={(e) => changeTranslateLang(e.target.value)}
+            style={{ width: 150 }}
+          >
+            {TRANSLATE_LANGS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       <section className="sound-section" aria-labelledby="listenbrainz-title">
@@ -215,24 +221,16 @@ export function IntegrationsSettings() {
             onChange={(e) => setTokenInput(e.target.value)}
             style={{ minWidth: 220, flex: "1 1 220px", maxWidth: 320 }}
           />
-          <button type="button" className="quiet-pill" onClick={() => void onSaveListenBrainz()}>
+          <button
+            type="button"
+            className="btn-secondary"
+            style={PILL_BTN}
+            onClick={() => void onSaveListenBrainz()}
+          >
             {tokenInput.trim() ? "Save token" : "Clear token"}
           </button>
         </div>
         {lbMsg && <p className="hint">{lbMsg}</p>}
-      </section>
-
-      <section className="sound-section" aria-labelledby="doh-title">
-        <h3 id="doh-title" className="sound-label">
-          Network (DNS-over-HTTPS)
-        </h3>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <button type="button" className="quiet-pill" onClick={() => void onTestDoh()}>
-            Test DoH resolver
-          </button>
-          <span className="hint">Cloudflare → Google fallback</span>
-        </div>
-        {dohMsg && <p className="hint">{dohMsg}</p>}
       </section>
 
       <section className="sound-section" aria-labelledby="tinyasr-title">
@@ -241,7 +239,7 @@ export function IntegrationsSettings() {
           className="autoplay-toggle settings-toggle"
           aria-pressed={voiceSearch}
           onClick={toggleVoiceSearch}
-          style={{ marginBottom: 12 }}
+          style={{ marginBottom: 14 }}
         >
           <span className="track-text">
             <span className="sound-label">Voice search</span>
@@ -249,34 +247,44 @@ export function IntegrationsSettings() {
           </span>
           <span className="switch" />
         </button>
-        <h3 id="tinyasr-title" className="sound-label">
-          TinyASR offline voice model
-        </h3>
-        <p className="hint">
-          Optional speech recognition model (~{formatMb(tiny?.total_bytes ?? 33_782_460)}, SHA-256
-          verified) stored in your Melodelli data folder.
-        </p>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span className="track-text">
+            <h3 id="tinyasr-title" className="sound-label">
+              TinyASR offline voice model
+            </h3>
+            <span className="hint">
+              {tiny?.state === "ready"
+                ? `Ready (${formatMb(tiny.bytes)}) · SHA-256 verified`
+                : `Optional voice pack (~${formatMb(tiny?.total_bytes ?? 33_782_460)}, SHA-256 verified)`}
+            </span>
+          </span>
           {tiny?.state === "ready" ? (
-            <>
-              <span className="hint">Ready ({formatMb(tiny.bytes)})</span>
-              <button
-                type="button"
-                className="quiet-pill"
-                disabled={isDownloading}
-                onClick={() => void onRemoveTinyAsr()}
-              >
-                Remove model
-              </button>
-            </>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={PILL_BTN}
+              disabled={isDownloading}
+              onClick={() => void onRemoveTinyAsr()}
+            >
+              Remove
+            </button>
           ) : (
             <button
               type="button"
-              className="quiet-pill"
+              className="btn-secondary"
+              style={PILL_BTN}
               disabled={isDownloading}
               onClick={() => void onDownloadTinyAsr()}
             >
-              {isDownloading ? "Downloading…" : "Download TinyASR model"}
+              {isDownloading ? "Downloading…" : "Download"}
             </button>
           )}
         </div>

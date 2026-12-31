@@ -439,3 +439,9 @@ export type TinyAsrStatus = {
 export const getTinyAsrStatus = () => get<TinyAsrStatus>("/api/tools/tinyasr");
 export const downloadTinyAsr = () => send<TinyAsrStatus>("POST", "/api/tools/tinyasr/download");
 export const removeTinyAsr = () => send<TinyAsrStatus>("DELETE", "/api/tools/tinyasr");
+
+export type TranslateResponse = { translated: string; detected_language: string };
+export const translateLyrics = (text: string, target = "en") =>
+  send<TranslateResponse>("POST", "/api/lyrics/translate", { text, target, source: "auto" });
+
+export const clearListeningHistory = () => send<void>("DELETE", "/api/history");

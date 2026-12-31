@@ -8,6 +8,7 @@ import {
 } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { translateLyrics } from "../api";
 import { ChevronDownIcon, InfoIcon, NoteIcon } from "../components/Icons";
 import { queries } from "../queries";
 import {
@@ -140,11 +141,43 @@ function SyncedLyrics({
   const [offsetMs, setOffsetMs] = useState(loadLyricsOffset);
   const [scale, setScale] = useState(loadLyricsScale);
   const [script, setScript] = useState<LyricsScriptChoice>(loadLyricsScript);
+  const [showTranslated, setShowTranslated] = useState(false);
+  const [translatedLines, setTranslatedLines] = useState<string[] | null>(null);
+  const [translating, setTranslating] = useState(false);
   const adjustedMs = positionMs + offsetMs;
   const now = currentLine(lines, adjustedMs);
   const box = useRef<HTMLDivElement>(null);
   const userScrolledAt = useRef(0);
   const hasNonLatin = lines.some((l) => hasIndicOrUrduScript(l.text));
+
+  const onToggleTranslate = async () => {
+    if (showTranslated) {
+      setShowTranslated(false);
+      return;
+    }
+    if (translatedLines && translatedLines.length === lines.length) {
+      setShowTranslated(true);
+      return;
+    }
+    setTranslating(true);
+    try {
+      const target = (() => {
+        try {
+          return localStorage.getItem("melodelli.translateLang") || "en";
+        } catch {
+          return "en";
+        }
+      })();
+      const joined = lines.map((l) => l.text.trim() || " ").join("\n");
+      const res = await translateLyrics(joined, target);
+      setTranslatedLines(res.translated.split("\n"));
+      setShowTranslated(true);
+    } catch {
+      setShowTranslated(false);
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const changeOffset = (delta: number) => {
     const next = Math.max(-1500, Math.min(1500, offsetMs + delta));
@@ -245,6 +278,25 @@ function SyncedLyrics({
         <button type="button" style={miniBtn} onClick={() => changeScale(0.1)}>
           A+
         </button>
+        <button
+          type="button"
+          onClick={() => void onToggleTranslate()}
+          aria-pressed={showTranslated}
+          aria-label="Translate lyrics"
+          title={translating ? "Translating…" : "Translate lyrics"}
+          disabled={translating}
+          style={{
+            ...miniBtn,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            background: showTranslated ? "rgba(255,255,255,0.9)" : "transparent",
+            color: showTranslated ? "#111" : "inherit",
+          }}
+        >
+          <TranslateIcon />
+          <span>{translating ? "…" : "Translate"}</span>
+        </button>
         {hasNonLatin &&
           (["own", "hinglish", "both"] as const).map((mode) => (
             <button
@@ -294,6 +346,13 @@ function SyncedLyrics({
               {script === "both" && hasNonLatin && roman !== line.text && (
                 <div style={{ fontSize: "0.72em", opacity: 0.65, fontWeight: 400 }}>{roman}</div>
               )}
+              {showTranslated &&
+                translatedLines?.[i] &&
+                translatedLines[i]?.trim().toLowerCase() !== line.text.trim().toLowerCase() && (
+                  <div style={{ fontSize: "0.74em", opacity: 0.72, fontWeight: 400 }}>
+                    {translatedLines[i]}
+                  </div>
+                )}
             </button>
           );
         })}
@@ -312,6 +371,27 @@ function Message({ icon, title, children }: { icon: ReactNode; title: string; ch
     </div>
   );
 }
+
+const TranslateIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width={14}
+    height={14}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m5 8 6 6" />
+    <path d="m4 14 6-6 2-3" />
+    <path d="M2 5h12" />
+    <path d="M7 2h1" />
+    <path d="m22 22-5-10-5 10" />
+    <path d="M14 18h6" />
+  </svg>
+);
 
 const NoLyricsIcon = () => (
   <svg className="ic" viewBox="0 0 24 24" width={28} height={28} aria-hidden="true">

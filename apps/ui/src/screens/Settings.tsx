@@ -1,8 +1,16 @@
 import { type AudioQuality, REGIONS } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, type ReactNode, useState } from "react";
-import { exportBackup, restoreBackup, saveAppSettings } from "../api";
-import { InfoIcon, KaraokeIcon, SettingsIcon, SoundIcon } from "../components/Icons";
+import { type ReactNode, useState } from "react";
+import { saveAppSettings } from "../api";
+import {
+  DownloadIcon,
+  InfoIcon,
+  KaraokeIcon,
+  LockIcon,
+  ServerIcon,
+  SettingsIcon,
+  SoundIcon,
+} from "../components/Icons";
 import { KaraokeSettings } from "../components/KaraokeSettings";
 import { SoundSettings } from "../components/SoundSettings";
 import { inAndroidApp, inDesktopApp, setMinimizeToTray } from "../platform";
@@ -22,7 +30,10 @@ import {
 } from "../storage";
 import { applyAccent, applyFont, applyTheme } from "../theme";
 import { AboutSettings } from "./AboutSettings";
+import { BackupSettings } from "./BackupSettings";
+import { DownloadsSettings } from "./DownloadsSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
+import { NetworkSettings } from "./NetworkSettings";
 import { UpdatesSettings } from "./UpdatesSettings";
 import "./settings.css";
 
@@ -32,6 +43,9 @@ const ALL_SECTIONS: Section[] = [
   { id: "general", name: "General", icon: <SettingsIcon /> },
   { id: "sound", name: "Sound", icon: <SoundIcon /> },
   { id: "karaoke", name: "Karaoke", icon: <KaraokeIcon /> },
+  { id: "downloads", name: "Downloads", icon: <DownloadIcon /> },
+  { id: "network", name: "Network", icon: <ServerIcon /> },
+  { id: "backup", name: "Backup and privacy", icon: <LockIcon /> },
   {
     id: "updates",
     name: "Updates",
@@ -92,12 +106,14 @@ export function SettingsScreen({ section, player }: Props) {
               <AppearanceExtras />
               <RegionAndQualitySettings />
               <IntegrationsSettings />
-              <BackupSettings />
               <AutoplaySetting player={player} />
             </>
           )}
           {shown === "sound" && <SoundSettings />}
           {shown === "karaoke" && <KaraokeSettings />}
+          {shown === "downloads" && <DownloadsSettings />}
+          {shown === "network" && <NetworkSettings />}
+          {shown === "backup" && <BackupSettings />}
           {shown === "updates" && <UpdatesSettings />}
           {shown === "about" && <AboutSettings />}
         </div>
@@ -259,65 +275,6 @@ function RegionAndQualitySettings() {
         </button>
       )}
     </>
-  );
-}
-
-function BackupSettings() {
-  const [msg, setMsg] = useState<string | null>(null);
-
-  const onExport = async () => {
-    try {
-      const bundle = await exportBackup();
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `looptone-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setMsg("Backup exported.");
-    } catch {
-      setMsg("Could not export backup.");
-    }
-  };
-
-  const onRestore = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      const res = await restoreBackup(parsed);
-      setMsg(
-        `Restored ${res.likesAdded} likes, ${res.playlistsAdded} playlists, ${res.radioAdded} radio stations.`,
-      );
-    } catch {
-      setMsg("Invalid backup file.");
-    } finally {
-      e.target.value = "";
-    }
-  };
-
-  return (
-    <section className="sound-section" aria-labelledby="backup-title">
-      <h3 id="backup-title" className="sound-label">
-        Backup &amp; restore
-      </h3>
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <button type="button" className="quiet-pill" onClick={() => void onExport()}>
-          Export JSON backup
-        </button>
-        <label className="quiet-pill" style={{ cursor: "pointer" }}>
-          Import backup (JSON)
-          <input
-            type="file"
-            accept=".json,application/json"
-            onChange={(e) => void onRestore(e)}
-            hidden
-          />
-        </label>
-      </div>
-      {msg && <p className="hint">{msg}</p>}
-    </section>
   );
 }
 
