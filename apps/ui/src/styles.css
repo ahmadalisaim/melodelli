@@ -230,6 +230,12 @@ p {
   flex-shrink: 0;
 }
 
+.side-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .queue {
   /* In a narrow window it gives some of its width to the main area, which shrinks along with it. */
   flex: 0 1 320px;
@@ -2444,6 +2450,8 @@ p {
 
 @media (max-width: 900px) {
   .sidebar,
+  .sidebar.sidebar-collapsed,
+  .side-pane,
   .queue,
   .volume {
     display: none;

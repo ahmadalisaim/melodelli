@@ -4,7 +4,15 @@ import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
 import type { Route } from "../route";
 import { Cover } from "./Cover";
-import { HomeIcon, LibraryIcon, NextIcon, PauseIcon, PlayIcon, SearchIcon } from "./Icons";
+import {
+  ExploreIcon,
+  HomeIcon,
+  LibraryIcon,
+  NextIcon,
+  PauseIcon,
+  PlayIcon,
+  SearchIcon,
+} from "./Icons";
 
 /** Screens the Library tab leads to: it stays lit on each. */
 const IN_LIBRARY = new Set<Route["name"]>([
@@ -55,9 +63,7 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
           aria-current={tab("explore")}
           onClick={() => onNavigate({ name: "explore" })}
         >
-          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>
-            ✦
-          </span>
+          <ExploreIcon />
           Explore
         </button>
         <button

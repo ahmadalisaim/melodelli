@@ -68,8 +68,6 @@ export function Sidebar({ route, onNavigate }: Props) {
       className={collapsed ? "sidebar sidebar-collapsed panel" : "sidebar panel"}
       aria-label="Main"
       style={{
-        display: "flex",
-        flexDirection: "column",
         minHeight: 0,
         transition: "flex-basis 160ms ease, padding 160ms ease",
         overflow: "hidden",

@@ -432,10 +432,7 @@ export function App() {
                       {screen()}
                     </main>
                     {queueOpen && (
-                      <aside
-                        className="side-pane panel"
-                        style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
-                      >
+                      <aside className="side-pane panel">
                         <div
                           style={{
                             display: "flex",
