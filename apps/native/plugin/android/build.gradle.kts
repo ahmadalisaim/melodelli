@@ -30,7 +30,18 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_1_8
+        // NewPipeExtractor v0.27.2 may carry newer Kotlin stdlib metadata than Tauri's Kotlin 2.2 compiler.
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
     }
+}
+
+configurations.all {
+    resolutionStrategy.force(
+        "org.jetbrains.kotlin:kotlin-stdlib:2.2.0",
+        "org.jetbrains.kotlin:kotlin-stdlib-common:2.2.0",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.0",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.0",
+    )
 }
 
 dependencies {
