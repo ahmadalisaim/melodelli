@@ -38,6 +38,8 @@ dependencies {
     implementation(project(":tauri-android"))
     // Python, yt-dlp and QuickJS for Android.
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    // NewPipeExtractor (~1 MB JAR, runs on Android ART with no extra JVM) as an extra YouTube stream fallback.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
     // The media notification and lock screen controls (PlaybackService).
     implementation("androidx.media:media:1.7.0")
     // ContextCompat.registerReceiver and NotificationCompat.

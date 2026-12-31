@@ -84,6 +84,12 @@ function buildAndroid(): void {
       gradle,
       '\n// Added by Melodelli scripts/tauri.ts.\nandroid {\n  defaultConfig { ndk { abiFilters += "arm64-v8a" } }\n  packaging { jniLibs { useLegacyPackaging = true } }\n}\n',
     );
+  const rootGradle = join(gen, "build.gradle.kts");
+  if (existsSync(rootGradle) && !readFileSync(rootGradle, "utf8").includes("jitpack.io"))
+    appendFileSync(
+      rootGradle,
+      '\n// Added by Melodelli scripts/tauri.ts for NewPipeExtractor.\nallprojects { repositories { maven("https://jitpack.io") } }\n',
+    );
 
   tauri(
     ...["android", "build", "--apk", "--target", "aarch64", "--ci", "--config", config],

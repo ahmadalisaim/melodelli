@@ -36,6 +36,14 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
     @Command
     fun ytDlp(invoke: Invoke) = answer(invoke) { YtDlp.prepare(context) }
 
+    /** Resolve a YouTube stream URL using NewPipeExtractor (Android third fallback). */
+    @Command
+    fun newPipeStream(invoke: Invoke) = answer(invoke) {
+        val id = invoke.args.getString("id") ?: throw IllegalArgumentException("missing id")
+        val kind = invoke.args.optString("kind", "audio")
+        NewPipeResolver.resolve(id, kind)
+    }
+
     /** Answer with what `find` finds, on a thread of its own: commands run on the app's main one. */
     private fun answer(invoke: Invoke, find: () -> JSObject) {
         Thread {

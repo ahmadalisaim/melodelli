@@ -8,3 +8,5 @@
 # ("class … is not a concrete class"). These are the rules youtubedl-android asks for.
 -keep class com.yausername.** { *; }
 -keep class org.apache.commons.compress.archivers.zip.** { *; }
+-keep class org.schabi.newpipe.** { *; }
+-dontwarn org.schabi.newpipe.**
