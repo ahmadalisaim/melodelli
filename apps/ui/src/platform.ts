@@ -66,6 +66,20 @@ export type AvailableUpdate = {
   notes: string;
   downloadUrl: string;
   assetName: string;
+  sha256?: string | null;
+  size: number;
+};
+
+export type UpdateProgress = {
+  state: "idle" | "checking" | "available" | "downloading" | "verifying" | "ready" | "error";
+  version: string;
+  downloaded: number;
+  total: number;
+  speedBps: number;
+  etaS: number;
+  verified: boolean;
+  message: string;
+  installerPath: string;
 };
 
 /** Check GitHub Releases for a newer Melodelli installer. */
@@ -77,8 +91,41 @@ export async function checkGithubUpdate(): Promise<AvailableUpdate | null> {
   );
 }
 
-/** Download and run the latest Melodelli installer silently, restarting the app. */
-export async function installGithubUpdate(downloadUrl: string): Promise<void> {
+/** Resumable download with SHA-256 verification. */
+export async function downloadGithubUpdate(info: AvailableUpdate): Promise<UpdateProgress | null> {
+  if (!inDesktopApp) return null;
+  return (
+    ((await window.__TAURI_INTERNALS__?.invoke("download_github_update", {
+      info,
+    })) as UpdateProgress | null) ?? null
+  );
+}
+
+/** Poll current background update download progress (speed, ETA, bytes). */
+export async function getUpdateProgress(): Promise<UpdateProgress | null> {
+  if (!inDesktopApp) return null;
+  return (
+    ((await window.__TAURI_INTERNALS__?.invoke("update_progress")) as UpdateProgress | null) ?? null
+  );
+}
+
+/** Sync auto-check & auto-download preferences to the desktop updater. */
+export async function setUpdatePrefs(autoCheck: boolean, autoDownload: boolean): Promise<void> {
   if (!inDesktopApp) return;
-  await window.__TAURI_INTERNALS__?.invoke("install_github_update", { downloadUrl });
+  try {
+    await window.__TAURI_INTERNALS__?.invoke("set_update_prefs", { autoCheck, autoDownload });
+  } catch {
+    // ignore
+  }
+}
+
+/** Download (if needed) and run the latest Melodelli installer silently, restarting the app. */
+export async function installGithubUpdate(info: AvailableUpdate): Promise<void> {
+  if (!inDesktopApp) return;
+  await window.__TAURI_INTERNALS__?.invoke("install_github_update", {
+    downloadUrl: info.downloadUrl,
+    version: info.version,
+    sha256: info.sha256 ?? null,
+    size: info.size,
+  });
 }

@@ -339,22 +339,28 @@ export function Logo() {
       {/* The Melodelli app icon, matching public/favicon.svg. */}
       <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
-          <linearGradient id="melodelli-logo-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FF4E6B" />
-            <stop offset="55%" stopColor="#C04BFF" />
-            <stop offset="100%" stopColor="#5B8CFF" />
+          <linearGradient id="melodelli-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FF557D" />
+            <stop offset="52%" stopColor="#D61F9E" />
+            <stop offset="100%" stopColor="#7613A6" />
           </linearGradient>
         </defs>
-        <rect width="100" height="100" rx="24" fill="#0E0B10" />
+        <rect width="100" height="100" rx="24" fill="url(#melodelli-logo-bg)" />
+        <ellipse cx="24" cy="67" rx="10.5" ry="7.8" transform="rotate(-22 24 67)" fill="#FFFFFF" />
         <path
-          d="M18 72 L18 32 C18 24, 28 22, 33 29 L50 53 L67 29 C72 22, 82 24, 82 32 L82 72"
+          d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
           fill="none"
-          stroke="url(#melodelli-logo-grad)"
+          stroke="#FFFFFF"
           strokeWidth="10"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="50" cy="72" r="5" fill="#FF4E6B" />
+        <g stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round">
+          <line x1="45" y1="74" x2="45" y2="79" />
+          <line x1="51" y1="69" x2="51" y2="84" />
+          <line x1="57" y1="72" x2="57" y2="81" />
+          <line x1="63" y1="74" x2="63" y2="79" />
+        </g>
       </svg>
       Melodelli
     </span>

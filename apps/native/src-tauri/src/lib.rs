@@ -54,7 +54,10 @@ pub fn run() {
             updates::ready_update,
             updates::restart_to_update,
             updates::check_github_update,
-            updates::install_github_update
+            updates::download_github_update,
+            updates::install_github_update,
+            updates::update_progress,
+            updates::set_update_prefs
         ]);
     #[cfg(mobile)]
     let builder = builder.plugin(plugin());
