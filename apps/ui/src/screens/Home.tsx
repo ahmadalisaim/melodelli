@@ -37,7 +37,7 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <button
           type="button"
           className="search-link"
@@ -49,26 +49,28 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
           <span className="grow">What do you want to play?</span>
           <kbd className="key">Ctrl K</kbd>
         </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Stats"
-          title="Stats"
-          onClick={() => onNavigate({ name: "stats", range: "month" })}
-          style={{ width: 40, height: 40, flexShrink: 0 }}
-        >
-          <StatsIcon />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => onNavigate({ name: "settings" })}
-          style={{ width: 40, height: 40, flexShrink: 0 }}
-        >
-          <SettingsIcon />
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 0, flexShrink: 0 }}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Stats"
+            title="Stats"
+            onClick={() => onNavigate({ name: "stats", range: "month" })}
+            style={{ width: 34, height: 36 }}
+          >
+            <StatsIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => onNavigate({ name: "settings" })}
+            style={{ width: 34, height: 36 }}
+          >
+            <SettingsIcon />
+          </button>
+        </div>
       </div>
 
       <section className="section" aria-labelledby="greeting">
