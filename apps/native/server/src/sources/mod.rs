@@ -11,6 +11,7 @@
 
 pub mod autoeq;
 pub mod cast;
+pub mod cast_client;
 pub mod concerts;
 pub mod doh;
 pub mod listenbrainz;

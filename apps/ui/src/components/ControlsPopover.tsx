@@ -490,6 +490,58 @@ export function CastButton({
     };
   }, [open, onOpenChange, scan]);
 
+  const connectDevice = async (d: CastDevice) => {
+    setScanning(true);
+    setStatus(`Connecting to ${d.name}…`);
+    try {
+      const conn = await fetch("/api/cast/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(d),
+      });
+      if (!conn.ok) {
+        const msg = await conn.text();
+        throw new Error(msg || `HTTP ${conn.status}`);
+      }
+      setSelectedId(d.id);
+      const track = current(player.state.queue);
+      if (track) {
+        setStatus(`Sending "${track.title}" to ${d.name}…`);
+        const load = await fetch("/api/cast/load", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            trackId: track.id,
+            title: track.title,
+            artist: track.artists.map((a) => a.name).join(", "),
+            album: track.album?.name ?? "",
+            artworkUrl: track.artworkUrl,
+            positionMs: Math.round(player.audio.currentTime * 1000),
+          }),
+        });
+        if (!load.ok) {
+          const msg = await load.text();
+          throw new Error(msg || `HTTP ${load.status}`);
+        }
+        player.audio.pause();
+        setStatus(`Playing on ${d.name}`);
+      } else {
+        setStatus(`Connected to ${d.name}`);
+      }
+    } catch (e) {
+      setSelectedId("local");
+      setStatus(e instanceof Error ? e.message : `Couldn't connect to ${d.name}.`);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const disconnectLocal = async () => {
+    setSelectedId("local");
+    setStatus(null);
+    await fetch("/api/cast/disconnect", { method: "POST" }).catch(() => {});
+  };
+
   const copyWebUrl = () => {
     navigator.clipboard?.writeText(location.origin).then(
       () => setStatus(`Copied ${location.origin} — open it on any device on your Wi-Fi.`),
@@ -554,10 +606,7 @@ export function CastButton({
                 <button
                   type="button"
                   className={`cast-row${selectedId === "local" ? " active" : ""}`}
-                  onClick={() => {
-                    setSelectedId("local");
-                    setStatus(null);
-                  }}
+                  onClick={disconnectLocal}
                 >
                   <span className="cast-ic">
                     <LaptopIcon />
@@ -576,12 +625,8 @@ export function CastButton({
                     key={d.id}
                     type="button"
                     className={`cast-row${selectedId === d.id ? " active" : ""}`}
-                    onClick={() => {
-                      setSelectedId(d.id);
-                      setStatus(
-                        `Found ${d.name} (${d.address}:${d.port}). Direct Cast media streaming is coming next — for now copy the web player link to play from its browser.`,
-                      );
-                    }}
+                    disabled={scanning}
+                    onClick={() => void connectDevice(d)}
                   >
                     <span className="cast-ic">
                       <TvIcon />

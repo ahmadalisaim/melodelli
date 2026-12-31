@@ -31,6 +31,9 @@ use crate::reveal::reveal;
 use crate::song_order::SongList;
 use crate::sources::autoeq::AutoEqSource;
 use crate::sources::cast::{self, CastDevice};
+use crate::sources::cast_client::{
+    CastControlRequest, CastLoadRequest, CastManager, CastStatus, CastTarget,
+};
 use crate::sources::concerts::ConcertsSource;
 use crate::sources::doh::{self, DohResult};
 use crate::sources::get_source_url;
@@ -121,6 +124,7 @@ pub struct App {
     pub autoeq: Arc<AutoEqSource>,
     pub listenbrainz: Arc<ListenBrainzClient>,
     pub tinyasr: Arc<TinyAsrManager>,
+    pub cast: Arc<CastManager>,
     pub reveal: Box<dyn Fn(&FilePath) + Send + Sync>,
 }
 
@@ -143,6 +147,7 @@ impl App {
         let autoeq = AutoEqSource::new(http.clone(), data_dir);
         let listenbrainz = ListenBrainzClient::new(http.clone(), db.clone());
         let tinyasr = TinyAsrManager::new(http.clone(), data_dir);
+        let cast = Arc::new(CastManager::new());
         // Warm up LAN Cast discovery in the background so "Play on" opens instantly.
         let _ = cast::discover_devices(std::time::Duration::ZERO);
         // Apply persisted region & quality on startup.
@@ -197,6 +202,7 @@ impl App {
             autoeq,
             listenbrainz,
             tinyasr,
+            cast,
         }))
     }
 
@@ -274,6 +280,11 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/artist-image", get(artist_image))
         .route("/network/resolve", get(doh_resolve))
         .route("/cast/devices", get(cast_devices))
+        .route("/cast/status", get(cast_status))
+        .route("/cast/connect", post(cast_connect))
+        .route("/cast/load", post(cast_load))
+        .route("/cast/control", post(cast_control))
+        .route("/cast/disconnect", post(cast_disconnect))
         .route("/tools/tinyasr", get(tinyasr_status).delete(tinyasr_remove))
         .route("/tools/tinyasr/download", post(tinyasr_download))
         .route("/history", axum::routing::delete(clear_history));
@@ -960,6 +971,89 @@ async fn cast_devices() -> Json<Vec<CastDevice>> {
     .await
     .unwrap_or_default();
     Json(devices)
+}
+
+async fn cast_status(State(app): AppState) -> Json<CastStatus> {
+    Json(app.cast.status().await)
+}
+
+async fn cast_connect(
+    State(app): AppState,
+    Json(target): Json<CastTarget>,
+) -> Answer<CastStatus> {
+    app.cast.connect(target).await.map(Json).map_err(Error::failed)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CastLoadByTrack {
+    track_id: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    artist: String,
+    #[serde(default)]
+    album: String,
+    #[serde(default)]
+    artwork_url: String,
+    #[serde(default)]
+    position_ms: u64,
+}
+
+async fn cast_load(
+    State(app): AppState,
+    Json(req): Json<CastLoadByTrack>,
+) -> Answer<CastStatus> {
+    // Resolve direct stream URL for external sources (radio/archive/server) or YouTube.
+    let (url, content_type) = if let Some((direct_url, mime)) =
+        get_source_url(&app.db, &req.track_id).ok().flatten()
+    {
+        let ct = if mime.is_empty() {
+            "audio/mpeg".to_string()
+        } else {
+            mime
+        };
+        (direct_url, ct)
+    } else if let Some(vid_str) = req.track_id.strip_prefix("yt:") {
+        let vid = VideoId::parse(vid_str).ok_or_else(|| Error::bad("video id"))?;
+        let url = app.streams.link(&vid, StreamKind::Audio).await?;
+        let ct = if url.contains("mime=audio%2Fmp4") || url.contains("mime=audio/mp4") {
+            "audio/mp4".to_string()
+        } else {
+            "audio/webm".to_string()
+        };
+        (url, ct)
+    } else {
+        return Err(Error::missing(
+            "Local files require LAN streaming; try a YouTube or radio track first.",
+        ));
+    };
+
+    app.cast
+        .load(CastLoadRequest {
+            url,
+            content_type,
+            title: req.title,
+            artist: req.artist,
+            album: req.album,
+            artwork_url: req.artwork_url,
+            position_ms: req.position_ms,
+        })
+        .await
+        .map(Json)
+        .map_err(Error::failed)
+}
+
+async fn cast_control(
+    State(app): AppState,
+    Json(req): Json<CastControlRequest>,
+) -> Answer<CastStatus> {
+    app.cast.control(req).await.map(Json).map_err(Error::failed)
+}
+
+async fn cast_disconnect(State(app): AppState) -> Json<CastStatus> {
+    app.cast.disconnect().await;
+    Json(app.cast.status().await)
 }
 
 async fn tinyasr_status(State(app): AppState) -> Json<TinyAsrStatus> {
