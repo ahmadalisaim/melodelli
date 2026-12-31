@@ -1,6 +1,19 @@
-<!-- The loop from apps/ui/public/favicon.svg, alone, with room around it: Android crops an app
-     icon's layers to the phone's own shape, and only the middle two thirds always show. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-25 -25 150 150">
-  <title>Looptone</title>
-  <path d="M24 74 C 42 70, 64 52, 66 34 C 67.5 21, 56 16, 50 25 C 43 36, 42 62, 52 74 C 58 81, 68 80, 76 72" fill="none" stroke="#FF4E6B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Melodelli foreground mark, padded into the center ~64% adaptive icon safe zone so Android never crops or zooms it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-28 -28 156 156">
+  <title>Melodelli</title>
+  <circle cx="24" cy="69" r="10.5" fill="#FFFFFF" />
+  <path
+    d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <g stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round">
+    <line x1="45" y1="63" x2="45" y2="68" />
+    <line x1="51" y1="58" x2="51" y2="73" />
+    <line x1="57" y1="61" x2="57" y2="70" />
+    <line x1="63" y1="63" x2="63" y2="68" />
+  </g>
 </svg>

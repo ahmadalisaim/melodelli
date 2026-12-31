@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The loop of the app icon (src-tauri/icons/android-source/foreground.svg), at the size Android
-     gives a splash screen's icon. -->
+<!-- Melodelli M music-note wave logo, padded for Android 12+ splash icon circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp"
     android:height="288dp"
@@ -10,11 +9,21 @@
         android:translateX="25"
         android:translateY="25">
         <path
+            android:name="note_head"
+            android:fillColor="#F43F8E"
+            android:pathData="M24,58.5a10.5,10.5 0,1 0,0 21a10.5,10.5 0,1 0,0 -21z" />
+        <path
             android:name="loop"
-            android:pathData="M24,74 C42,70 64,52 66,34 C67.5,21 56,16 50,25 C43,36 42,62 52,74 C58,81 68,80 76,72"
-            android:strokeWidth="9"
-            android:strokeColor="#FF4E6B"
+            android:pathData="M32,64 L32,28 C32,22 39,20 43,25 L54,44 L67,25 C71,20 78,22 78,28 L78,58"
+            android:strokeWidth="10"
+            android:strokeColor="#F43F8E"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
+        <path
+            android:name="wave"
+            android:pathData="M45,63 L45,68 M51,58 L51,73 M57,61 L57,70 M63,63 L63,68"
+            android:strokeWidth="3.6"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
     </group>
 </vector>

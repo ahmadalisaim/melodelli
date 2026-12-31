@@ -2485,8 +2485,15 @@ p {
     position: relative;
   }
 
-  /* Smooth 1-wave-style scroll fold: when scrolling down, the mini player smoothly tucks into a
-     compact floating pill in the bottom-right corner above the tab bar; scrolling up restores it. */
+  /* Smooth 1-wave-style scroll fold: when scrolling down, the 4 nav icons and the mini player
+     pill share a single compact bottom row with no blank gap. Scrolling up restores full layout. */
+  .dock.dock-folded {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  }
+
   .dock-player {
     transition:
       width 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -2499,10 +2506,13 @@ p {
   }
 
   .dock.dock-folded .dock-player {
-    width: 112px;
-    margin: 0 12px 6px auto;
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
     padding: 4px 6px;
     border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
 
@@ -2515,6 +2525,25 @@ p {
   .dock.dock-folded .dock-song {
     flex: none;
     padding: 0;
+  }
+
+  .dock.dock-folded .dock-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 4px;
+    border-top: none;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  }
+
+  .dock.dock-folded .dock-tab {
+    font-size: 0;
+    gap: 0;
+    padding: 8px 0;
+    min-height: 44px;
+    justify-content: center;
   }
 
   .toast-region {
