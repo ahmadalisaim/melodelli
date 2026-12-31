@@ -2,7 +2,7 @@ import type { Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { AlbumCard } from "../components/AlbumCard";
 import { ArtistRow } from "../components/ArtistRow";
-import { SearchIcon } from "../components/Icons";
+import { SearchIcon, SettingsIcon, StatsIcon } from "../components/Icons";
 import { ResumeCard } from "../components/ResumeCard";
 import { LoadError, Loading } from "../components/Status";
 import { TrackTile } from "../components/TrackTile";
@@ -37,16 +37,39 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
 
   return (
     <>
-      <button
-        type="button"
-        className="search-link"
-        aria-keyshortcuts="Control+K"
-        onClick={onOpenSearch}
-      >
-        <SearchIcon />
-        <span className="grow">What do you want to play?</span>
-        <kbd className="key">Ctrl K</kbd>
-      </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <button
+          type="button"
+          className="search-link"
+          style={{ flex: 1, minWidth: 0 }}
+          aria-keyshortcuts="Control+K"
+          onClick={onOpenSearch}
+        >
+          <SearchIcon />
+          <span className="grow">What do you want to play?</span>
+          <kbd className="key">Ctrl K</kbd>
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Stats"
+          title="Stats"
+          onClick={() => onNavigate({ name: "stats", range: "month" })}
+          style={{ width: 40, height: 40, flexShrink: 0 }}
+        >
+          <StatsIcon />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => onNavigate({ name: "settings" })}
+          style={{ width: 40, height: 40, flexShrink: 0 }}
+        >
+          <SettingsIcon />
+        </button>
+      </div>
 
       <section className="section" aria-labelledby="greeting">
         <h1 id="greeting" className="greeting">

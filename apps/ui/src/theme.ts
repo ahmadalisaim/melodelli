@@ -35,8 +35,10 @@ export function applyAccent(accentId: string): void {
   document.documentElement.dataset.accent = found.id;
   if (found.id === "mono") {
     document.documentElement.style.removeProperty("--accent");
+    document.documentElement.style.setProperty("--pink", "light-dark(#18181b, #f4f4f5)");
   } else {
     document.documentElement.style.setProperty("--accent", found.color);
+    document.documentElement.style.setProperty("--pink", found.color);
   }
 }
 

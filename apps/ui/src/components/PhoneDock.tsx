@@ -14,6 +14,7 @@ import {
   PlayIcon,
   SearchIcon,
 } from "./Icons";
+import { LikeButton } from "./LikeButton";
 
 /** Screens the Library tab leads to: it stays lit on each. */
 const IN_LIBRARY = new Set<Route["name"]>([
@@ -115,7 +116,7 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
   );
 }
 
-/** The song playing, with play and next. Tapping the song opens Now Playing. */
+/** The song playing, with round progress ring cover, like, play, and next. */
 function MiniBar({ player, onOpen }: { player: Player; onOpen: () => void }) {
   const { state, dispatch, audio, togglePlay } = player;
   const track = current(state.queue);
@@ -124,28 +125,32 @@ function MiniBar({ player, onOpen }: { player: Player; onOpen: () => void }) {
   const durationMs = now.durationMs || track.durationMs;
   const progress = durationMs > 0 ? Math.min(1, now.currentMs / durationMs) : 0;
   return (
-    <div className="dock-player">
-      <span className="dock-progress" style={{ transform: `scaleX(${progress})` }} />
+    <div className="dock-player" style={{ "--p": progress } as React.CSSProperties}>
       <button type="button" className="dock-song" onClick={onOpen}>
         <span className="sr-only">Open Now Playing: </span>
-        <Cover src={track.artworkUrl} seed={track.id} size={40} />
+        <span className="dock-cover-ring">
+          <Cover src={track.artworkUrl} seed={track.id} size={38} />
+        </span>
         <span className="track-text">
           <span className="track-title ellipsis">{track.title}</span>
           <span className="track-artist ellipsis">{artistNames(track)}</span>
         </span>
       </button>
+      <span className="dock-like">
+        <LikeButton track={track} />
+      </span>
       <button
         type="button"
-        className="icon-btn dock-btn"
+        className="icon-btn dock-btn dock-play"
         aria-label={now.paused ? "Play" : "Pause"}
         aria-busy={now.loading}
         onClick={togglePlay}
       >
-        {now.paused ? <PlayIcon size={22} /> : <PauseIcon size={22} />}
+        {now.paused ? <PlayIcon size={21} /> : <PauseIcon size={21} />}
       </button>
       <button
         type="button"
-        className="icon-btn dock-btn"
+        className="icon-btn dock-btn dock-next"
         aria-label="Next"
         onClick={() => dispatch({ type: "next" })}
       >
