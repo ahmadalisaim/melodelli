@@ -107,12 +107,7 @@ export function NetworkSettings() {
           </fieldset>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ padding: "6px 14px", borderRadius: 999, cursor: "pointer" }}
-            onClick={() => void onTestDns()}
-          >
+          <button type="button" className="setting-btn" onClick={() => void onTestDns()}>
             Test DNS
           </button>
           {dohMsg && <span className="hint">{dohMsg}</span>}
@@ -127,18 +122,12 @@ export function NetworkSettings() {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <input
             type="text"
-            className="field"
+            className="setting-input"
             placeholder="http://127.0.0.1:7890"
             value={proxy}
             onChange={(e) => setProxy(e.target.value)}
-            style={{ minWidth: 220, flex: "1 1 220px", maxWidth: 320 }}
           />
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ padding: "7px 14px", borderRadius: 999, cursor: "pointer" }}
-            onClick={onSaveProxy}
-          >
+          <button type="button" className="setting-btn" onClick={onSaveProxy}>
             {proxy.trim() ? "Save proxy" : "Turn off"}
           </button>
         </div>

@@ -12,6 +12,7 @@ import {
   SoundIcon,
 } from "../components/Icons";
 import { KaraokeSettings } from "../components/KaraokeSettings";
+import { Select } from "../components/Select";
 import { SoundSettings } from "../components/SoundSettings";
 import { inAndroidApp, inDesktopApp, setMinimizeToTray } from "../platform";
 import type { Player } from "../player/usePlayer";
@@ -217,24 +218,13 @@ function RegionAndQualitySettings() {
         <h3 id="region-title" className="sound-label">
           Music region
         </h3>
-        <select
+        <Select
           value={data.region}
-          onChange={(e) => void update({ region: e.target.value })}
-          style={{
-            padding: "8px 12px",
-            borderRadius: 10,
-            border: "1px solid var(--border, rgba(255,255,255,0.14))",
-            background: "var(--surface, #1f1f1f)",
-            color: "inherit",
-            maxWidth: 260,
-          }}
-        >
-          {REGIONS.map((r) => (
-            <option key={r.code} value={r.code}>
-              {r.name} ({r.code})
-            </option>
-          ))}
-        </select>
+          ariaLabelledBy="region-title"
+          width={240}
+          options={REGIONS.map((r) => ({ value: r.code, label: `${r.name} (${r.code})` }))}
+          onChange={(region) => void update({ region })}
+        />
         <p className="hint">Used for YouTube Music charts, Home shelves, and regional discovery.</p>
       </section>
 

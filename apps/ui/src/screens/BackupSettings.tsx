@@ -60,13 +60,6 @@ export function BackupSettings() {
     }
   };
 
-  const pillStyle = {
-    padding: "7px 14px",
-    borderRadius: 999,
-    cursor: "pointer",
-    flexShrink: 0,
-  };
-
   return (
     <>
       <section className="sound-section">
@@ -87,8 +80,7 @@ export function BackupSettings() {
           </span>
           <button
             type="button"
-            className="btn-secondary"
-            style={pillStyle}
+            className="setting-btn"
             disabled={busy}
             onClick={() => void onClearHistory()}
           >
@@ -113,8 +105,7 @@ export function BackupSettings() {
           </span>
           <button
             type="button"
-            className="btn-secondary"
-            style={pillStyle}
+            className="setting-btn"
             disabled={busy}
             onClick={() => void onExport()}
           >
@@ -137,7 +128,7 @@ export function BackupSettings() {
             <span className="sound-label">Restore a backup</span>
             <span className="hint">Adds to what is here and removes nothing</span>
           </span>
-          <label className="btn-secondary" style={pillStyle}>
+          <label className="setting-btn">
             Restore backup
             <input
               type="file"

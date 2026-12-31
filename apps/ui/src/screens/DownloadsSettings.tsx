@@ -2,6 +2,7 @@ import type { AudioQuality } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { saveAppSettings } from "../api";
+import { Select } from "../components/Select";
 import { queries } from "../queries";
 
 const SIMUL_KEY = "melodelli.simulDownloads";
@@ -158,19 +159,13 @@ export function DownloadsSettings() {
             </h3>
             <span className="hint">More is quicker on a fast line</span>
           </span>
-          <select
-            className="field"
-            aria-labelledby="dl-simul-title"
+          <Select
+            ariaLabelledBy="dl-simul-title"
+            width={92}
             value={simul}
-            onChange={(e) => changeSimul(e.target.value)}
-            style={{ width: 88 }}
-          >
-            {["1", "2", "3", "4"].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+            options={["1", "2", "3", "4"].map((n) => ({ value: n, label: n }))}
+            onChange={changeSimul}
+          />
         </div>
       </section>
 
@@ -205,19 +200,13 @@ export function DownloadsSettings() {
             </h3>
             <span className="hint">Songs you heard play again without the network</span>
           </span>
-          <select
-            className="field"
-            aria-labelledby="dl-cache-title"
+          <Select
+            ariaLabelledBy="dl-cache-title"
+            width={136}
             value={cacheSize}
-            onChange={(e) => changeCacheSize(e.target.value)}
-            style={{ width: 128 }}
-          >
-            {CACHE_SIZES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            options={CACHE_SIZES.map((s) => ({ value: s, label: s }))}
+            onChange={changeCacheSize}
+          />
         </div>
         <div
           style={{
@@ -233,12 +222,7 @@ export function DownloadsSettings() {
             <span className="sound-label">Clear playback cache</span>
             <span className="hint">{msg ?? "Removes cached audio data from this device"}</span>
           </span>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ padding: "7px 14px", borderRadius: 999, cursor: "pointer" }}
-            onClick={() => void onClearCache()}
-          >
+          <button type="button" className="setting-btn" onClick={() => void onClearCache()}>
             Clear cache
           </button>
         </div>

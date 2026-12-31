@@ -7,6 +7,7 @@ import {
   removeTinyAsr,
   saveListenBrainzToken,
 } from "../api";
+import { Select } from "../components/Select";
 
 const SPONSORBLOCK_KEY = "melodelli.sponsorblock";
 const TRANSLATE_LANG_KEY = "melodelli.translateLang";
@@ -45,13 +46,6 @@ function loadString(key: string, fallback: string): string {
 function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-const PILL_BTN = {
-  padding: "7px 14px",
-  borderRadius: 999,
-  cursor: "pointer",
-  flexShrink: 0,
-};
 
 export function IntegrationsSettings() {
   const qc = useQueryClient();
@@ -185,19 +179,13 @@ export function IntegrationsSettings() {
             </h3>
             <span className="hint">Used by the Translate button in Now Playing lyrics.</span>
           </span>
-          <select
-            className="field"
-            aria-labelledby="translate-title"
+          <Select
+            ariaLabelledBy="translate-title"
+            width={156}
             value={translateLang}
-            onChange={(e) => changeTranslateLang(e.target.value)}
-            style={{ width: 150 }}
-          >
-            {TRANSLATE_LANGS.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+            options={TRANSLATE_LANGS.map((l) => ({ value: l.code, label: l.label }))}
+            onChange={changeTranslateLang}
+          />
         </div>
       </section>
 
@@ -215,18 +203,12 @@ export function IntegrationsSettings() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <input
             type="password"
-            className="field"
+            className="setting-input"
             placeholder="ListenBrainz user token"
             value={tokenInput}
             onChange={(e) => setTokenInput(e.target.value)}
-            style={{ minWidth: 220, flex: "1 1 220px", maxWidth: 320 }}
           />
-          <button
-            type="button"
-            className="btn-secondary"
-            style={PILL_BTN}
-            onClick={() => void onSaveListenBrainz()}
-          >
+          <button type="button" className="setting-btn" onClick={() => void onSaveListenBrainz()}>
             {tokenInput.trim() ? "Save token" : "Clear token"}
           </button>
         </div>
@@ -269,8 +251,7 @@ export function IntegrationsSettings() {
           {tiny?.state === "ready" ? (
             <button
               type="button"
-              className="btn-secondary"
-              style={PILL_BTN}
+              className="setting-btn"
               disabled={isDownloading}
               onClick={() => void onRemoveTinyAsr()}
             >
@@ -279,8 +260,7 @@ export function IntegrationsSettings() {
           ) : (
             <button
               type="button"
-              className="btn-secondary"
-              style={PILL_BTN}
+              className="setting-btn"
               disabled={isDownloading}
               onClick={() => void onDownloadTinyAsr()}
             >
