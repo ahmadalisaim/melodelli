@@ -76,6 +76,6 @@ jobs:
           fi
       - uses: actions/upload-artifact@v5
         with:
-          name: looptone-android
+          name: melodelli-android
           path: apps/native/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error

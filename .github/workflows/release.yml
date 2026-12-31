@@ -42,11 +42,11 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v5
         with:
-          name: looptone-${{ matrix.os }}
+          name: melodelli-${{ matrix.os }}
           path: ${{ matrix.files }}
           if-no-files-found: error
 
-  # The APK keeps its version in its name (Looptone-0.2.0.apk); the landing site finds it in the
+  # The APK keeps its version in its name (Melodelli-0.2.0.apk); the landing site finds it in the
   # newest release through GitHub's API.
   android:
     uses: ./.github/workflows/android.yml
@@ -74,19 +74,19 @@ jobs:
           # Some files keep their folders from the upload: bring them up beside the others.
           find artifacts -mindepth 2 -type f -exec mv {} artifacts/ \;
           find artifacts -mindepth 1 -type d -empty -delete
-          mv artifacts/*.exe artifacts/Looptone-Setup.exe
-          mv artifacts/*.dmg artifacts/Looptone.dmg
+          mv artifacts/*.exe artifacts/Melodelli-Setup.exe
+          mv artifacts/*.dmg artifacts/Melodelli.dmg
           # Until the repo has a signing key the APK is a debug build: drop "-debug" so the landing
           # site's download button still finds it.
           for f in artifacts/*-debug.apk; do if [ -e "$f" ]; then mv "$f" "${f%-debug.apk}.apk"; fi; done
       # Installed apps read latest.json to find out about this release.
       - name: Tell installed apps
         run: |
-          if [ ! -e artifacts/Looptone.app.tar.gz.sig ]; then
+          if [ ! -e artifacts/Melodelli.app.tar.gz.sig ]; then
             echo "::warning::No TAURI_SIGNING_PRIVATE_KEY: installed apps won't update to this release."
             exit 0
           fi
-          mv artifacts/*.exe.sig artifacts/Looptone-Setup.exe.sig
+          mv artifacts/*.exe.sig artifacts/Melodelli-Setup.exe.sig
           node apps/native/scripts/latest.ts artifacts "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
           rm artifacts/*.sig
       - uses: softprops/action-gh-release@v2
