@@ -1,28 +1,79 @@
 import type { YtDlpStatus } from "@looptone/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { updateYtDlp } from "../api";
 import {
   type AvailableUpdate,
   checkGithubUpdate,
+  downloadGithubUpdate,
+  getUpdateProgress,
   inDesktopApp,
   installGithubUpdate,
   restartToUpdate,
+  setUpdatePrefs,
+  type UpdateProgress,
 } from "../platform";
 import { queries } from "../queries";
+import {
+  loadAutoCheckUpdates,
+  loadAutoDownloadUpdates,
+  saveAutoCheckUpdates,
+  saveAutoDownloadUpdates,
+} from "../storage";
 
-/** Settings › About: the version, automatic updates, library folder, yt-dlp, and the license. */
+function fmtMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Settings › About: version, auto-update toggles, live download progress, library folder, yt-dlp, and license. */
 export function AboutSettings() {
   const about = useQuery(queries.about());
   const update = useQuery(queries.appUpdate()).data;
+  const [autoCheck, setAutoCheck] = useState(loadAutoCheckUpdates);
+  const [autoDownload, setAutoDownload] = useState(loadAutoDownloadUpdates);
+  const [progress, setProgress] = useState<UpdateProgress | null>(null);
   const [ghState, setGhState] = useState<
     | { kind: "idle" }
     | { kind: "checking" }
     | { kind: "latest" }
     | { kind: "available"; info: AvailableUpdate }
-    | { kind: "installing" }
+    | { kind: "downloading"; info: AvailableUpdate }
+    | { kind: "ready"; info: AvailableUpdate }
     | { kind: "error"; message: string }
   >({ kind: "idle" });
+
+  // Sync saved preferences to the desktop updater on mount.
+  useEffect(() => {
+    if (inDesktopApp) void setUpdatePrefs(autoCheck, autoDownload);
+  }, [autoCheck, autoDownload]);
+
+  // Poll live download progress (speed / ETA / bytes) while downloading or verifying.
+  useEffect(() => {
+    if (!inDesktopApp) return;
+    if (ghState.kind !== "downloading" && progress?.state !== "downloading") return;
+    const timer = window.setInterval(() => {
+      getUpdateProgress()
+        .then((p) => {
+          if (p) setProgress(p);
+        })
+        .catch(() => {});
+    }, 300);
+    return () => window.clearInterval(timer);
+  }, [ghState.kind, progress?.state]);
+
+  const toggleAutoCheck = () => {
+    const next = !autoCheck;
+    setAutoCheck(next);
+    saveAutoCheckUpdates(next);
+    void setUpdatePrefs(next, autoDownload);
+  };
+
+  const toggleAutoDownload = () => {
+    const next = !autoDownload;
+    setAutoDownload(next);
+    saveAutoDownloadUpdates(next);
+    void setUpdatePrefs(autoCheck, next);
+  };
 
   const checkNow = async () => {
     setGhState({ kind: "checking" });
@@ -32,22 +83,40 @@ export function AboutSettings() {
     } catch (e) {
       setGhState({
         kind: "error",
-        message: typeof e === "string" ? e : "Could not check GitHub Releases.",
+        message: typeof e === "string" ? e : "Could not check for updates.",
+      });
+    }
+  };
+
+  const downloadNow = async (info: AvailableUpdate) => {
+    setGhState({ kind: "downloading", info });
+    try {
+      const p = await downloadGithubUpdate(info);
+      if (p) setProgress(p);
+      setGhState({ kind: "ready", info });
+    } catch (e) {
+      setGhState({
+        kind: "error",
+        message: typeof e === "string" ? e : "Download failed.",
       });
     }
   };
 
   const installNow = async (info: AvailableUpdate) => {
-    setGhState({ kind: "installing" });
     try {
-      await installGithubUpdate(info.downloadUrl);
+      await installGithubUpdate(info);
     } catch (e) {
       setGhState({
         kind: "error",
-        message: typeof e === "string" ? e : "Update failed.",
+        message: typeof e === "string" ? e : "Install failed.",
       });
     }
   };
+
+  const pct =
+    progress && progress.total > 0
+      ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
+      : 0;
 
   return (
     <>
@@ -63,43 +132,120 @@ export function AboutSettings() {
             </span>
           )}
           {ghState.kind === "latest" && (
-            <span className="hint">You are on the latest version.</span>
+            <span className="hint">You have the latest version.</span>
           )}
           {ghState.kind === "available" && (
             <span className="hint">Version {ghState.info.version} is available!</span>
           )}
-          {ghState.kind === "installing" && (
-            <span className="hint">Downloading and installing update…</span>
+          {ghState.kind === "downloading" && progress && (
+            <span className="hint">
+              {progress.state === "verifying"
+                ? "Verifying SHA-256 checksum…"
+                : `Downloading ${fmtMb(progress.downloaded)} / ${fmtMb(progress.total)} (${pct}%) · ${(
+                    progress.speedBps /
+                    (1024 * 1024)
+                  ).toFixed(1)} MB/s${progress.etaS > 0 ? ` · ${progress.etaS}s left` : ""}`}
+            </span>
+          )}
+          {ghState.kind === "ready" && (
+            <span className="hint">
+              Version {ghState.info.version} is downloaded
+              {progress?.verified ? " and SHA-256 verified" : ""}. Ready to install.
+            </span>
           )}
           {ghState.kind === "error" && (
             <span className="settings-error" role="alert">
               {ghState.message}
             </span>
           )}
+          {ghState.kind === "downloading" && (
+            <div
+              style={{
+                marginTop: 6,
+                height: 6,
+                width: "100%",
+                maxWidth: 320,
+                borderRadius: 999,
+                background: "rgba(255,255,255,0.12)",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  height: "100%",
+                  width: `${pct}%`,
+                  background: "var(--accent, #ff557d)",
+                  transition: "width 200ms linear",
+                }}
+              />
+            </div>
+          )}
         </span>
         {update ? (
           <button type="button" className="ghost-btn done-btn" onClick={restartToUpdate}>
             Restart now
           </button>
-        ) : inDesktopApp && ghState.kind === "available" ? (
+        ) : inDesktopApp && ghState.kind === "ready" ? (
           <button
             type="button"
             className="white-pill"
             onClick={() => void installNow(ghState.info)}
           >
-            Update to {ghState.info.version}
+            Install &amp; restart
+          </button>
+        ) : inDesktopApp && ghState.kind === "available" ? (
+          <button
+            type="button"
+            className="white-pill"
+            onClick={() => void downloadNow(ghState.info)}
+          >
+            Download {ghState.info.version}
           </button>
         ) : inDesktopApp ? (
           <button
             type="button"
             className="ghost-btn done-btn"
-            disabled={ghState.kind === "checking" || ghState.kind === "installing"}
+            disabled={ghState.kind === "checking" || ghState.kind === "downloading"}
             onClick={() => void checkNow()}
           >
-            {ghState.kind === "checking" ? "Checking…" : "Check for updates"}
+            {ghState.kind === "checking"
+              ? "Checking…"
+              : ghState.kind === "downloading"
+                ? `${pct}%`
+                : "Check for updates"}
           </button>
         ) : null}
       </div>
+
+      {inDesktopApp && (
+        <>
+          <button
+            type="button"
+            className="autoplay-toggle settings-toggle"
+            aria-pressed={autoCheck}
+            onClick={toggleAutoCheck}
+          >
+            <span className="track-text">
+              <span className="sound-label">Check for updates automatically</span>
+              <span className="hint">Look for new Melodelli releases when the app starts</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="autoplay-toggle settings-toggle"
+            aria-pressed={autoDownload}
+            onClick={toggleAutoDownload}
+          >
+            <span className="track-text">
+              <span className="sound-label">Download updates in background</span>
+              <span className="hint">
+                Automatically download &amp; verify new updates so they are ready to install
+              </span>
+            </span>
+          </button>
+        </>
+      )}
+
       <div className="settings-row">
         <span className="track-text">
           <span className="sound-label">Library folder</span>

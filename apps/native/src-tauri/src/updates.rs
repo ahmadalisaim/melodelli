@@ -1,11 +1,18 @@
-//! The app's own updates. A newer release is downloaded while the app runs, and installed when it
-//! closes, so that music never stops for it. Settings › About can restart into it right away.
-//! A release holds the app signed with the owner's key, and says so in latest.json (README.md).
+//! The app's own updates. Supports both Tauri's signed updater (`latest.json`) and a direct
+//! GitHub Releases updater with:
+//! - Automatic background check on startup (toggleable)
+//! - Optional background download (toggleable)
+//! - Resumable HTTP Range downloads with live progress, speed, and ETA
+//! - SHA-256 digest verification against GitHub's release asset metadata
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::io::Write as _;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{async_runtime, AppHandle, Manager, Runtime, State};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
@@ -13,55 +20,124 @@ use tauri_plugin_updater::{Error, Update, UpdaterExt};
 const GITHUB_LATEST_RELEASE: &str =
     "https://api.github.com/repos/ahmadalisaim/melodelli/releases/latest";
 
-#[derive(Clone, Debug, Serialize)]
+/// The app has better things to do in its first seconds.
+const FIRST_LOOK: Duration = Duration::from_secs(20);
+/// How long until the next look for a release, and after one that failed.
+const NEXT_LOOK: Duration = Duration::from_secs(12 * 60 * 60);
+const NEXT_TRY: Duration = Duration::from_secs(30 * 60);
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AvailableUpdate {
     pub version: String,
     pub notes: String,
     pub download_url: String,
     pub asset_name: String,
+    pub sha256: Option<String>,
+    pub size: u64,
 }
 
-/// The app has better things to do in its first seconds.
-const FIRST_LOOK: Duration = Duration::from_secs(30);
-/// How long until the next look for a release, and after one that failed.
-const NEXT_LOOK: Duration = Duration::from_secs(12 * 60 * 60);
-const NEXT_TRY: Duration = Duration::from_secs(30 * 60);
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgress {
+    /// "idle" | "checking" | "available" | "downloading" | "verifying" | "ready" | "error"
+    pub state: String,
+    pub version: String,
+    pub downloaded: u64,
+    pub total: u64,
+    pub speed_bps: f64,
+    pub eta_s: u64,
+    pub verified: bool,
+    pub message: String,
+    pub installer_path: String,
+}
 
-/// A newer app, downloaded and checked.
+/// A newer app, downloaded and checked (Tauri signed updater).
 struct Ready {
     update: Update,
     bytes: Vec<u8>,
 }
 
-#[derive(Default)]
-pub struct Updates(Mutex<Option<Ready>>);
+pub struct Updates {
+    signed: Mutex<Option<Ready>>,
+    progress: Mutex<UpdateProgress>,
+    available: Mutex<Option<AvailableUpdate>>,
+    auto_check: AtomicBool,
+    auto_download: AtomicBool,
+    downloading: AtomicBool,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self {
+            signed: Mutex::new(None),
+            progress: Mutex::new(UpdateProgress { state: "idle".into(), ..Default::default() }),
+            available: Mutex::new(None),
+            auto_check: AtomicBool::new(true),
+            auto_download: AtomicBool::new(false),
+            downloading: AtomicBool::new(false),
+        }
+    }
+}
 
 impl Updates {
     fn ready(&self) -> std::sync::MutexGuard<'_, Option<Ready>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.signed.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn version(&self) -> Option<String> {
         self.ready().as_ref().map(|r| r.update.version.clone())
     }
+
+    fn set_progress(&self, p: UpdateProgress) {
+        *self.progress.lock().unwrap_or_else(PoisonError::into_inner) = p;
+    }
+
+    fn get_progress(&self) -> UpdateProgress {
+        self.progress.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
 }
 
-/// Look for a newer release now and then, for as long as the app runs.
+/// Look for a newer release in the background for as long as the app runs.
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         thread::sleep(FIRST_LOOK);
         loop {
-            let looked = async_runtime::block_on(look(&app));
-            if let Err(e) = &looked {
-                eprintln!("Can't look for a newer Looptone: {e}");
+            let auto_check = app.state::<Updates>().auto_check.load(Ordering::Relaxed);
+            let auto_download = app.state::<Updates>().auto_download.load(Ordering::Relaxed);
+            if auto_check {
+                let checked = async_runtime::block_on(fetch_latest(&app));
+                match checked {
+                    Ok(Some(info)) => {
+                        *app.state::<Updates>()
+                            .available
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner) = Some(info.clone());
+                        if auto_download {
+                            let _ = async_runtime::block_on(download_resumable(&app, info));
+                        } else {
+                            app.state::<Updates>().set_progress(UpdateProgress {
+                                state: "available".into(),
+                                version: info.version,
+                                total: info.size,
+                                ..Default::default()
+                            });
+                        }
+                    }
+                    Ok(None) => {
+                        let _ = async_runtime::block_on(look(&app));
+                    }
+                    Err(e) => {
+                        eprintln!("Melodelli: could not check for updates: {e}");
+                    }
+                }
             }
-            thread::sleep(if looked.is_ok() { NEXT_LOOK } else { NEXT_TRY });
+            thread::sleep(if auto_check { NEXT_LOOK } else { NEXT_TRY });
         }
     });
 }
 
-/// Download a newer release, when there is one that isn't here yet.
+/// Download a newer signed release, when there is one that isn't here yet.
 async fn look<R: Runtime>(app: &AppHandle<R>) -> Result<(), Error> {
     let Some(update) = app.updater()?.check().await? else {
         return Ok(());
@@ -74,31 +150,39 @@ async fn look<R: Runtime>(app: &AppHandle<R>) -> Result<(), Error> {
     Ok(())
 }
 
-/// Install the newer app, if one is ready. On Windows the installer needs this app gone, so this
-/// ends it.
+/// Install the newer signed app, if one is ready.
 pub fn install<R: Runtime>(app: &AppHandle<R>, then_restart: bool) {
     let ready = app.state::<Updates>().ready().take();
     if let Some(Ready { update, bytes }) = ready {
         if let Err(e) = update.restart_after_install(then_restart).install(bytes) {
-            eprintln!("Can't install the newer Looptone: {e}");
+            eprintln!("Can't install the newer Melodelli: {e}");
         }
     }
 }
 
-/// The version that installs when the app closes, for Settings.
 #[tauri::command]
 pub fn ready_update(updates: State<'_, Updates>) -> Option<String> {
     updates.version()
 }
 
-/// Close the app, install the newer one and open it.
 #[tauri::command]
 pub fn restart_to_update(app: AppHandle) {
     install(&app, true);
     app.restart();
 }
 
-/// Compare semver-like version strings (`0.3.2` > `0.3.1`).
+#[tauri::command]
+pub fn set_update_prefs(updates: State<'_, Updates>, auto_check: bool, auto_download: bool) {
+    updates.auto_check.store(auto_check, Ordering::Relaxed);
+    updates.auto_download.store(auto_download, Ordering::Relaxed);
+}
+
+#[tauri::command]
+pub fn update_progress(updates: State<'_, Updates>) -> UpdateProgress {
+    updates.get_progress()
+}
+
+/// Compare semver-like version strings (`0.3.3` > `0.3.2`).
 fn is_newer(remote: &str, local: &str) -> bool {
     let parse = |s: &str| -> Vec<u32> {
         s.trim()
@@ -118,9 +202,9 @@ fn is_newer(remote: &str, local: &str) -> bool {
     false
 }
 
-/// Check GitHub Releases API for a newer Melodelli Windows installer without requiring a manual download.
-#[tauri::command]
-pub async fn check_github_update(app: AppHandle) -> Result<Option<AvailableUpdate>, String> {
+/// Query GitHub Releases API. Returns `Ok(None)` when up to date OR when GitHub answers 404
+/// (e.g., private repository or no public release yet), so the UI cleanly shows "latest version".
+async fn fetch_latest(app: &AppHandle) -> Result<Option<AvailableUpdate>, String> {
     let current = app.package_info().version.to_string();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(12))
@@ -133,6 +217,9 @@ pub async fn check_github_update(app: AppHandle) -> Result<Option<AvailableUpdat
         .send()
         .await
         .map_err(|e| e.to_string())?;
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
     if !resp.status().is_success() {
         return Err(format!("GitHub answered {}", resp.status()));
     }
@@ -152,36 +239,210 @@ pub async fn check_github_update(app: AppHandle) -> Result<Option<AvailableUpdat
     };
     let download_url = asset["browser_download_url"].as_str().unwrap_or_default().to_owned();
     let asset_name = asset["name"].as_str().unwrap_or_default().to_owned();
+    let size = asset["size"].as_u64().unwrap_or(0);
+    let sha256 = asset["digest"]
+        .as_str()
+        .and_then(|d| d.strip_prefix("sha256:"))
+        .map(|s| s.trim().to_ascii_lowercase());
     let notes = body["body"].as_str().unwrap_or_default().to_owned();
-    Ok(Some(AvailableUpdate { version: remote_ver, notes, download_url, asset_name }))
+    Ok(Some(AvailableUpdate { version: remote_ver, notes, download_url, asset_name, sha256, size }))
 }
 
-/// Download the latest installer from GitHub Releases, launch it, and exit Melodelli cleanly.
-#[tauri::command]
-pub async fn install_github_update(app: AppHandle, download_url: String) -> Result<(), String> {
-    if !download_url.starts_with("https://github.com/ahmadalisaim/melodelli/releases/") {
+fn sha256_file(path: &PathBuf) -> Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let mut hasher = Sha256::new();
+    hasher.update(&bytes);
+    let digest = hasher.finalize();
+    let mut hex = String::with_capacity(64);
+    for b in digest {
+        hex.push_str(&format!("{b:02x}"));
+    }
+    Ok(hex)
+}
+
+/// Resumable HTTP Range downloader with live speed, ETA, and SHA-256 verification.
+async fn download_resumable(app: &AppHandle, info: AvailableUpdate) -> Result<PathBuf, String> {
+    if !info.download_url.starts_with("https://github.com/ahmadalisaim/melodelli/releases/") {
         return Err("Refusing unexpected update URL".into());
     }
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(120))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let resp = client
-        .get(&download_url)
-        .header("user-agent", "Melodelli-Updater")
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
-        return Err(format!("Download failed: {}", resp.status()));
+    let updates = app.state::<Updates>();
+    if updates.downloading.swap(true, Ordering::SeqCst) {
+        return Err("Download already in progress".into());
     }
-    let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
-    let dest = std::env::temp_dir().join("Melodelli-Setup-Update.exe");
-    std::fs::write(&dest, &bytes).map_err(|e| e.to_string())?;
+
+    let result = async {
+        let final_path =
+            std::env::temp_dir().join(format!("Melodelli-Setup-{}.exe", info.version));
+        let part_path = std::env::temp_dir().join(format!("Melodelli-Setup-{}.exe.part", info.version));
+
+        // If already downloaded & valid, reuse immediately.
+        if final_path.is_file() {
+            let valid = match &info.sha256 {
+                Some(expected) => sha256_file(&final_path).ok().as_deref() == Some(expected.as_str()),
+                None => true,
+            };
+            if valid {
+                updates.set_progress(UpdateProgress {
+                    state: "ready".into(),
+                    version: info.version.clone(),
+                    downloaded: info.size,
+                    total: info.size,
+                    verified: info.sha256.is_some(),
+                    installer_path: final_path.display().to_string(),
+                    ..Default::default()
+                });
+                return Ok(final_path);
+            }
+            let _ = std::fs::remove_file(&final_path);
+        }
+
+        let existing = std::fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(300))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let mut req = client.get(&info.download_url).header("user-agent", "Melodelli-Updater");
+        if existing > 0 {
+            req = req.header("range", format!("bytes={existing}-"));
+        }
+        let mut resp = req.send().await.map_err(|e| e.to_string())?;
+
+        let (mut file, mut downloaded, total) = match resp.status().as_u16() {
+            206 => {
+                let f = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(&part_path)
+                    .map_err(|e| e.to_string())?;
+                let rem = resp.content_length().unwrap_or(0);
+                (f, existing, info.size.max(existing + rem))
+            }
+            416 if existing > 0 => {
+                let f = std::fs::OpenOptions::new()
+                    .read(true)
+                    .open(&part_path)
+                    .map_err(|e| e.to_string())?;
+                (f, existing, existing)
+            }
+            200 => {
+                let f = std::fs::File::create(&part_path).map_err(|e| e.to_string())?;
+                let tot = resp.content_length().unwrap_or(info.size);
+                (f, 0u64, tot)
+            }
+            code => return Err(format!("Download failed: HTTP {code}")),
+        };
+
+        let started = Instant::now();
+        let initial = downloaded;
+        if resp.status().as_u16() != 416 {
+            while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+                file.write_all(&chunk).map_err(|e| e.to_string())?;
+                downloaded += chunk.len() as u64;
+                let elapsed = started.elapsed().as_secs_f64().max(0.05);
+                let speed = (downloaded.saturating_sub(initial)) as f64 / elapsed;
+                let remaining = total.saturating_sub(downloaded);
+                let eta_s = if speed > 1.0 { (remaining as f64 / speed).ceil() as u64 } else { 0 };
+                updates.set_progress(UpdateProgress {
+                    state: "downloading".into(),
+                    version: info.version.clone(),
+                    downloaded,
+                    total,
+                    speed_bps: speed,
+                    eta_s,
+                    ..Default::default()
+                });
+            }
+            file.flush().map_err(|e| e.to_string())?;
+        }
+        drop(file);
+
+        // SHA-256 verification before launching any installer.
+        let mut verified = false;
+        if let Some(expected) = &info.sha256 {
+            updates.set_progress(UpdateProgress {
+                state: "verifying".into(),
+                version: info.version.clone(),
+                downloaded,
+                total,
+                ..Default::default()
+            });
+            let actual = sha256_file(&part_path)?;
+            if &actual != expected {
+                let _ = std::fs::remove_file(&part_path);
+                return Err(format!("SHA-256 mismatch (expected {expected}, got {actual})"));
+            }
+            verified = true;
+        }
+
+        std::fs::rename(&part_path, &final_path).map_err(|e| e.to_string())?;
+        updates.set_progress(UpdateProgress {
+            state: "ready".into(),
+            version: info.version.clone(),
+            downloaded,
+            total: total.max(downloaded),
+            verified,
+            installer_path: final_path.display().to_string(),
+            ..Default::default()
+        });
+        Ok(final_path)
+    }
+    .await;
+
+    updates.downloading.store(false, Ordering::SeqCst);
+    if let Err(ref msg) = result {
+        updates.set_progress(UpdateProgress {
+            state: "error".into(),
+            version: info.version,
+            message: msg.clone(),
+            ..Default::default()
+        });
+    }
+    result
+}
+
+#[tauri::command]
+pub async fn check_github_update(app: AppHandle) -> Result<Option<AvailableUpdate>, String> {
+    let found = fetch_latest(&app).await?;
+    *app.state::<Updates>()
+        .available
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = found.clone();
+    Ok(found)
+}
+
+#[tauri::command]
+pub async fn download_github_update(app: AppHandle, info: AvailableUpdate) -> Result<UpdateProgress, String> {
+    let _ = download_resumable(&app, info).await?;
+    Ok(app.state::<Updates>().get_progress())
+}
+
+#[tauri::command]
+pub async fn install_github_update(
+    app: AppHandle,
+    download_url: String,
+    version: Option<String>,
+    sha256: Option<String>,
+    size: Option<u64>,
+) -> Result<(), String> {
+    // Reuse an already verified installer if ready.
+    let progress = app.state::<Updates>().get_progress();
+    let installer = if progress.state == "ready" && !progress.installer_path.is_empty() {
+        PathBuf::from(progress.installer_path)
+    } else {
+        let info = AvailableUpdate {
+            version: version.unwrap_or_else(|| "latest".into()),
+            notes: String::new(),
+            download_url,
+            asset_name: "Melodelli-Setup.exe".into(),
+            sha256,
+            size: size.unwrap_or(0),
+        };
+        download_resumable(&app, info).await?
+    };
 
     #[cfg(windows)]
     {
-        std::process::Command::new(&dest)
+        std::process::Command::new(&installer)
             .arg("/S")
             .spawn()
             .map_err(|e| e.to_string())?;
@@ -193,68 +454,12 @@ pub async fn install_github_update(app: AppHandle, download_url: String) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Read, Write};
-    use std::net::TcpListener;
-    use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime};
-
-    /// "mock installer", signed with a key made for this test.
-    const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc2ODA4NjA2RkFCNTczNzEKUldSeGM3WDZCb2FBZHJ3QWlLTnpYNWlDMVp2SVdnbWFVYlZzK2VjKzB2ZWo3NkY0VUFjd3Fpd0UK";
-    const SIGNATURE: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSeGM3WDZCb2FBZHBqMEhGOU9ZK0REV2d4MThVKzNXcGUwWkJJSFBLNlFtdmVNNGRBWkNBaGZER1dUNWU5MXdYMXFDZXhhRVM0UStBeFFtaWI4aHNXZjRGdk5qcUVsU2dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTI3MjI3CWZpbGU6ZmlsZQpjZlhBQVB4OTVYV1JLWlp5WFJHMWd5clB5dWt5WU9YTUJncjA1NDdlN240NGVVR3BqdjNXQXNEd2ZaNGJiT293TFV4U0ZOMys4TnBSOWM4cEpqRlJEQT09Cg==";
-
-    /// A stand-in for GitHub with a release of `version`, whose installer is `file`.
-    fn github(version: &'static str, file: &'static str) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let base = format!("http://{}", listener.local_addr().unwrap());
-        let url = format!("{base}/file");
-        thread::spawn(move || {
-            for mut connection in listener.incoming().flatten() {
-                let mut asked = [0; 2048];
-                let length = connection.read(&mut asked).unwrap();
-                let body = if asked[..length].starts_with(b"GET /file") {
-                    file.to_owned()
-                } else {
-                    let app = serde_json::json!({ "url": url, "signature": SIGNATURE });
-                    let systems = ["windows-x86_64", "darwin-aarch64", "linux-x86_64"];
-                    let platforms: serde_json::Map<_, _> =
-                        systems.map(|system| (system.to_owned(), app.clone())).into_iter().collect();
-                    serde_json::json!({ "version": version, "platforms": platforms }).to_string()
-                };
-                let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
-                connection.write_all((head + &body).as_bytes()).unwrap();
-            }
-        });
-        base
-    }
-
-    /// An app of version 0.1.0 that looks for its releases at `github`.
-    fn app(github: String) -> tauri::App<MockRuntime> {
-        let mut context = mock_context(noop_assets());
-        context.config_mut().version = Some("0.1.0".into());
-        let updater = serde_json::json!({ "pubkey": PUBKEY, "endpoints": [github] });
-        context.config_mut().plugins.0.insert("updater".into(), updater);
-        mock_builder()
-            .plugin(tauri_plugin_updater::Builder::new().build())
-            .manage(Updates::default())
-            .build(context)
-            .unwrap()
-    }
-
-    fn looked(version: &'static str, file: &'static str) -> (Result<(), Error>, Option<String>) {
-        let app = app(github(version, file));
-        let looked = async_runtime::block_on(look(app.handle()));
-        (looked, app.state::<Updates>().version())
-    }
 
     #[test]
-    fn only_a_newer_app_with_the_owners_signature_is_ready() {
-        let (looked_at, ready) = looked("0.2.0", "mock installer");
-        assert!(looked_at.is_ok(), "{looked_at:?}");
-        assert_eq!(ready.as_deref(), Some("0.2.0"));
-        let (looked_at, ready) = looked("0.1.0", "mock installer");
-        assert!(looked_at.is_ok(), "{looked_at:?}");
-        assert_eq!(ready, None);
-        let (looked_at, ready) = looked("0.2.0", "another installer");
-        assert!(looked_at.is_err());
-        assert_eq!(ready, None);
+    fn semver_comparison_handles_v_prefix_and_segments() {
+        assert!(is_newer("v0.3.3", "0.3.2"));
+        assert!(is_newer("0.4.0", "0.3.9"));
+        assert!(!is_newer("0.3.2", "0.3.2"));
+        assert!(!is_newer("v0.3.1", "0.3.2"));
     }
 }

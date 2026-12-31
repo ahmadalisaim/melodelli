@@ -15,6 +15,8 @@ const KEY = {
   lyricsOffset: "looptone.lyricsOffset",
   lyricsScale: "looptone.lyricsScale",
   lyricsScript: "looptone.lyricsScript",
+  autoCheckUpdates: "melodelli.autoCheckUpdates",
+  autoDownloadUpdates: "melodelli.autoDownloadUpdates",
 } as const;
 
 function read(key: string): unknown {
@@ -117,6 +119,22 @@ export const loadLyricsScript = (): LyricsScriptChoice => {
 };
 export const saveLyricsScript = (script: LyricsScriptChoice): void => {
   write(KEY.lyricsScript, script);
+};
+
+export const loadAutoCheckUpdates = (): boolean => {
+  const v = read(KEY.autoCheckUpdates);
+  return typeof v === "boolean" ? v : true;
+};
+export const saveAutoCheckUpdates = (enabled: boolean): void => {
+  write(KEY.autoCheckUpdates, enabled);
+};
+
+export const loadAutoDownloadUpdates = (): boolean => {
+  const v = read(KEY.autoDownloadUpdates);
+  return typeof v === "boolean" ? v : false;
+};
+export const saveAutoDownloadUpdates = (enabled: boolean): void => {
+  write(KEY.autoDownloadUpdates, enabled);
 };
 
 /** Where this device stopped: saved every few seconds while a song plays, so it survives a crash. */
