@@ -342,9 +342,8 @@ const APP_SETTINGS_KEY: &str = "app_settings";
 
 async fn get_settings(State(app): AppState) -> Answer<AppSettings> {
     let raw = app.db.read(|c| library::setting(c, APP_SETTINGS_KEY))?;
-    let settings = raw
-        .and_then(|s| serde_json::from_str::<AppSettings>(&s).ok())
-        .unwrap_or_default();
+    let settings =
+        raw.and_then(|s| serde_json::from_str::<AppSettings>(&s).ok()).unwrap_or_default();
     Ok(Json(settings))
 }
 
@@ -421,9 +420,8 @@ async fn export_backup(State(app): AppState) -> Answer<Value> {
     }
     let radio = app.radio.saved()?;
     let raw_settings = app.db.read(|c| library::setting(c, APP_SETTINGS_KEY))?;
-    let settings: AppSettings = raw_settings
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
+    let settings: AppSettings =
+        raw_settings.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     Ok(Json(serde_json::json!({
         "format": "looptone/1",
         "exportedAt": now_ms(),
@@ -470,7 +468,11 @@ async fn restore_backup(State(app): AppState, body: Bytes) -> Answer<Value> {
                         .collect()
                 })
                 .unwrap_or_default();
-            if app.db.write(|c| library::create_playlist(c, Some(name), &tracks, None, now_ms())).is_ok() {
+            if app
+                .db
+                .write(|c| library::create_playlist(c, Some(name), &tracks, None, now_ms()))
+                .is_ok()
+            {
                 playlists_added += 1;
             }
         }

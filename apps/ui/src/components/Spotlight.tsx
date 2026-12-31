@@ -76,6 +76,9 @@ export function Spotlight({ open, onClose, onSearch, onNavigate }: Props) {
       aria-modal="true"
       aria-label="Spotlight search"
       onClick={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
       style={{
         position: "fixed",
         inset: 0,
@@ -89,7 +92,9 @@ export function Spotlight({ open, onClose, onSearch, onNavigate }: Props) {
       }}
     >
       <div
+        role="document"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
         style={{
           width: "min(620px, 92vw)",
           borderRadius: 18,

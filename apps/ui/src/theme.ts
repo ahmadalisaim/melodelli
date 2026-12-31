@@ -1,4 +1,11 @@
-import { ACCENTS, type AppFontChoice, loadAccent, loadFont, loadTheme, type Theme } from "./storage";
+import {
+  ACCENTS,
+  type AppFontChoice,
+  loadAccent,
+  loadFont,
+  loadTheme,
+  type Theme,
+} from "./storage";
 
 const FONT_STACKS: Record<AppFontChoice, string> = {
   figtree: '"Figtree Variable", system-ui, sans-serif',

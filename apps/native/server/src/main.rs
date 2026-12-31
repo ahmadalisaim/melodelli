@@ -27,7 +27,8 @@ async fn run() -> Result<()> {
         yt_dlp: Source::Given(Box::pin(async { Ok(Program::from_env()) })),
         version: app["version"].as_str().unwrap_or_default().to_owned(),
     };
-    let listener = listen_on(&host, port).map_err(|e| Error::failed(format!("Port {port}: {e}")))?;
+    let listener =
+        listen_on(&host, port).map_err(|e| Error::failed(format!("Port {port}: {e}")))?;
     let library = config.data_dir.join("looptone.db");
     let server = Server::open(listener, config).await?;
     println!("Looptone server on http://{host}:{port}");

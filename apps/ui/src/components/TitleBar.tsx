@@ -26,6 +26,8 @@ export function TitleBar({ track }: { track: Track | null }) {
 
   return (
     <header
+      role="toolbar"
+      aria-label="Window title bar"
       className="melodelli-titlebar"
       onMouseDown={(e) => {
         if (e.buttons === 1 && !(e.target as HTMLElement).closest("button")) {
@@ -64,7 +66,14 @@ export function TitleBar({ track }: { track: Track | null }) {
             </linearGradient>
           </defs>
           <rect width="100" height="100" rx="24" fill="url(#tb-bg)" />
-          <ellipse cx="24" cy="67" rx="10.5" ry="7.8" transform="rotate(-22 24 67)" fill="#FFFFFF" />
+          <ellipse
+            cx="24"
+            cy="67"
+            rx="10.5"
+            ry="7.8"
+            transform="rotate(-22 24 67)"
+            fill="#FFFFFF"
+          />
           <path
             d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
             fill="none"

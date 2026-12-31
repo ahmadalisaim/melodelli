@@ -2,7 +2,6 @@ import type { AutoEqHeadphone, CustomSoundPreset } from "@looptone/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { getAutoEqCurve, saveAppSettings, searchAutoEq } from "../api";
-import type { Player } from "../player/usePlayer";
 import {
   BANDS,
   MAX_EQ_DB,
@@ -15,6 +14,7 @@ import {
   type SoundSettings,
 } from "../player/sound";
 import { setSound, useSound } from "../player/soundStore";
+import type { Player } from "../player/usePlayer";
 import { queries } from "../queries";
 
 const MOOD_LABELS: Record<Mood, string> = {
@@ -222,10 +222,20 @@ export function StudioScreen({ player, notify }: Props) {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" onClick={undo} disabled={undoStack.length === 0} style={chipStyle(false)}>
+          <button
+            type="button"
+            onClick={undo}
+            disabled={undoStack.length === 0}
+            style={chipStyle(false)}
+          >
             Undo
           </button>
-          <button type="button" onClick={redo} disabled={redoStack.length === 0} style={chipStyle(false)}>
+          <button
+            type="button"
+            onClick={redo}
+            disabled={redoStack.length === 0}
+            style={chipStyle(false)}
+          >
             Redo
           </button>
           <button
@@ -540,9 +550,9 @@ export function StudioScreen({ player, notify }: Props) {
 
         {sound.parametric.length > 0 && (
           <div style={{ fontSize: 12, opacity: 0.75, display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {sound.parametric.map((b, i) => (
+            {sound.parametric.map((b) => (
               <span
-                key={`${b.kind}-${b.freq}-${i}`}
+                key={`${b.kind}-${b.freq}-${b.gain}-${b.q}`}
                 style={{
                   padding: "3px 8px",
                   borderRadius: 6,

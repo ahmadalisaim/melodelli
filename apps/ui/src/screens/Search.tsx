@@ -236,57 +236,62 @@ export function SearchScreen(props: Props) {
             </p>
           ) : (
             <div className={fresh ? "results" : "results stale"}>
-          {songs.length === 0 && !topArtist ? (
-            fresh && (
-              <div className="status">
-                <p className="status-title">No songs match "{trimmed}"</p>
-                <p className="muted">Check the spelling, or try the artist's name.</p>
-              </div>
-            )
-          ) : (
-            <div className="results-top">
-              {topArtist ? (
-                <TopResult
-                  cover={
-                    <Cover src={topArtist.artworkUrl} seed={topArtist.id} size={96} radius="50%" />
-                  }
-                  title={topArtist.name}
-                  subtitle="Artist"
-                  hint="to play their top songs"
-                  onOpen={() => onNavigate({ name: "artist", id: topArtist.id })}
-                  play={
-                    <ListPlayButton
-                      player={player}
-                      tracks={topArtistPage.data?.topSongs ?? []}
-                      name={topArtist.name}
-                    />
-                  }
-                />
+              {songs.length === 0 && !topArtist ? (
+                fresh && (
+                  <div className="status">
+                    <p className="status-title">No songs match "{trimmed}"</p>
+                    <p className="muted">Check the spelling, or try the artist's name.</p>
+                  </div>
+                )
               ) : (
-                <SongTopResult
-                  track={songs[0] as Track}
-                  playing={isPlaying(nowPlaying, (songs[0] as Track).id)}
-                  onPlay={() => playList(songs, 0)}
-                />
+                <div className="results-top">
+                  {topArtist ? (
+                    <TopResult
+                      cover={
+                        <Cover
+                          src={topArtist.artworkUrl}
+                          seed={topArtist.id}
+                          size={96}
+                          radius="50%"
+                        />
+                      }
+                      title={topArtist.name}
+                      subtitle="Artist"
+                      hint="to play their top songs"
+                      onOpen={() => onNavigate({ name: "artist", id: topArtist.id })}
+                      play={
+                        <ListPlayButton
+                          player={player}
+                          tracks={topArtistPage.data?.topSongs ?? []}
+                          name={topArtist.name}
+                        />
+                      }
+                    />
+                  ) : (
+                    <SongTopResult
+                      track={songs[0] as Track}
+                      playing={isPlaying(nowPlaying, (songs[0] as Track).id)}
+                      onPlay={() => playList(songs, 0)}
+                    />
+                  )}
+                  {songs.length > 0 && (
+                    <section className="section results-songs" aria-labelledby="songs-heading">
+                      <h2 id="songs-heading" className="section-title">
+                        Songs
+                      </h2>
+                      <TrackList
+                        tracks={songs}
+                        nowPlaying={nowPlaying}
+                        highlightFirst={!topArtist}
+                        onPlay={(i) => playList(songs, i)}
+                      />
+                    </section>
+                  )}
+                </div>
               )}
-              {songs.length > 0 && (
-                <section className="section results-songs" aria-labelledby="songs-heading">
-                  <h2 id="songs-heading" className="section-title">
-                    Songs
-                  </h2>
-                  <TrackList
-                    tracks={songs}
-                    nowPlaying={nowPlaying}
-                    highlightFirst={!topArtist}
-                    onPlay={(i) => playList(songs, i)}
-                  />
-                </section>
+              {artists.length > 0 && (
+                <Artists artists={artists} onOpen={(id) => onNavigate({ name: "artist", id })} />
               )}
-            </div>
-          )}
-          {artists.length > 0 && (
-            <Artists artists={artists} onOpen={(id) => onNavigate({ name: "artist", id })} />
-          )}
             </div>
           )}
         </>
@@ -476,7 +481,12 @@ function ExternalImportCard({
     };
   }, [url]);
 
-  if (error) return <p className="status-title" role="alert">{error}</p>;
+  if (error)
+    return (
+      <p className="status-title" role="alert">
+        {error}
+      </p>
+    );
   if (!preview) return <p className="muted">Reading playlist and matching songs…</p>;
 
   const save = async () => {

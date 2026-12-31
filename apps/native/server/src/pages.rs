@@ -605,7 +605,8 @@ pub fn extract_shelves(page: &Value) -> Vec<FeedShelf> {
     for s in find(page, "musicCarouselShelfRenderer") {
         let header = at(s, "/header/musicCarouselShelfBasicHeaderRenderer");
         let title = words(at(header, "/title"));
-        let more_ep = at(header, "/moreContentButton/buttonRenderer/navigationEndpoint/browseEndpoint");
+        let more_ep =
+            at(header, "/moreContentButton/buttonRenderer/navigationEndpoint/browseEndpoint");
         let browse_id = text_at(more_ep, "/browseId");
         let params = text_at(more_ep, "/params");
         let items: Vec<FeedCard> = list(at(s, "/contents"))
@@ -775,7 +776,9 @@ pub fn tabbed_search(page: &Value, kind: SearchKind) -> TabbedSearchResults {
         }
     }
 
-    for s in find(page, "musicShelfRenderer").into_iter().chain(find(page, "musicShelfContinuation")) {
+    for s in
+        find(page, "musicShelfRenderer").into_iter().chain(find(page, "musicShelfContinuation"))
+    {
         for r in rows(s) {
             match kind {
                 SearchKind::Songs => {
@@ -799,7 +802,12 @@ pub fn tabbed_search(page: &Value, kind: SearchKind) -> TabbedSearchResults {
                 SearchKind::Albums => {
                     let bid = text_at(r, "/navigationEndpoint/browseEndpoint/browseId");
                     let col = |n: usize| {
-                        at(r, &format!("/flexColumns/{n}/musicResponsiveListItemFlexColumnRenderer/text"))
+                        at(
+                            r,
+                            &format!(
+                                "/flexColumns/{n}/musicResponsiveListItemFlexColumnRenderer/text"
+                            ),
+                        )
                     };
                     if !bid.is_empty() {
                         res.albums.push(AlbumSummary {

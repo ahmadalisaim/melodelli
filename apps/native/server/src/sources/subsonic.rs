@@ -43,12 +43,7 @@ impl SubsonicSource {
             return Ok(SubsonicConfig::default());
         };
         let has_password = cfg.password.as_ref().is_some_and(|p| !p.is_empty());
-        Ok(SubsonicConfig {
-            url: cfg.url,
-            username: cfg.username,
-            password: None,
-            has_password,
-        })
+        Ok(SubsonicConfig { url: cfg.url, username: cfg.username, password: None, has_password })
     }
 
     pub fn save_config(&self, incoming: SubsonicConfig) -> Result<SubsonicConfig> {
@@ -70,12 +65,7 @@ impl SubsonicSource {
         };
         let json = serde_json::to_string(&saved)?;
         self.db.write(|c| put_setting(c, CONFIG_KEY, &json))?;
-        Ok(SubsonicConfig {
-            url,
-            username: saved.username,
-            password: None,
-            has_password,
-        })
+        Ok(SubsonicConfig { url, username: saved.username, password: None, has_password })
     }
 
     pub fn clear_config(&self) -> Result<()> {
@@ -155,7 +145,10 @@ impl SubsonicSource {
         if cover_id.is_empty() {
             String::new()
         } else {
-            format!("/api/server/cover/{}", percent_encoding::utf8_percent_encode(cover_id, percent_encoding::NON_ALPHANUMERIC))
+            format!(
+                "/api/server/cover/{}",
+                percent_encoding::utf8_percent_encode(cover_id, percent_encoding::NON_ALPHANUMERIC)
+            )
         }
     }
 
@@ -236,7 +229,10 @@ impl SubsonicSource {
                 Some(ArtistSummary {
                     id: a["id"].as_str()?.to_owned(),
                     name: a["name"].as_str().unwrap_or_default().to_owned(),
-                    artwork_url: a["coverArt"].as_str().map(Self::cover_proxy_url).unwrap_or_default(),
+                    artwork_url: a["coverArt"]
+                        .as_str()
+                        .map(Self::cover_proxy_url)
+                        .unwrap_or_default(),
                 })
             })
             .collect();
@@ -246,7 +242,9 @@ impl SubsonicSource {
     /// OpenSubsonic `getLyricsBySongId.view` (synced/plain) with legacy `getLyrics.view` fallback.
     pub async fn lyrics(&self, song_id: &str, artist: &str, title: &str) -> Option<(bool, String)> {
         if let Ok(root) = self.call("getLyricsBySongId.view", &[("id", song_id)]).await {
-            if let Some(list) = root.pointer("/lyricsList/structuredLyrics").and_then(Value::as_array) {
+            if let Some(list) =
+                root.pointer("/lyricsList/structuredLyrics").and_then(Value::as_array)
+            {
                 if let Some(entry) = list.first() {
                     let synced = entry["synced"] == true;
                     if let Some(lines) = entry["line"].as_array() {
@@ -266,10 +264,8 @@ impl SubsonicSource {
                                 return Some((true, lrc.join("\n")));
                             }
                         } else {
-                            let plain: Vec<&str> = lines
-                                .iter()
-                                .filter_map(|l| l["value"].as_str())
-                                .collect();
+                            let plain: Vec<&str> =
+                                lines.iter().filter_map(|l| l["value"].as_str()).collect();
                             if !plain.is_empty() {
                                 return Some((false, plain.join("\n")));
                             }
@@ -331,7 +327,10 @@ fn parse_album(a: &Value) -> Option<SubsonicAlbum> {
         year: a["year"].as_i64(),
         song_count: a["songCount"].as_i64().unwrap_or(0),
         duration_ms: a["duration"].as_i64().unwrap_or(0) * 1000,
-        artwork_url: a["coverArt"].as_str().map(SubsonicSource::cover_proxy_url).unwrap_or_default(),
+        artwork_url: a["coverArt"]
+            .as_str()
+            .map(SubsonicSource::cover_proxy_url)
+            .unwrap_or_default(),
     })
 }
 

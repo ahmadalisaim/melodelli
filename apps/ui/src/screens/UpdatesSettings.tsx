@@ -75,7 +75,10 @@ export function UpdatesSettings() {
       const found = await checkGithubUpdate();
       setState(found ? { kind: "available", info: found } : { kind: "latest" });
     } catch (e) {
-      setState({ kind: "error", message: typeof e === "string" ? e : "Could not check for updates." });
+      setState({
+        kind: "error",
+        message: typeof e === "string" ? e : "Could not check for updates.",
+      });
     }
   };
 
@@ -107,8 +110,7 @@ export function UpdatesSettings() {
             ? progress.state === "verifying"
               ? "Verifying SHA-256 checksum…"
               : `Downloading ${fmtMb(progress.downloaded)} / ${fmtMb(progress.total)} (${pct}%) · ${(
-                  progress.speedBps /
-                  (1024 * 1024)
+                  progress.speedBps / (1024 * 1024)
                 ).toFixed(1)} MB/s${progress.etaS > 0 ? ` · ${progress.etaS}s left` : ""}`
             : state.kind === "ready"
               ? `Version ${state.info.version} is ready${progress?.verified ? " (SHA-256 verified)" : ""}.`
@@ -125,7 +127,11 @@ export function UpdatesSettings() {
           <span className="sound-label">Check now</span>
           <span className={state.kind === "error" ? "settings-error" : "hint"}>{statusLine}</span>
           {state.kind === "downloading" && (
-            <progress value={pct} max={100} style={{ width: "100%", maxWidth: 320, marginTop: 6 }} />
+            <progress
+              value={pct}
+              max={100}
+              style={{ width: "100%", maxWidth: 320, marginTop: 6 }}
+            />
           )}
         </span>
         {signedUpdate ? (
@@ -141,11 +147,7 @@ export function UpdatesSettings() {
             Install
           </button>
         ) : state.kind === "available" ? (
-          <button
-            type="button"
-            className="white-pill"
-            onClick={() => void downloadNow(state.info)}
-          >
+          <button type="button" className="white-pill" onClick={() => void downloadNow(state.info)}>
             Download
           </button>
         ) : (

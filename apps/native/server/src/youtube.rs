@@ -116,12 +116,7 @@ pub fn unreachable(e: reqwest::Error) -> Error {
 impl Youtube {
     /// `base` is YOUTUBE, or a stand-in's address in the tests.
     pub fn at(http: Client, base: &str) -> Youtube {
-        Youtube {
-            http,
-            base: base.to_owned(),
-            visitor: Mutex::default(),
-            region: Mutex::default(),
-        }
+        Youtube { http, base: base.to_owned(), visitor: Mutex::default(), region: Mutex::default() }
     }
 
     /// Update the region ("gl") for YouTube Music browsing/charts. Resets visitorData so YouTube

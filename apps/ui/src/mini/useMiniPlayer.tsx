@@ -39,12 +39,10 @@ export function useMiniPlayer(notify: Notify): {
 
   const toggle = useCallback(() => {
     if (inDesktopApp && window.__TAURI_INTERNALS__) {
-      window.__TAURI_INTERNALS__
-        .invoke("open_mini_player")
-        .catch((err: unknown) => {
-          const detail = typeof err === "string" ? `: ${err}` : "";
-          notify(`Couldn't open the mini player${detail}`, "error");
-        });
+      window.__TAURI_INTERNALS__.invoke("open_mini_player").catch((err: unknown) => {
+        const detail = typeof err === "string" ? `: ${err}` : "";
+        notify(`Couldn't open the mini player${detail}`, "error");
+      });
       return;
     }
     if (pip) {
