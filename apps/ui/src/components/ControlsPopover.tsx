@@ -1,5 +1,5 @@
 import { current } from "@melodelli/core";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
 import { setSleep, setSound, useSleep, useSound } from "../player/soundStore";
@@ -320,7 +320,15 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
   );
 }
 
-/** Cast picker button in PlayerBar: invokes browser Remote Playback API when supported, else shows help. */
+type CastDevice = {
+  id: string;
+  name: string;
+  model: string;
+  address: string;
+  port: number;
+};
+
+/** Cast picker button: scans LAN for Chromecasts via `/api/cast/devices`, plus browser picker when available. */
 export function CastButton({
   player,
   open,
@@ -330,15 +338,37 @@ export function CastButton({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const [devices, setDevices] = useState<CastDevice[]>([]);
+  const [scanning, setScanning] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
 
+  const scan = useCallback(async () => {
+    setScanning(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/cast/devices");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const list = (await res.json()) as CastDevice[];
+      setDevices(list);
+      if (list.length === 0) {
+        setStatus(
+          "No Chromecast or Google TV devices answered on this Wi-Fi yet. Make sure they are powered on and on the same network.",
+        );
+      }
+    } catch {
+      setStatus("Could not scan the local network right now.");
+    } finally {
+      setScanning(false);
+    }
+  }, []);
+
   useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    const width = Math.min(300, window.innerWidth - 16);
+    const width = Math.min(310, window.innerWidth - 16);
     const left = Math.min(Math.max(8, r.right - width), window.innerWidth - width - 8);
     const bottom = Math.max(8, window.innerHeight - r.top + 10);
     setPlace({ left, bottom });
@@ -346,6 +376,7 @@ export function CastButton({
 
   useEffect(() => {
     if (!open) return;
+    void scan();
     const onPointer = (e: PointerEvent) => {
       const t = e.target as Node;
       if (panelRef.current?.contains(t) || btnRef.current?.contains(t)) return;
@@ -360,31 +391,11 @@ export function CastButton({
       document.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, onOpenChange]);
-
-  const tryRemotePrompt = async () => {
-    const audioEl = document.querySelector<HTMLAudioElement>("audio");
-    const remote = (audioEl as unknown as { remote?: { prompt: () => Promise<void> } } | null)
-      ?.remote;
-    if (remote?.prompt) {
-      try {
-        await remote.prompt();
-        setStatus("Device picker opened.");
-      } catch (e) {
-        setStatus(
-          e instanceof DOMException && e.name === "NotFoundError"
-            ? "No compatible cast devices found on this network."
-            : "Cast picker cancelled or unavailable in this window.",
-        );
-      }
-      return;
-    }
-    setStatus("This browser/window doesn't expose native Chromecast discovery.");
-  };
+  }, [open, onOpenChange, scan]);
 
   const copyWebUrl = () => {
     navigator.clipboard?.writeText(location.origin).then(
-      () => setStatus(`Copied ${location.origin} to clipboard.`),
+      () => setStatus(`Copied ${location.origin} — open it on any device on your Wi-Fi.`),
       () => setStatus(`Open ${location.origin} on your device.`),
     );
   };
@@ -409,7 +420,7 @@ export function CastButton({
             className="ctrl-popover"
             role="dialog"
             aria-label="Cast to a device"
-            style={{ width: 300, ...(place ?? { left: 8, bottom: 80, visibility: "hidden" }) }}
+            style={{ width: 310, ...(place ?? { left: 8, bottom: 80, visibility: "hidden" }) }}
           >
             <div className="ctrl-head">
               <h3>Play on</h3>
@@ -432,8 +443,35 @@ export function CastButton({
                   </div>
                 </div>
               </div>
-              <button type="button" className="ctrl-action-btn" onClick={tryRemotePrompt}>
-                Look for nearby devices
+              {devices.length > 0 && (
+                <div style={{ display: "grid", gap: 6, marginTop: 2 }}>
+                  {devices.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      className="ctrl-tile"
+                      style={{ width: "100%", flexDirection: "row", alignItems: "center", gap: 10 }}
+                      onClick={() =>
+                        setStatus(
+                          `Found ${d.name} (${d.address}:${d.port}). Direct Cast media streaming is coming next — for now copy the web link to play from its browser.`,
+                        )
+                      }
+                    >
+                      <CastIcon size={16} />
+                      <div style={{ minWidth: 0 }}>
+                        <div className="ctrl-tile-title ellipsis" style={{ marginTop: 0 }}>
+                          {d.name}
+                        </div>
+                        <div className="ctrl-tile-sub ellipsis">
+                          {d.model} · {d.address}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="ctrl-action-btn" disabled={scanning} onClick={scan}>
+                {scanning ? "Scanning Wi-Fi…" : "Scan for nearby devices"}
               </button>
               <button type="button" className="ctrl-action-btn ghost" onClick={copyWebUrl}>
                 Copy web player link

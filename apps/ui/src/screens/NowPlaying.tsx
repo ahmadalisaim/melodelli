@@ -10,8 +10,10 @@ import {
 } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { AddToPlaylist } from "../components/AddToPlaylist";
+import { CastButton, ControlsButton } from "../components/ControlsPopover";
 import { Cover } from "../components/Cover";
-import { DownloadButton } from "../components/DownloadButton";
+import { DownloadButton, DownloadItem } from "../components/DownloadButton";
 import { CheckIcon, ChevronDownIcon } from "../components/Icons";
 import { KaraokeButton } from "../components/Karaoke";
 import { LikeButton } from "../components/LikeButton";
@@ -34,6 +36,7 @@ export function NowPlaying({ player, onClose }: Props) {
   const [videoOn, setVideoOn] = useState(false);
   /** Visual stage modes: Cover, spinning Vinyl disc, or Orbit 64-band FFT spectrum. */
   const [stage, setStage] = useState<"cover" | "vinyl" | "orbit">("cover");
+  const [castOpen, setCastOpen] = useState(false);
   const orbitRef = useRef<HTMLCanvasElement>(null);
   const streamInfo = useQuery({
     ...queries.streamInfo(track?.id ?? ""),
@@ -230,6 +233,23 @@ export function NowPlaying({ player, onClose }: Props) {
                 Video
               </button>
             )}
+          </div>
+          <div className="np-action-pill" role="toolbar" aria-label="Song controls">
+            <LikeButton track={track} />
+            <DownloadButton track={track} />
+            <KaraokeButton track={track} />
+            <ControlsButton
+              player={player}
+              mini={null}
+              lyricsOpen
+              onToggleLyrics={onClose}
+              onOpenCast={() => setCastOpen(true)}
+            />
+            <CastButton player={player} open={castOpen} onOpenChange={setCastOpen} />
+            <AddToPlaylist
+              track={track}
+              more={(close) => <DownloadItem track={track} close={close} />}
+            />
           </div>
           <style>{`@keyframes looptone-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
           {failed && <p className="np-video-note">{failed}</p>}

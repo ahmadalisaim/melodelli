@@ -489,9 +489,9 @@ p {
   flex: none;
 }
 
-/* "⋯" holds add to playlist and download, only where the bar has no room for them. */
+/* "⋯" holds the rich song action menu on the player bar. */
 .player-tools > .row-more {
-  display: none;
+  display: grid;
 }
 
 /* A narrow bar, as with the sidebar and the queue both open: the title keeps its room. After every
@@ -961,9 +961,16 @@ p {
   }
 }
 
-/* A row's "⋯": only where the row has no room for a button per action. */
+/* A row's "⋯": always available so every song exposes the full action menu. */
 .row-tools > .row-more {
-  display: none;
+  display: grid;
+  opacity: 0.78;
+}
+
+.row-tools > .row-more:hover,
+.track-item:hover .row-tools > .row-more,
+.song-row:hover .row-tools > .row-more {
+  opacity: 1;
 }
 
 .track-number {
@@ -1684,6 +1691,80 @@ p {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 8px;
+}
+
+.tile-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  transition: background 0.15s;
+}
+
+.tile-wrap:hover {
+  background: var(--hover);
+}
+
+.tile-wrap .tile {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding-right: 4px;
+}
+
+.tile-wrap .tile:hover {
+  background: transparent;
+}
+
+.tile-more {
+  flex: none;
+  padding-right: 6px;
+  display: grid;
+  place-items: center;
+}
+
+.tile-more .row-more {
+  width: 32px;
+  height: 36px;
+  color: var(--text-2);
+}
+
+.tile-more .row-more:hover {
+  color: var(--text);
+}
+
+.np-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+  background: color-mix(in srgb, #181414 72%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.np-action-pill .icon-btn,
+.np-action-pill .row-more {
+  flex: 1;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.np-action-pill .icon-btn:hover,
+.np-action-pill .row-more:hover {
+  background: color-mix(in srgb, #fff 10%, transparent);
+  border-radius: 999px;
 }
 
 .tile {

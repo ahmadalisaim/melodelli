@@ -10,6 +10,7 @@
 //! - DNS-over-HTTPS (Cloudflare / Google) fallback resolver
 
 pub mod autoeq;
+pub mod cast;
 pub mod concerts;
 pub mod doh;
 pub mod listenbrainz;

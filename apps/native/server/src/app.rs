@@ -30,6 +30,7 @@ use crate::recommend::Recommender;
 use crate::reveal::reveal;
 use crate::song_order::SongList;
 use crate::sources::autoeq::AutoEqSource;
+use crate::sources::cast::{self, CastDevice};
 use crate::sources::concerts::ConcertsSource;
 use crate::sources::doh::{self, DohResult};
 use crate::sources::get_source_url;
@@ -270,6 +271,7 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/lyrics/translate", post(lyrics_translate))
         .route("/artist-image", get(artist_image))
         .route("/network/resolve", get(doh_resolve))
+        .route("/cast/devices", get(cast_devices))
         .route("/tools/tinyasr", get(tinyasr_status).delete(tinyasr_remove))
         .route("/tools/tinyasr/download", post(tinyasr_download))
         .route("/history", axum::routing::delete(clear_history));
@@ -947,6 +949,15 @@ struct DohQuery {
 
 async fn doh_resolve(State(app): AppState, Query(q): Query<DohQuery>) -> Answer<DohResult> {
     doh::resolve(&app.http, &q.host, &q.record_type).await.map(Json)
+}
+
+async fn cast_devices() -> Json<Vec<CastDevice>> {
+    let devices = tokio::task::spawn_blocking(|| {
+        cast::discover_devices(std::time::Duration::from_millis(1400))
+    })
+    .await
+    .unwrap_or_default();
+    Json(devices)
 }
 
 async fn tinyasr_status(State(app): AppState) -> Json<TinyAsrStatus> {
