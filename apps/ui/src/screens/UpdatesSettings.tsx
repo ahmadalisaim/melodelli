@@ -174,6 +174,7 @@ export function UpdatesSettings() {
           <span className="sound-label">Check for updates automatically</span>
           <span className="hint">At the start and every few hours</span>
         </span>
+        <span className="switch" />
       </button>
 
       <button
@@ -186,6 +187,7 @@ export function UpdatesSettings() {
           <span className="sound-label">Download in the background</span>
           <span className="hint">You only have to choose Install</span>
         </span>
+        <span className="switch" />
       </button>
 
       <p className="hint">Every file is checked before it is installed, and your library stays.</p>

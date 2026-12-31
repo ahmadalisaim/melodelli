@@ -241,6 +241,7 @@ function RegionAndQualitySettings() {
             <span className="sound-label">Minimize to system tray</span>
             <span className="hint">Keep music playing in the tray when closing the window</span>
           </span>
+          <span className="switch" />
         </button>
       )}
     </>
