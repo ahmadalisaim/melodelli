@@ -11,6 +11,7 @@ import {
 
 const SPONSORBLOCK_KEY = "melodelli.sponsorblock";
 const TRANSLATE_LANG_KEY = "melodelli.translateLang";
+const VOICE_SEARCH_KEY = "melodelli.voiceSearch";
 
 const TRANSLATE_LANGS: { code: string; label: string }[] = [
   { code: "en", label: "English" },
@@ -49,6 +50,7 @@ function formatMb(bytes: number): string {
 export function IntegrationsSettings() {
   const qc = useQueryClient();
   const [sponsorBlock, setSponsorBlock] = useState(() => loadBool(SPONSORBLOCK_KEY, true));
+  const [voiceSearch, setVoiceSearch] = useState(() => loadBool(VOICE_SEARCH_KEY, true));
   const [translateLang, setTranslateLang] = useState(() => loadString(TRANSLATE_LANG_KEY, "en"));
   const [tokenInput, setTokenInput] = useState("");
   const [lbMsg, setLbMsg] = useState<string | null>(null);
@@ -76,6 +78,17 @@ export function IntegrationsSettings() {
     } catch {
       // ignore storage errors
     }
+  };
+
+  const toggleVoiceSearch = () => {
+    const next = !voiceSearch;
+    setVoiceSearch(next);
+    try {
+      localStorage.setItem(VOICE_SEARCH_KEY, next ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new Event("melodelli:voice-search-changed"));
   };
 
   const changeTranslateLang = (code: string) => {
@@ -223,6 +236,19 @@ export function IntegrationsSettings() {
       </section>
 
       <section className="sound-section" aria-labelledby="tinyasr-title">
+        <button
+          type="button"
+          className="autoplay-toggle settings-toggle"
+          aria-pressed={voiceSearch}
+          onClick={toggleVoiceSearch}
+          style={{ marginBottom: 12 }}
+        >
+          <span className="track-text">
+            <span className="sound-label">Voice search</span>
+            <span className="hint">Show the voice search button in Spotlight search</span>
+          </span>
+          <span className="switch" />
+        </button>
         <h3 id="tinyasr-title" className="sound-label">
           TinyASR offline voice model
         </h3>

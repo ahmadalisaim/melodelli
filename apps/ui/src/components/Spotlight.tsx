@@ -50,13 +50,35 @@ type Props = {
   onNavigate: (to: Route) => void;
 };
 
+const VOICE_SEARCH_KEY = "melodelli.voiceSearch";
+
+function isVoiceSearchEnabled(): boolean {
+  try {
+    const raw = localStorage.getItem(VOICE_SEARCH_KEY);
+    return raw === null ? true : raw === "1";
+  } catch {
+    return true;
+  }
+}
+
 export function Spotlight({ open, onClose, onSearch, onNavigate }: Props) {
   const [text, setText] = useState("");
   const [sug, setSug] = useState<SearchSuggestions>({ queries: [], hits: [] });
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("off");
   const [voiceMsg, setVoiceMsg] = useState("");
+  const [voiceEnabled, setVoiceEnabled] = useState(isVoiceSearchEnabled);
   const inputRef = useRef<HTMLInputElement>(null);
   const recRef = useRef<RecognitionLike | null>(null);
+
+  useEffect(() => {
+    const sync = () => setVoiceEnabled(isVoiceSearchEnabled());
+    window.addEventListener("melodelli:voice-search-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("melodelli:voice-search-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   const stopVoice = useCallback(() => {
     try {
@@ -243,13 +265,15 @@ export function Spotlight({ open, onClose, onSearch, onNavigate }: Props) {
             gap: 12,
           }}
         >
-          <button
-            type="button"
-            className="voice-ring"
-            aria-label={voiceMode === "off" ? "Voice search" : "Cancel voice search"}
-            title="Voice search"
-            onClick={() => void onVoiceButton()}
-          />
+          {voiceEnabled && (
+            <button
+              type="button"
+              className="voice-ring"
+              aria-label={voiceMode === "off" ? "Voice search" : "Cancel voice search"}
+              title="Voice search"
+              onClick={() => void onVoiceButton()}
+            />
+          )}
           <input
             ref={inputRef}
             value={text}
