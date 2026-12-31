@@ -88,7 +88,7 @@ function buildAndroid(): void {
   if (existsSync(rootGradle) && !readFileSync(rootGradle, "utf8").includes("jitpack.io"))
     appendFileSync(
       rootGradle,
-      '\n// Added by Melodelli scripts/tauri.ts for NewPipeExtractor.\nallprojects { repositories { maven("https://jitpack.io") } }\n',
+      '\n// Added by Melodelli scripts/tauri.ts for NewPipeExtractor.\nallprojects {\n  repositories { maven("https://jitpack.io") }\n  configurations.all {\n    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-stdlib:2.2.0")\n  }\n}\n',
     );
 
   tauri(

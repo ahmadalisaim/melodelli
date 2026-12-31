@@ -39,7 +39,12 @@ dependencies {
     // Python, yt-dlp and QuickJS for Android.
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     // NewPipeExtractor (~1 MB JAR, runs on Android ART with no extra JVM) as an extra YouTube stream fallback.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2") {
+        // Prevent NewPipeExtractor from pulling kotlin-stdlib 2.5.0, which breaks Tauri's Kotlin 2.2 compiler.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
+    }
     // The media notification and lock screen controls (PlaybackService).
     implementation("androidx.media:media:1.7.0")
     // ContextCompat.registerReceiver and NotificationCompat.
