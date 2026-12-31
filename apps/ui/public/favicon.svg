@@ -23,11 +23,11 @@
   <ellipse cx="24" cy="67" rx="10.5" ry="7.8" transform="rotate(-22 24 67)" fill="url(#melodelli-m)"/>
   <path d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
         fill="none" stroke="url(#melodelli-m)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Wave icon beneath the M valley -->
+  <!-- Wave icon tucked cleanly upward beneath the M valley -->
   <g stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round">
-    <line x1="45" y1="74" x2="45" y2="79"/>
-    <line x1="51" y1="69" x2="51" y2="84"/>
-    <line x1="57" y1="72" x2="57" y2="81"/>
-    <line x1="63" y1="74" x2="63" y2="79"/>
+    <line x1="45" y1="63" x2="45" y2="68"/>
+    <line x1="51" y1="58" x2="51" y2="73"/>
+    <line x1="57" y1="61" x2="57" y2="70"/>
+    <line x1="63" y1="63" x2="63" y2="68"/>
   </g>
 </svg>
