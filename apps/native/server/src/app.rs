@@ -476,6 +476,11 @@ async fn from_youtube(
             if let Ok(yt_url) = app.streams.force_yt_dlp_link(id, kind).await {
                 answer = app.youtube.file(&yt_url, range).await?;
             }
+            if matches!(answer.status().as_u16(), 403 | 410) {
+                if let Ok(np_url) = app.streams.force_extra_link(id, kind).await {
+                    answer = app.youtube.file(&np_url, range).await?;
+                }
+            }
         }
     }
     let status = answer.status();

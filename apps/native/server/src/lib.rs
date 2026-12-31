@@ -51,6 +51,7 @@ use ytdlp::YtDlp;
 
 pub use db::data_dir;
 pub use error::{Error, Result};
+pub use streams::ExtraStreamResolver;
 pub use token::new_token;
 pub use ytdlp::{Program, Source};
 
@@ -78,6 +79,8 @@ pub struct Config {
     pub yt_dlp: Source,
     /// The app's version, for Settings.
     pub version: String,
+    /// Optional 3rd stream fallback (Android NewPipeExtractor via Tauri plugin).
+    pub extra_resolver: Option<ExtraStreamResolver>,
 }
 
 /// A server with its library open, ready to answer.
@@ -100,6 +103,9 @@ impl Server {
         };
         let outside = app::Outside::real(yt_dlp, toolbox.clone());
         let app = app::App::new(&config.data_dir, config.version, outside)?;
+        if let Some(resolver) = config.extra_resolver {
+            app.streams.set_extra_resolver(resolver);
+        }
         Ok(Server { listener, router: app::router(app, config.ui_dir, config.token), toolbox })
     }
 

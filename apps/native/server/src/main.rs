@@ -26,6 +26,7 @@ async fn run() -> Result<()> {
         token: env::var("MELODELLI_TOKEN").ok().filter(|token| !token.is_empty()),
         yt_dlp: Source::Given(Box::pin(async { Ok(Program::from_env()) })),
         version: app["version"].as_str().unwrap_or_default().to_owned(),
+        extra_resolver: None,
     };
     let listener =
         listen_on(&host, port).map_err(|e| Error::failed(format!("Port {port}: {e}")))?;

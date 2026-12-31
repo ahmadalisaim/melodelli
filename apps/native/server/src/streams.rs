@@ -3,7 +3,9 @@
 //! and networks that doesn't work on. Links are kept in memory until shortly before they expire.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::Path;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -110,6 +112,13 @@ fn pick_audio_quality(formats: &[Format], quality: Quality) -> Option<&Format> {
 
 const RACE_PATIENCE: Duration = Duration::from_secs(7);
 
+/// Optional third fallback stream resolver (e.g. Android NewPipeExtractor via Tauri plugin).
+pub type ExtraStreamResolver = Arc<
+    dyn Fn(String, &'static str) -> Pin<Box<dyn Future<Output = Result<String>> + Send>>
+        + Send
+        + Sync,
+>;
+
 pub struct Streams {
     youtube: Arc<Youtube>,
     yt_dlp: YtDlp,
@@ -121,6 +130,7 @@ pub struct Streams {
     loudness: Mutex<HashMap<VideoId, Option<f64>>>,
     guesses: Mutex<Guesses>,
     quality: Mutex<Quality>,
+    extra_resolver: Mutex<Option<ExtraStreamResolver>>,
 }
 
 impl Streams {
@@ -135,7 +145,12 @@ impl Streams {
             loudness: Mutex::default(),
             guesses: Mutex::default(),
             quality: Mutex::new(Quality::Best),
+            extra_resolver: Mutex::new(None),
         })
+    }
+
+    pub fn set_extra_resolver(&self, resolver: ExtraStreamResolver) {
+        *lock(&self.extra_resolver) = Some(resolver);
     }
 
     pub fn set_quality(&self, quality: Quality) {
@@ -185,24 +200,36 @@ impl Streams {
             let (kind, id) = &wanted;
             let url = match tokio::time::timeout(RACE_PATIENCE, me.direct_link(id, *kind)).await {
                 Ok(Ok(url)) => url,
-                Ok(Err(direct)) => me.yt_dlp_link(id, *kind).await.map_err(|backup| {
-                    Error::failed(format!(
-                        "No link to {id}: {} | {}",
-                        direct.message(),
-                        backup.message()
-                    ))
-                })?,
+                Ok(Err(direct)) => match me.yt_dlp_link(id, *kind).await {
+                    Ok(url) => url,
+                    Err(backup) => match me.force_extra_link(id, *kind).await {
+                        Ok(url) => url,
+                        Err(_) => {
+                            return Err(Error::failed(format!(
+                                "No link to {id}: {} | {}",
+                                direct.message(),
+                                backup.message()
+                            )));
+                        }
+                    },
+                },
                 Err(_elapsed) => {
                     eprintln!(
                         "[stream {id}] direct lookup exceeded {}s, racing yt-dlp",
                         RACE_PATIENCE.as_secs()
                     );
-                    me.yt_dlp_link(id, *kind).await.map_err(|backup| {
-                        Error::failed(format!(
-                            "No link to {id}: direct timed out | {}",
-                            backup.message()
-                        ))
-                    })?
+                    match me.yt_dlp_link(id, *kind).await {
+                        Ok(url) => url,
+                        Err(backup) => match me.force_extra_link(id, *kind).await {
+                            Ok(url) => url,
+                            Err(_) => {
+                                return Err(Error::failed(format!(
+                                    "No link to {id}: direct timed out | {}",
+                                    backup.message()
+                                )));
+                            }
+                        },
+                    }
                 }
             };
             lock(&me.links).insert(wanted, url.clone());
@@ -224,6 +251,22 @@ impl Streams {
     /// Force resolving a fresh stream URL via `yt-dlp` (used when YouTube returns 403/410 on direct links).
     pub async fn force_yt_dlp_link(&self, id: &VideoId, kind: StreamKind) -> Result<String> {
         let url = self.yt_dlp_link(id, kind).await?;
+        lock(&self.links).insert((kind, id.clone()), url.clone());
+        Ok(url)
+    }
+
+    /// Invoke the optional third fallback resolver (NewPipeExtractor on Android).
+    pub async fn force_extra_link(&self, id: &VideoId, kind: StreamKind) -> Result<String> {
+        let resolver = lock(&self.extra_resolver).clone();
+        let Some(resolver) = resolver else {
+            return Err(Error::failed("No third stream resolver configured"));
+        };
+        let kind_str = match kind {
+            StreamKind::Audio => "audio",
+            StreamKind::Video => "video",
+        };
+        eprintln!("[stream {id}] falling back to third resolver (NewPipeExtractor)");
+        let url = resolver(id.to_string(), kind_str).await?;
         lock(&self.links).insert((kind, id.clone()), url.clone());
         Ok(url)
     }

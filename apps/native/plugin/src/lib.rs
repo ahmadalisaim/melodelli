@@ -3,9 +3,10 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use melodelli_server::{new_token, Config, Error, Program, Source};
-use serde::Deserialize;
+use melodelli_server::{new_token, Config, Error, ExtraStreamResolver, Program, Source};
+use serde::{Deserialize, Serialize};
 use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
 use tauri::{async_runtime, AppHandle, Manager, Wry};
 
@@ -26,6 +27,18 @@ struct YtDlp {
     path: String,
     first_args: Vec<String>,
     env: HashMap<String, String>,
+}
+
+/// ServerPlugin.kt, newPipeStream.
+#[derive(Serialize)]
+struct NewPipeArgs {
+    id: String,
+    kind: &'static str,
+}
+
+#[derive(Deserialize)]
+struct NewPipeAnswer {
+    url: String,
 }
 
 pub fn plugin() -> TauriPlugin<Wry> {
@@ -60,6 +73,17 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
                 .collect(),
         })
     });
+    let kotlin_np = kotlin.clone();
+    let extra_resolver: ExtraStreamResolver = Arc::new(move |id, kind| {
+        let kotlin = kotlin_np.clone();
+        Box::pin(async move {
+            let answer: NewPipeAnswer = kotlin
+                .run_mobile_plugin_async("newPipeStream", NewPipeArgs { id, kind })
+                .await
+                .map_err(|e| Error::failed(format!("NewPipeExtractor failed: {e}")))?;
+            Ok(answer.url)
+        })
+    });
     Ok(Config {
         data_dir: folders.data,
         ui_dir: folders.ui,
@@ -67,5 +91,6 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
         token: Some(new_token()),
         yt_dlp: Source::Given(Box::pin(async { yt_dlp.await? })),
         version: app.package_info().version.to_string(),
+        extra_resolver: Some(extra_resolver),
     })
 }

@@ -407,6 +407,7 @@ fn config(app: &AppHandle) -> Result<Config, String> {
         token: None,
         yt_dlp: yt_dlp(),
         version: app.package_info().version.to_string(),
+        extra_resolver: None,
     })
 }
 
