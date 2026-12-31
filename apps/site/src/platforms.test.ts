@@ -47,5 +47,5 @@ test("findAsset picks the signed APK from the newest release", () => {
 
 test("the release workflow builds the APK the Android button looks for", () => {
   expect(workflow).toContain("uses: ./.github/workflows/android.yml");
-  expect(workflow).toMatch(/needs: \[build, android\]/);
+  expect(workflow).toMatch(/needs: \[build, android(?:, web)?\]/);
 });

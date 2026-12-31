@@ -52,8 +52,27 @@ jobs:
     uses: ./.github/workflows/android.yml
     secrets: inherit
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @melodelli/ui build
+      - name: Package web build
+        run: (cd apps/ui/dist && zip -r ../../../Melodelli-web.zip .)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: melodelli-web
+          path: Melodelli-web.zip
+          if-no-files-found: error
+
   release:
-    needs: [build, android]
+    needs: [build, android, web]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
