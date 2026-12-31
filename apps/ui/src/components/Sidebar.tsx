@@ -58,9 +58,9 @@ export function Sidebar({ route, onNavigate }: Props) {
         display: "flex",
         flexDirection: "column",
         minHeight: 0,
-        width: collapsed ? 68 : undefined,
-        minWidth: collapsed ? 68 : undefined,
-        transition: "width 160ms ease, min-width 160ms ease",
+        flex: collapsed ? "0 0 68px" : "0 0 248px",
+        padding: collapsed ? "16px 8px" : undefined,
+        transition: "flex-basis 160ms ease, padding 160ms ease",
         overflow: "hidden",
       }}
     >
@@ -72,6 +72,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           alignItems: "center",
           justifyContent: collapsed ? "center" : "space-between",
           gap: 6,
+          padding: collapsed ? "0 0 16px" : undefined,
           flexShrink: 0,
         }}
       >

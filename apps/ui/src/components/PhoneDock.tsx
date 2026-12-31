@@ -11,7 +11,6 @@ import {
   PauseIcon,
   PlayIcon,
   SearchIcon,
-  StatsIcon,
 } from "./Icons";
 
 /** Screens the Library tab leads to: it stays lit on each. */
@@ -21,6 +20,12 @@ const IN_LIBRARY = new Set<Route["name"]>([
   "downloaded",
   "local",
   "playlist",
+  "radio",
+  "concerts",
+  "concert",
+  "studio",
+  "server",
+  "stats",
   "settings",
 ]);
 
@@ -36,7 +41,7 @@ type Props = {
  * tabs at the bottom, inside thumb reach. Hidden on wider screens by CSS.
  */
 export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props) {
-  const tab = (name: "home" | "search" | "library" | "stats") =>
+  const tab = (name: "home" | "explore" | "search" | "library") =>
     (name === "library" ? IN_LIBRARY.has(route.name) : route.name === name) ? "page" : undefined;
   return (
     <div className="dock">
@@ -50,6 +55,15 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
         >
           <HomeIcon />
           Home
+        </button>
+        <button
+          type="button"
+          className="dock-tab"
+          aria-current={tab("explore")}
+          onClick={() => onNavigate({ name: "explore" })}
+        >
+          <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>✦</span>
+          Explore
         </button>
         <button
           type="button"
@@ -68,15 +82,6 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
         >
           <LibraryIcon />
           Library
-        </button>
-        <button
-          type="button"
-          className="dock-tab"
-          aria-current={tab("stats")}
-          onClick={() => onNavigate({ name: "stats", range: "month" })}
-        >
-          <StatsIcon />
-          Stats
         </button>
       </nav>
     </div>
