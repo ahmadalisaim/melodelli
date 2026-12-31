@@ -7,6 +7,34 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Melodelli</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0c0c0f;
+        color: #f4f4f5;
+      }
+      html[data-theme="black"],
+      html[data-theme="black"] body {
+        background: #000;
+      }
+      html[data-theme="light"],
+      html[data-theme="light"] body {
+        background: #f6f6f7;
+        color: #18181b;
+      }
+      #root {
+        animation: app-fade-in 240ms ease-out both;
+      }
+      @keyframes app-fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
     <script>
       // The theme saved in Settings › General, set before the first paint so a light theme
       // never flashes dark. The app keeps it in localStorage under this key (storage.ts).
