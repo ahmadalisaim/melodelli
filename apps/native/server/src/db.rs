@@ -13,14 +13,14 @@ use rusqlite::{Connection, TransactionBehavior};
 use crate::error::{Error, Result};
 use crate::types::{TrackId, TrackKind};
 
-/// The folder that holds the library: LOOPTONE_DATA_DIR, else the platform's app data folder.
+/// The folder that holds the library: MELODELLI_DATA_DIR, else the platform's app data folder.
 pub fn data_dir() -> PathBuf {
     let home = env::home_dir().unwrap_or_default();
     data_dir_in(|name| env::var_os(name).filter(|value| !value.is_empty()), &home)
 }
 
 fn data_dir_in(var: impl Fn(&str) -> Option<OsString>, home: &Path) -> PathBuf {
-    if let Some(dir) = var("LOOPTONE_DATA_DIR") {
+    if let Some(dir) = var("MELODELLI_DATA_DIR") {
         return dir.into();
     }
     let folder = |name: &str, or: &[&str]| {
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn the_data_folder_can_be_set_and_has_a_default() {
         let home = Path::new("home");
-        let set = |name: &str| (name == "LOOPTONE_DATA_DIR").then(|| "elsewhere".into());
+        let set = |name: &str| (name == "MELODELLI_DATA_DIR").then(|| "elsewhere".into());
         assert_eq!(data_dir_in(set, home), Path::new("elsewhere"));
         assert!(data_dir_in(|_| None, home).starts_with(home));
     }

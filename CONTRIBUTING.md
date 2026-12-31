@@ -26,7 +26,7 @@ The server keeps its library in your normal data folder. To try things without t
 likes and playlists, run a second server with its own port and folder:
 
 ```sh
-LOOPTONE_PORT=4518 LOOPTONE_DATA_DIR=/tmp/melodelli-test pnpm -C apps/native/server start
+MELODELLI_PORT=4518 MELODELLI_DATA_DIR=/tmp/melodelli-test pnpm -C apps/native/server start
 ```
 
 The repo is a pnpm workspace: `packages/core` (logic shared by the UI and the landing site),

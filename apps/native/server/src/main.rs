@@ -12,18 +12,18 @@ const APP: &str = include_str!("../../src-tauri/tauri.conf.json");
 const UI: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/dist");
 
 async fn run() -> Result<()> {
-    let port = match env::var("LOOPTONE_PORT") {
+    let port = match env::var("MELODELLI_PORT") {
         Ok(port) => {
-            port.parse().map_err(|_| Error::failed("LOOPTONE_PORT must be a port number"))?
+            port.parse().map_err(|_| Error::failed("MELODELLI_PORT must be a port number"))?
         }
         Err(_) => PORT,
     };
-    let host = env::var("LOOPTONE_HOST").unwrap_or_else(|_| "127.0.0.1".to_owned());
+    let host = env::var("MELODELLI_HOST").unwrap_or_else(|_| "127.0.0.1".to_owned());
     let app: serde_json::Value = serde_json::from_str(APP)?;
     let config = Config {
         data_dir: data_dir(),
-        ui_dir: env::var_os("LOOPTONE_UI_DIR").map_or_else(|| UI.into(), PathBuf::from),
-        token: env::var("LOOPTONE_TOKEN").ok().filter(|token| !token.is_empty()),
+        ui_dir: env::var_os("MELODELLI_UI_DIR").map_or_else(|| UI.into(), PathBuf::from),
+        token: env::var("MELODELLI_TOKEN").ok().filter(|token| !token.is_empty()),
         yt_dlp: Source::Given(Box::pin(async { Ok(Program::from_env()) })),
         version: app["version"].as_str().unwrap_or_default().to_owned(),
     };

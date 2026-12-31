@@ -93,9 +93,9 @@ const mock = spawn("cargo", ["run", "--quiet", ...MOCK], {
   cwd: folderOf("native/server"),
   env: {
     ...process.env,
-    LOOPTONE_PORT: String(PORT),
-    LOOPTONE_DATA_DIR: join(dir, "data"),
-    LOOPTONE_UI_DIR: uiDir,
+    MELODELLI_PORT: String(PORT),
+    MELODELLI_DATA_DIR: join(dir, "data"),
+    MELODELLI_UI_DIR: uiDir,
   },
   stdio: ["ignore", "ignore", "inherit"],
 });

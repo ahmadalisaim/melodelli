@@ -10,7 +10,7 @@ crashes.
 [main README](../../README.md#settings) lists its environment variables:
 
 ```sh
-LOOPTONE_PORT=4518 LOOPTONE_DATA_DIR=<temp folder> cargo run --release   # in server/
+MELODELLI_PORT=4518 MELODELLI_DATA_DIR=<temp folder> cargo run --release   # in server/
 ```
 
 ## Run and build
@@ -81,7 +81,7 @@ needs them, and checks each file against the fingerprint GitHub gives (`server/s
 - They live in `tools/` in the data folder, one folder for each version, about 140 MB.
 - A newer yt-dlp is looked for at every start and every 12 hours, and used from the next song on.
   Deno is renewed every 180 days.
-- `LOOPTONE_YTDLP` makes the app run that yt-dlp instead, and download nothing.
+- `MELODELLI_YTDLP` makes the app run that yt-dlp instead, and download nothing.
 
 ## Android
 
@@ -110,7 +110,7 @@ build). It needs the Android SDK, the NDK (`NDK_HOME`) and a JDK. The APK is
 
 - Port: 4517 every launch, because the UI keeps its settings in
   localStorage, which belongs to one origin. If the port is taken the window
-  says so. `LOOPTONE_PORT` overrides it.
+  says so. `MELODELLI_PORT` overrides it.
 - Data: the server's default folder, `%APPDATA%\Looptone`, the same one
   the browser version uses.
 - Server log: `%LOCALAPPDATA%\app.looptone.desktop\logs\server.log`.
