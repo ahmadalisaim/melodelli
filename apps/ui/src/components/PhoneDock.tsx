@@ -129,7 +129,7 @@ function MiniBar({ player, onOpen }: { player: Player; onOpen: () => void }) {
       <button type="button" className="dock-song" onClick={onOpen}>
         <span className="sr-only">Open Now Playing: </span>
         <span className="dock-cover-ring">
-          <Cover src={track.artworkUrl} seed={track.id} size={38} />
+          <Cover src={track.artworkUrl} seed={track.id} size={36} radius="50%" />
         </span>
         <span className="track-text">
           <span className="track-title ellipsis">{track.title}</span>

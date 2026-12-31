@@ -2429,16 +2429,21 @@ p {
 .dock-like {
   display: inline-flex;
   align-items: center;
+  width: 38px;
+  flex: none;
+  overflow: hidden;
 }
 
 .dock-like .like-btn {
   width: 38px;
   height: 38px;
+  flex: none;
 }
 
 .dock-btn {
   width: 40px;
   height: 40px;
+  flex: none;
   color: var(--text);
 }
 
@@ -2568,6 +2573,13 @@ p {
     padding: 0 4px 0 5px;
   }
 
+  .dock-like,
+  .dock-next {
+    transition:
+      opacity 180ms ease,
+      width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   .dock.dock-folded .dock-player .dock-like,
   .dock.dock-folded .dock-player .dock-next {
     opacity: 0;
@@ -2575,13 +2587,6 @@ p {
     padding: 0;
     overflow: hidden;
     pointer-events: none;
-  }
-
-  .dock-like,
-  .dock-next {
-    transition:
-      opacity 180ms ease,
-      width 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dock.dock-folded .dock-tab {
