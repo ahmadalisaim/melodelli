@@ -82,7 +82,7 @@ function buildAndroid(): void {
   if (!readFileSync(gradle, "utf8").includes("useLegacyPackaging"))
     appendFileSync(
       gradle,
-      "\n// Added by Looptone's scripts/tauri.ts.\nandroid { packaging { jniLibs { useLegacyPackaging = true } } }\n",
+      '\n// Added by Melodelli scripts/tauri.ts.\nandroid {\n  defaultConfig { ndk { abiFilters += "arm64-v8a" } }\n  packaging { jniLibs { useLegacyPackaging = true } }\n}\n',
     );
 
   tauri(
