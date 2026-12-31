@@ -14,12 +14,20 @@ use crate::sources::save_source_url;
 use crate::types::{RadioQuery, RadioStation};
 use crate::youtube::unreachable;
 
+const DISCOVERY_URL: &str = "https://all.api.radio-browser.info/json/servers";
+
 const HOSTS: [&str; 4] = [
     "https://de1.api.radio-browser.info",
     "https://de2.api.radio-browser.info",
     "https://fi1.api.radio-browser.info",
     "https://nl1.api.radio-browser.info",
 ];
+
+#[derive(Deserialize)]
+struct RawServer {
+    #[serde(default)]
+    name: String,
+}
 
 const USER_AGENT: &str = "Melodelli/0.3.1 (self-hosted music player)";
 
@@ -96,7 +104,40 @@ impl RadioSource {
         Arc::new(RadioSource { http, db, hosts })
     }
 
-    /// Search live radio stations with automatic failover across Radio Browser mirrors.
+    /// Discover live Radio Browser mirror hosts, falling back to hardcoded mirrors.
+    async fn active_hosts(&self) -> Vec<String> {
+        let mut list = Vec::new();
+        if let Ok(resp) = self
+            .http
+            .get(DISCOVERY_URL)
+            .header("user-agent", USER_AGENT)
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                if let Ok(servers) = resp.json::<Vec<RawServer>>().await {
+                    for s in servers {
+                        let name = s.name.trim();
+                        if !name.is_empty() && name.contains("radio-browser.info") {
+                            let url = format!("https://{name}");
+                            if !list.contains(&url) {
+                                list.push(url);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for host in &self.hosts {
+            if !list.contains(host) {
+                list.push(host.clone());
+            }
+        }
+        list
+    }
+
+    /// Search live radio stations with dynamic mirror discovery and failover.
     pub async fn search(&self, query: &RadioQuery) -> Result<Vec<RadioStation>> {
         let limit = if query.limit == 0 { 40 } else { query.limit.min(100) };
         let order = match query.order.as_str() {
@@ -126,8 +167,9 @@ impl RadioSource {
             params_list.push(("codec", query.codec.trim().to_uppercase()));
         }
 
+        let hosts = self.active_hosts().await;
         let mut last_err = Error::failed("No radio hosts configured");
-        for host in &self.hosts {
+        for host in &hosts {
             let url = format!("{host}/json/stations/search");
             let resp = self
                 .http

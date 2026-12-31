@@ -31,9 +31,14 @@ use crate::reveal::reveal;
 use crate::song_order::SongList;
 use crate::sources::autoeq::AutoEqSource;
 use crate::sources::concerts::ConcertsSource;
+use crate::sources::doh::{self, DohResult};
 use crate::sources::get_source_url;
+use crate::sources::listenbrainz::{ListenBrainzClient, ListenBrainzConfig, ScrobbleRequest};
 use crate::sources::radio::RadioSource;
+use crate::sources::sponsorblock::{self, SkipSegment};
 use crate::sources::subsonic::SubsonicSource;
+use crate::sources::translate::{self, TranslateRequest, TranslateResponse};
+use crate::sources::wikimedia::{self, WikimediaImage};
 use crate::stats::{self, StatsRange};
 use crate::streams::{StreamKind, Streams};
 use crate::taste::Taste;
@@ -112,6 +117,7 @@ pub struct App {
     pub concerts: Arc<ConcertsSource>,
     pub subsonic: Arc<SubsonicSource>,
     pub autoeq: Arc<AutoEqSource>,
+    pub listenbrainz: Arc<ListenBrainzClient>,
     pub reveal: Box<dyn Fn(&FilePath) + Send + Sync>,
 }
 
@@ -132,6 +138,7 @@ impl App {
         let concerts = ConcertsSource::new(http.clone(), db.clone());
         let subsonic = SubsonicSource::new(http.clone(), db.clone());
         let autoeq = AutoEqSource::new(http.clone(), data_dir);
+        let listenbrainz = ListenBrainzClient::new(http.clone(), db.clone());
         // Apply persisted region & quality on startup.
         if let Ok(Some(raw)) = db.read(|c| crate::library::setting(c, "app_settings")) {
             if let Ok(s) = serde_json::from_str::<AppSettings>(&raw) {
@@ -182,6 +189,7 @@ impl App {
             concerts,
             subsonic,
             autoeq,
+            listenbrainz,
         }))
     }
 
@@ -251,7 +259,13 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/server/search", get(server_search))
         .route("/server/cover/{id}", get(server_cover))
         .route("/autoeq/search", get(autoeq_search))
-        .route("/autoeq/curve", get(autoeq_curve));
+        .route("/autoeq/curve", get(autoeq_curve))
+        .route("/sponsorblock/{id}", get(sponsorblock_segments))
+        .route("/listenbrainz", get(listenbrainz_status).put(listenbrainz_save_token))
+        .route("/listenbrainz/scrobble", post(listenbrainz_scrobble))
+        .route("/lyrics/translate", post(lyrics_translate))
+        .route("/artist-image", get(artist_image))
+        .route("/network/resolve", get(doh_resolve));
     let router = Router::new()
         .nest("/api", api)
         .route("/stream/{id}", get(stream))
@@ -843,6 +857,71 @@ async fn autoeq_search(
 
 async fn autoeq_curve(State(app): AppState, Query(q): Query<ExtQuery>) -> Answer<AutoEqCurve> {
     app.autoeq.curve(&q.path, &q.name).await.map(Json)
+}
+
+async fn sponsorblock_segments(
+    State(app): AppState,
+    Path(id): Path<String>,
+) -> Answer<Vec<SkipSegment>> {
+    sponsorblock::fetch_segments(&app.http, &id).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct TokenBody {
+    #[serde(default)]
+    token: String,
+}
+
+async fn listenbrainz_status(State(app): AppState) -> Answer<ListenBrainzConfig> {
+    app.listenbrainz.status().await.map(Json)
+}
+
+async fn listenbrainz_save_token(
+    State(app): AppState,
+    Json(body): Json<TokenBody>,
+) -> Result<StatusCode> {
+    app.listenbrainz.save_token(&body.token)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn listenbrainz_scrobble(
+    State(app): AppState,
+    Json(body): Json<ScrobbleRequest>,
+) -> Result<StatusCode> {
+    app.listenbrainz.submit(&body).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn lyrics_translate(
+    State(app): AppState,
+    Json(body): Json<TranslateRequest>,
+) -> Answer<TranslateResponse> {
+    translate::translate(&app.http, &body).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct ArtistImageQuery {
+    #[serde(default)]
+    artist: String,
+}
+
+async fn artist_image(
+    State(app): AppState,
+    Query(q): Query<ArtistImageQuery>,
+) -> Answer<Option<WikimediaImage>> {
+    wikimedia::search_artist_image(&app.http, &q.artist).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct DohQuery {
+    #[serde(default)]
+    host: String,
+    #[serde(rename = "type", default)]
+    record_type: String,
+}
+
+async fn doh_resolve(State(app): AppState, Query(q): Query<DohQuery>) -> Answer<DohResult> {
+    doh::resolve(&app.http, &q.host, &q.record_type).await.map(Json)
 }
 
 #[cfg(test)]

@@ -1,13 +1,23 @@
-//! Additional music sources:
-//! - Radio Browser API (50,000+ live stations with 4-host failover)
+//! Additional music sources & integrations:
+//! - Radio Browser API (50,000+ live stations with dynamic mirror discovery & failover)
 //! - Internet Archive lossless concerts (`etree` FLAC / 24-bit FLAC)
 //! - Subsonic / OpenSubsonic / Navidrome personal music servers
 //! - AutoEq headphone parametric EQ database (8,800+ models)
+//! - SponsorBlock skip segments
+//! - ListenBrainz scrobbling
+//! - Google Translate lyrics translation
+//! - Wikimedia Commons artist imagery
+//! - DNS-over-HTTPS (Cloudflare / Google) fallback resolver
 
 pub mod autoeq;
 pub mod concerts;
+pub mod doh;
+pub mod listenbrainz;
 pub mod radio;
+pub mod sponsorblock;
 pub mod subsonic;
+pub mod translate;
+pub mod wikimedia;
 
 use rusqlite::params;
 
