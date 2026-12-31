@@ -16,6 +16,7 @@ pub mod listenbrainz;
 pub mod radio;
 pub mod sponsorblock;
 pub mod subsonic;
+pub mod tinyasr;
 pub mod translate;
 pub mod wikimedia;
 

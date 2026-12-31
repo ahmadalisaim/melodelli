@@ -411,3 +411,31 @@ export const saveAppSettings = (settings: AppSettings) =>
 export const exportBackup = () => get<BackupBundle>("/api/backup");
 export const restoreBackup = (bundle: unknown) =>
   send<RestoreResult>("POST", "/api/backup/restore", bundle);
+
+// Integrations: ListenBrainz, SponsorBlock, Translate, Wikimedia, DoH, TinyASR
+export type ListenBrainzStatus = { configured: boolean; user_name: string };
+export const getListenBrainzStatus = () => get<ListenBrainzStatus>("/api/listenbrainz");
+export const saveListenBrainzToken = (token: string) =>
+  send<void>("PUT", "/api/listenbrainz", { token });
+
+export type DohResult = {
+  host: string;
+  record_type: string;
+  addresses: string[];
+  provider: string;
+};
+export const resolveDoh = (host: string, type: "A" | "AAAA" = "A") =>
+  get<DohResult>(
+    `/api/network/resolve?host=${encodeURIComponent(host)}&type=${encodeURIComponent(type)}`,
+  );
+
+export type TinyAsrStatus = {
+  state: "missing" | "downloading" | "ready" | "failed" | string;
+  bytes: number;
+  total_bytes: number;
+  dir: string;
+  error?: string | null;
+};
+export const getTinyAsrStatus = () => get<TinyAsrStatus>("/api/tools/tinyasr");
+export const downloadTinyAsr = () => send<TinyAsrStatus>("POST", "/api/tools/tinyasr/download");
+export const removeTinyAsr = () => send<TinyAsrStatus>("DELETE", "/api/tools/tinyasr");

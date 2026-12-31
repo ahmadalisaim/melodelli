@@ -22,6 +22,7 @@ import {
 } from "../storage";
 import { applyAccent, applyFont, applyTheme } from "../theme";
 import { AboutSettings } from "./AboutSettings";
+import { IntegrationsSettings } from "./IntegrationsSettings";
 import { UpdatesSettings } from "./UpdatesSettings";
 import "./settings.css";
 
@@ -90,6 +91,7 @@ export function SettingsScreen({ section, player }: Props) {
               <ThemeSetting />
               <AppearanceExtras />
               <RegionAndQualitySettings />
+              <IntegrationsSettings />
               <BackupSettings />
               <AutoplaySetting player={player} />
             </>

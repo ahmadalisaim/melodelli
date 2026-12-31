@@ -37,6 +37,7 @@ use crate::sources::listenbrainz::{ListenBrainzClient, ListenBrainzConfig, Scrob
 use crate::sources::radio::RadioSource;
 use crate::sources::sponsorblock::{self, SkipSegment};
 use crate::sources::subsonic::SubsonicSource;
+use crate::sources::tinyasr::{TinyAsrManager, TinyAsrStatus};
 use crate::sources::translate::{self, TranslateRequest, TranslateResponse};
 use crate::sources::wikimedia::{self, WikimediaImage};
 use crate::stats::{self, StatsRange};
@@ -118,6 +119,7 @@ pub struct App {
     pub subsonic: Arc<SubsonicSource>,
     pub autoeq: Arc<AutoEqSource>,
     pub listenbrainz: Arc<ListenBrainzClient>,
+    pub tinyasr: Arc<TinyAsrManager>,
     pub reveal: Box<dyn Fn(&FilePath) + Send + Sync>,
 }
 
@@ -139,6 +141,7 @@ impl App {
         let subsonic = SubsonicSource::new(http.clone(), db.clone());
         let autoeq = AutoEqSource::new(http.clone(), data_dir);
         let listenbrainz = ListenBrainzClient::new(http.clone(), db.clone());
+        let tinyasr = TinyAsrManager::new(http.clone(), data_dir);
         // Apply persisted region & quality on startup.
         if let Ok(Some(raw)) = db.read(|c| crate::library::setting(c, "app_settings")) {
             if let Ok(s) = serde_json::from_str::<AppSettings>(&raw) {
@@ -190,6 +193,7 @@ impl App {
             subsonic,
             autoeq,
             listenbrainz,
+            tinyasr,
         }))
     }
 
@@ -265,7 +269,9 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/listenbrainz/scrobble", post(listenbrainz_scrobble))
         .route("/lyrics/translate", post(lyrics_translate))
         .route("/artist-image", get(artist_image))
-        .route("/network/resolve", get(doh_resolve));
+        .route("/network/resolve", get(doh_resolve))
+        .route("/tools/tinyasr", get(tinyasr_status).delete(tinyasr_remove))
+        .route("/tools/tinyasr/download", post(tinyasr_download));
     let router = Router::new()
         .nest("/api", api)
         .route("/stream/{id}", get(stream))
@@ -922,6 +928,18 @@ struct DohQuery {
 
 async fn doh_resolve(State(app): AppState, Query(q): Query<DohQuery>) -> Answer<DohResult> {
     doh::resolve(&app.http, &q.host, &q.record_type).await.map(Json)
+}
+
+async fn tinyasr_status(State(app): AppState) -> Json<TinyAsrStatus> {
+    Json(app.tinyasr.status())
+}
+
+async fn tinyasr_download(State(app): AppState) -> Answer<TinyAsrStatus> {
+    app.tinyasr.download().await.map(Json)
+}
+
+async fn tinyasr_remove(State(app): AppState) -> Answer<TinyAsrStatus> {
+    app.tinyasr.remove().map(Json)
 }
 
 #[cfg(test)]
