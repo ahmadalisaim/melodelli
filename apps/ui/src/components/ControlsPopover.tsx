@@ -1,5 +1,12 @@
 import { current } from "@melodelli/core";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
 import { setSleep, setSound, useSleep, useSound } from "../player/soundStore";
@@ -8,6 +15,7 @@ import type { Player } from "../player/usePlayer";
 import { useNavigation } from "../route";
 import {
   CastIcon,
+  CheckIcon,
   CloseIcon,
   DiscIcon,
   InfinityIcon,
@@ -37,6 +45,66 @@ type Props = {
   onOpenCast: () => void;
 };
 
+type CastDevice = {
+  id: string;
+  name: string;
+  model: string;
+  address: string;
+  port: number;
+  screen?: boolean;
+};
+
+function useSheetMode(): boolean {
+  const [sheet, setSheet] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 760px)").matches : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const onChange = () => setSheet(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return sheet;
+}
+
+/** Smooth touch/pointer swipe-down-to-dismiss gesture for mobile bottom sheets. */
+function useSheetSwipe(onClose: () => void, enabled: boolean) {
+  const [dragY, setDragY] = useState(0);
+  const dragging = useRef(false);
+  const startY = useRef(0);
+  const startT = useRef(0);
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!enabled) return;
+    dragging.current = true;
+    startY.current = e.clientY;
+    startT.current = performance.now();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!dragging.current) return;
+    const dy = Math.max(0, e.clientY - startY.current);
+    setDragY(dy);
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    const dy = Math.max(0, e.clientY - startY.current);
+    const dt = Math.max(1, performance.now() - startT.current);
+    if (dy > 76 || (dy > 32 && dy / dt > 0.45)) {
+      setDragY(0);
+      onClose();
+    } else {
+      setDragY(0);
+    }
+  };
+  return {
+    dragY,
+    isDragging: dragging.current,
+    handleProps: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
+  };
+}
+
 function sleepLabel(sleep: ReturnType<typeof useSleep>): string {
   if (sleep.kind === "off") return "Off";
   if (sleep.kind === "endOfSong") return "End of song";
@@ -44,12 +112,28 @@ function sleepLabel(sleep: ReturnType<typeof useSleep>): string {
   return `${mins} min`;
 }
 
-/** A sliders button that opens the full Controls panel (Play on, Sleep, Endless, Studio, Speed, Volume). */
+const TvIcon = () => (
+  <svg className="ic" viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+    <rect x="3" y="5" width="18" height="12" rx="2" />
+    <path d="M8 21h8M12 17v4" />
+  </svg>
+);
+
+const LaptopIcon = () => (
+  <svg className="ic" viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+    <rect x="4" y="5" width="16" height="11" rx="2" />
+    <path d="M2 19h20" />
+  </svg>
+);
+
+/** A sliders button that opens the full Controls panel / bottom sheet. */
 export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpenCast }: Props) {
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const isSheet = useSheetMode();
+  const swipe = useSheetSwipe(() => setOpen(false), isSheet);
   const sound = useSound();
   const sleep = useSleep();
   const nav = useNavigation();
@@ -60,13 +144,13 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
   const autoplay = player.state.queue.autoplay;
 
   useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return;
+    if (!open || isSheet || !buttonRef.current) return;
     const r = buttonRef.current.getBoundingClientRect();
     const width = Math.min(340, window.innerWidth - 16);
     const left = Math.min(Math.max(8, r.right - width), window.innerWidth - width - 8);
     const bottom = Math.max(8, window.innerHeight - r.top + 10);
     setPlace({ left, bottom });
-  }, [open]);
+  }, [open, isSheet]);
 
   useEffect(() => {
     if (!open) return;
@@ -120,215 +204,227 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
       </button>
       {open &&
         createPortal(
-          <div
-            ref={panelRef}
-            className="ctrl-popover"
-            role="dialog"
-            aria-label="Playback controls"
-            style={place ?? { left: 8, bottom: 80, visibility: "hidden" }}
-          >
-            <div className="ctrl-head">
-              <h3>Controls</h3>
-              <button
-                type="button"
-                className="ctrl-close"
-                aria-label="Close controls"
+          <>
+            {isSheet && (
+              <div
+                className="sheet-backdrop"
+                aria-hidden="true"
                 onClick={() => setOpen(false)}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
-            <div className="ctrl-grid">
-              <button
-                type="button"
-                className="ctrl-tile"
-                onClick={() => {
-                  setOpen(false);
-                  onOpenCast();
-                }}
-              >
-                <CastIcon size={18} />
-                <span className="ctrl-tile-title">Play on</span>
-                <span className="ctrl-tile-sub">This computer</span>
-              </button>
-              <button
-                type="button"
-                className={`ctrl-tile${sleep.kind !== "off" ? " active" : ""}`}
-                onClick={cycleSleep}
-                title={`Cycles: ${SLEEP_STEPS.map((s) => s.label).join(" → ")}`}
-              >
-                <MoonIcon size={18} />
-                <span className="ctrl-tile-title">Sleep timer</span>
-                <span className="ctrl-tile-sub">{sleepLabel(sleep)}</span>
-              </button>
-              <button
-                type="button"
-                className={`ctrl-tile${autoplay ? " active" : ""}`}
-                aria-pressed={autoplay}
-                onClick={() => player.dispatch({ type: "autoplay", on: !autoplay })}
-              >
-                <InfinityIcon size={18} />
-                <span className="ctrl-tile-title">Endless</span>
-                <span className="ctrl-tile-sub">{autoplay ? "Similar songs follow" : "Off"}</span>
-              </button>
-              <button
-                type="button"
-                className="ctrl-tile"
-                onClick={() => {
-                  setOpen(false);
-                  nav.open({ name: "studio" });
-                }}
-              >
-                <StudioIcon />
-                <span className="ctrl-tile-title">Studio</span>
-                <span className="ctrl-tile-sub">
-                  {sound.mood === "original" ? "As recorded" : sound.mood}
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`ctrl-tile${lyricsOpen ? " active" : ""}`}
-                disabled={!track}
-                onClick={() => {
-                  setOpen(false);
-                  onToggleLyrics();
-                }}
-              >
-                <DiscIcon size={18} />
-                <span className="ctrl-tile-title">View</span>
-                <span className="ctrl-tile-sub">{lyricsOpen ? "Playing" : "Record"}</span>
-              </button>
-              <button
-                type="button"
-                className="ctrl-tile"
-                disabled={!track}
-                onClick={() => {
-                  if (!track) return;
-                  setOpen(false);
-                  player.startRadio({ from: "song", track });
-                }}
-              >
-                <RadioIcon size={18} />
-                <span className="ctrl-tile-title">Station</span>
-                <span className="ctrl-tile-sub">Like this song</span>
-              </button>
-              {mini && (
+              />
+            )}
+            <div
+              ref={panelRef}
+              className={`ctrl-popover${isSheet ? " ctrl-sheet" : ""}`}
+              role="dialog"
+              aria-label="Playback controls"
+              style={
+                isSheet
+                  ? swipe.dragY > 0
+                    ? { transform: `translateY(${swipe.dragY}px)`, transition: "none" }
+                    : undefined
+                  : (place ?? { left: 8, bottom: 80, visibility: "hidden" })
+              }
+            >
+              {isSheet && (
+                <div className="sheet-grab" {...swipe.handleProps}>
+                  <span className="sheet-pill" />
+                </div>
+              )}
+              <div className="ctrl-head" {...(isSheet ? swipe.handleProps : {})}>
+                <h3>Controls</h3>
                 <button
                   type="button"
-                  className={`ctrl-tile${mini.open ? " active" : ""}`}
+                  className="ctrl-close"
+                  aria-label="Close controls"
+                  onClick={() => setOpen(false)}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <div className="ctrl-grid">
+                <button
+                  type="button"
+                  className="ctrl-tile"
                   onClick={() => {
                     setOpen(false);
-                    mini.toggle();
+                    onOpenCast();
                   }}
                 >
-                  <PipIcon size={18} />
-                  <span className="ctrl-tile-title">Small player</span>
-                  <span className="ctrl-tile-sub">Over other apps</span>
+                  <CastIcon size={18} />
+                  <span className="ctrl-tile-title">Play on</span>
+                  <span className="ctrl-tile-sub">This computer</span>
                 </button>
-              )}
-            </div>
-
-            <div className="ctrl-card">
-              <div className="ctrl-card-head">
-                <span>Playback speed</span>
-                <span className="muted">
-                  {sound.speed === 1
-                    ? "Normal"
-                    : `${sound.speed.toFixed(2).replace(/\.?0+$/, "")}×`}
-                </span>
-              </div>
-              <input
-                type="range"
-                className="slider"
-                aria-label="Playback speed"
-                min={0.5}
-                max={2}
-                step={0.05}
-                value={sound.speed}
-                style={sliderFill((sound.speed - 0.5) / 1.5)}
-                onChange={(e) => setSound({ speed: Number(e.target.value) })}
-              />
-              <div className="ctrl-pills">
-                {SPEEDS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`ctrl-pill${Math.abs(sound.speed - s) < 0.01 ? " active" : ""}`}
-                    onClick={() => setSound({ speed: s })}
-                  >
-                    {s}×
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="ctrl-card">
-              <div className="ctrl-card-head">
-                <span>Volume</span>
-                <span className="muted">Changes Melodelli only.</span>
-              </div>
-              <div className="ctrl-vol-row">
                 <button
                   type="button"
-                  className="ctrl-round"
-                  aria-label="Decrease volume"
-                  onClick={() => setVol(volume - 0.1)}
+                  className={`ctrl-tile${sleep.kind !== "off" ? " active" : ""}`}
+                  onClick={cycleSleep}
+                  title={`Cycles: ${SLEEP_STEPS.map((s) => s.label).join(" → ")}`}
                 >
-                  −
+                  <MoonIcon size={18} />
+                  <span className="ctrl-tile-title">Sleep timer</span>
+                  <span className="ctrl-tile-sub">{sleepLabel(sleep)}</span>
                 </button>
-                <div className="ctrl-vol-bar">
-                  <div className="ctrl-vol-fill" style={{ width: `${volPct}%` }} />
-                  <span className="ctrl-vol-label">
-                    <VolumeIcon muted={volPct === 0} />
-                    <span>{volPct}%</span>
+                <button
+                  type="button"
+                  className={`ctrl-tile${autoplay ? " active" : ""}`}
+                  aria-pressed={autoplay}
+                  onClick={() => player.dispatch({ type: "autoplay", on: !autoplay })}
+                >
+                  <InfinityIcon size={18} />
+                  <span className="ctrl-tile-title">Endless</span>
+                  <span className="ctrl-tile-sub">{autoplay ? "Similar songs follow" : "Off"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="ctrl-tile"
+                  onClick={() => {
+                    setOpen(false);
+                    nav.open({ name: "studio" });
+                  }}
+                >
+                  <StudioIcon />
+                  <span className="ctrl-tile-title">Studio</span>
+                  <span className="ctrl-tile-sub">
+                    {sound.mood === "original" ? "As recorded" : sound.mood}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`ctrl-tile${lyricsOpen ? " active" : ""}`}
+                  disabled={!track}
+                  onClick={() => {
+                    setOpen(false);
+                    onToggleLyrics();
+                  }}
+                >
+                  <DiscIcon size={18} />
+                  <span className="ctrl-tile-title">View</span>
+                  <span className="ctrl-tile-sub">{lyricsOpen ? "Playing" : "Record"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="ctrl-tile"
+                  disabled={!track}
+                  onClick={() => {
+                    if (!track) return;
+                    setOpen(false);
+                    player.startRadio({ from: "song", track });
+                  }}
+                >
+                  <RadioIcon size={18} />
+                  <span className="ctrl-tile-title">Station</span>
+                  <span className="ctrl-tile-sub">Like this song</span>
+                </button>
+                {mini && (
+                  <button
+                    type="button"
+                    className={`ctrl-tile${mini.open ? " active" : ""}`}
+                    onClick={() => {
+                      setOpen(false);
+                      mini.toggle();
+                    }}
+                  >
+                    <PipIcon size={18} />
+                    <span className="ctrl-tile-title">Small player</span>
+                    <span className="ctrl-tile-sub">Over other apps</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="ctrl-card">
+                <div className="ctrl-card-head">
+                  <span>Playback speed</span>
+                  <span className="muted">
+                    {sound.speed === 1
+                      ? "Normal"
+                      : `${sound.speed.toFixed(2).replace(/\.?0+$/, "")}×`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="ctrl-round"
-                  aria-label="Increase volume"
-                  onClick={() => setVol(volume + 0.1)}
-                >
-                  +
-                </button>
+                <input
+                  type="range"
+                  className="slider"
+                  aria-label="Playback speed"
+                  min={0.5}
+                  max={2}
+                  step={0.05}
+                  value={sound.speed}
+                  style={sliderFill((sound.speed - 0.5) / 1.5)}
+                  onChange={(e) => setSound({ speed: Number(e.target.value) })}
+                />
+                <div className="ctrl-pills">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`ctrl-pill${Math.abs(sound.speed - s) < 0.01 ? " active" : ""}`}
+                      onClick={() => setSound({ speed: s })}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="ctrl-pills">
-                {(
-                  [
-                    ["Mute", 0],
-                    ["Night", 0.25],
-                    ["Half", 0.5],
-                    ["Full", 1],
-                  ] as const
-                ).map(([label, val]) => (
+
+              <div className="ctrl-card">
+                <div className="ctrl-card-head">
+                  <span>Volume</span>
+                  <span className="muted">Changes Melodelli only.</span>
+                </div>
+                <div className="ctrl-vol-row">
                   <button
-                    key={label}
                     type="button"
-                    className={`ctrl-pill${Math.abs(volume - val) < 0.03 ? " active" : ""}`}
-                    onClick={() => setVol(val)}
+                    className="ctrl-round"
+                    aria-label="Decrease volume"
+                    onClick={() => setVol(volume - 0.1)}
                   >
-                    {label}
+                    −
                   </button>
-                ))}
+                  <div className="ctrl-vol-bar">
+                    <div className="ctrl-vol-fill" style={{ width: `${volPct}%` }} />
+                    <span className="ctrl-vol-label">
+                      <VolumeIcon muted={volPct === 0} />
+                      <span>{volPct}%</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="ctrl-round"
+                    aria-label="Increase volume"
+                    onClick={() => setVol(volume + 0.1)}
+                  >
+                    +
+                  </button>
+                </div>
+                <div className="ctrl-pills">
+                  {(
+                    [
+                      ["Mute", 0],
+                      ["Night", 0.25],
+                      ["Half", 0.5],
+                      ["Full", 1],
+                    ] as const
+                  ).map(([label, val]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`ctrl-pill${Math.abs(volume - val) < 0.03 ? " active" : ""}`}
+                      onClick={() => setVol(val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>,
+          </>,
           document.body,
         )}
     </>
   );
 }
 
-type CastDevice = {
-  id: string;
-  name: string;
-  model: string;
-  address: string;
-  port: number;
-};
-
-/** Cast picker button: scans LAN for Chromecasts via `/api/cast/devices`, plus browser picker when available. */
+/** Cast picker button / bottom sheet backed by Melodelli's live background mDNS scanner. */
 export function CastButton({
   player,
   open,
@@ -340,10 +436,13 @@ export function CastButton({
 }) {
   const [devices, setDevices] = useState<CastDevice[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [selectedId, setSelectedId] = useState<string>("local");
   const [status, setStatus] = useState<string | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
+  const isSheet = useSheetMode();
+  const swipe = useSheetSwipe(() => onOpenChange(false), isSheet);
 
   const scan = useCallback(async () => {
     setScanning(true);
@@ -354,9 +453,7 @@ export function CastButton({
       const list = (await res.json()) as CastDevice[];
       setDevices(list);
       if (list.length === 0) {
-        setStatus(
-          "No Chromecast or Google TV devices answered on this Wi-Fi yet. Make sure they are powered on and on the same network.",
-        );
+        setStatus("No nearby Cast devices answered yet. Make sure they are on the same Wi-Fi.");
       }
     } catch {
       setStatus("Could not scan the local network right now.");
@@ -366,13 +463,13 @@ export function CastButton({
   }, []);
 
   useLayoutEffect(() => {
-    if (!open || !btnRef.current) return;
+    if (!open || isSheet || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    const width = Math.min(310, window.innerWidth - 16);
+    const width = Math.min(340, window.innerWidth - 16);
     const left = Math.min(Math.max(8, r.right - width), window.innerWidth - width - 8);
     const bottom = Math.max(8, window.innerHeight - r.top + 10);
     setPlace({ left, bottom });
-  }, [open]);
+  }, [open, isSheet]);
 
   useEffect(() => {
     if (!open) return;
@@ -415,74 +512,110 @@ export function CastButton({
       </button>
       {open &&
         createPortal(
-          <div
-            ref={panelRef}
-            className="ctrl-popover"
-            role="dialog"
-            aria-label="Cast to a device"
-            style={{ width: 310, ...(place ?? { left: 8, bottom: 80, visibility: "hidden" }) }}
-          >
-            <div className="ctrl-head">
-              <h3>Play on</h3>
-              <button
-                type="button"
-                className="ctrl-close"
-                aria-label="Close cast menu"
+          <>
+            {isSheet && (
+              <div
+                className="sheet-backdrop"
+                aria-hidden="true"
                 onClick={() => onOpenChange(false)}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-            <div className="ctrl-card" style={{ display: "grid", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <CastIcon size={18} />
-                <div>
-                  <div style={{ fontWeight: 650, fontSize: 14 }}>This device</div>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {current(player.state.queue) ? "Active output" : "Nothing playing"}
-                  </div>
-                </div>
-              </div>
-              {devices.length > 0 && (
-                <div style={{ display: "grid", gap: 6, marginTop: 2 }}>
-                  {devices.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      className="ctrl-tile"
-                      style={{ width: "100%", flexDirection: "row", alignItems: "center", gap: 10 }}
-                      onClick={() =>
-                        setStatus(
-                          `Found ${d.name} (${d.address}:${d.port}). Direct Cast media streaming is coming next — for now copy the web link to play from its browser.`,
-                        )
-                      }
-                    >
-                      <CastIcon size={16} />
-                      <div style={{ minWidth: 0 }}>
-                        <div className="ctrl-tile-title ellipsis" style={{ marginTop: 0 }}>
-                          {d.name}
-                        </div>
-                        <div className="ctrl-tile-sub ellipsis">
-                          {d.model} · {d.address}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
+              />
+            )}
+            <div
+              ref={panelRef}
+              className={`ctrl-popover${isSheet ? " ctrl-sheet" : ""}`}
+              role="dialog"
+              aria-label="Play on"
+              style={
+                isSheet
+                  ? swipe.dragY > 0
+                    ? { transform: `translateY(${swipe.dragY}px)`, transition: "none" }
+                    : undefined
+                  : { width: 340, ...(place ?? { left: 8, bottom: 80, visibility: "hidden" }) }
+              }
+            >
+              {isSheet && (
+                <div className="sheet-grab" {...swipe.handleProps}>
+                  <span className="sheet-pill" />
                 </div>
               )}
-              <button type="button" className="ctrl-action-btn" disabled={scanning} onClick={scan}>
-                {scanning ? "Scanning Wi-Fi…" : "Scan for nearby devices"}
-              </button>
-              <button type="button" className="ctrl-action-btn ghost" onClick={copyWebUrl}>
-                Copy web player link
-              </button>
+              <div className="ctrl-head" {...(isSheet ? swipe.handleProps : {})}>
+                <h3>Play on</h3>
+                <button
+                  type="button"
+                  className="ctrl-close"
+                  aria-label="Close cast menu"
+                  onClick={() => onOpenChange(false)}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+
+              <div className="cast-list">
+                <button
+                  type="button"
+                  className={`cast-row${selectedId === "local" ? " active" : ""}`}
+                  onClick={() => {
+                    setSelectedId("local");
+                    setStatus(null);
+                  }}
+                >
+                  <span className="cast-ic">
+                    <LaptopIcon />
+                  </span>
+                  <span className="cast-text">
+                    <span className="cast-name">This computer</span>
+                    <span className="cast-sub">
+                      {current(player.state.queue) ? "Playing here" : "Ready"}
+                    </span>
+                  </span>
+                  {selectedId === "local" && <CheckIcon size={18} />}
+                </button>
+
+                {devices.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`cast-row${selectedId === d.id ? " active" : ""}`}
+                    onClick={() => {
+                      setSelectedId(d.id);
+                      setStatus(
+                        `Found ${d.name} (${d.address}:${d.port}). Direct Cast media streaming is coming next — for now copy the web player link to play from its browser.`,
+                      );
+                    }}
+                  >
+                    <span className="cast-ic">
+                      <TvIcon />
+                    </span>
+                    <span className="cast-text">
+                      <span className="cast-name ellipsis">{d.name}</span>
+                      <span className="cast-sub ellipsis">{d.model || d.address}</span>
+                    </span>
+                    {selectedId === d.id && <CheckIcon size={18} />}
+                  </button>
+                ))}
+              </div>
+
+              {scanning && devices.length === 0 && (
+                <p className="muted" style={{ fontSize: 12, padding: "0 4px" }}>
+                  Looking for nearby devices…
+                </p>
+              )}
               {status && (
-                <p className="muted" style={{ fontSize: 12, lineHeight: 1.4 }}>
+                <p className="muted" style={{ fontSize: 12, lineHeight: 1.4, padding: "0 4px" }}>
                   {status}
                 </p>
               )}
+
+              <div className="cast-footer">
+                <button type="button" className="ctrl-pill" disabled={scanning} onClick={scan}>
+                  {scanning ? "Scanning…" : "Rescan"}
+                </button>
+                <button type="button" className="ctrl-pill" onClick={copyWebUrl}>
+                  Copy web link
+                </button>
+              </div>
             </div>
-          </div>,
+          </>,
           document.body,
         )}
     </>

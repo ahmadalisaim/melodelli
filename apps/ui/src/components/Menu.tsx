@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -44,15 +45,50 @@ export function Menu(props: Props) {
   const { label, className, icon, menuLabel, width, align = "start", children } = props;
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
+  const [isSheet, setIsSheet] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 760px)").matches : false,
+  );
+  const [dragY, setDragY] = useState(0);
+  const dragging = useRef(false);
+  const startY = useRef(0);
+  const startT = useRef(0);
   const ownButton = useRef<HTMLButtonElement>(null);
   const button = props.buttonRef ?? ownButton;
   const menu = useRef<HTMLDivElement>(null);
   const id = useId();
 
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const onChange = () => setIsSheet(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const close = (refocus = true) => {
     setOpen(false);
     setPlace(null);
+    setDragY(0);
     if (refocus) button.current?.focus();
+  };
+
+  const onGrabDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!isSheet) return;
+    dragging.current = true;
+    startY.current = e.clientY;
+    startT.current = performance.now();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onGrabMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!dragging.current) return;
+    setDragY(Math.max(0, e.clientY - startY.current));
+  };
+  const onGrabUp = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    const dy = Math.max(0, e.clientY - startY.current);
+    const dt = Math.max(1, performance.now() - startT.current);
+    if (dy > 76 || (dy > 32 && dy / dt > 0.45)) close(false);
+    else setDragY(0);
   };
 
   useLayoutEffect(() => {
@@ -139,20 +175,46 @@ export function Menu(props: Props) {
       </button>
       {open &&
         createPortal(
-          <div
-            ref={menu}
-            id={id}
-            role="menu"
-            aria-label={menuLabel}
-            className="menu scroll"
-            style={{
-              width,
-              ...(place ?? { left: 0, top: 0, visibility: "hidden" }),
-            }}
-            onKeyDown={onKeyDown}
-          >
-            {children(close)}
-          </div>,
+          <>
+            {isSheet && (
+              <div
+                className="sheet-backdrop"
+                aria-hidden="true"
+                onClick={() => close(false)}
+              />
+            )}
+            <div
+              ref={menu}
+              id={id}
+              role="menu"
+              aria-label={menuLabel}
+              className={`menu scroll${isSheet ? " menu-sheet" : ""}`}
+              style={
+                isSheet
+                  ? dragY > 0
+                    ? { transform: `translateY(${dragY}px)`, transition: "none" }
+                    : undefined
+                  : {
+                      width,
+                      ...(place ?? { left: 0, top: 0, visibility: "hidden" }),
+                    }
+              }
+              onKeyDown={onKeyDown}
+            >
+              {isSheet && (
+                <div
+                  className="sheet-grab"
+                  onPointerDown={onGrabDown}
+                  onPointerMove={onGrabMove}
+                  onPointerUp={onGrabUp}
+                  onPointerCancel={onGrabUp}
+                >
+                  <span className="sheet-pill" />
+                </div>
+              )}
+              {children(close)}
+            </div>
+          </>,
           document.body,
         )}
     </>
