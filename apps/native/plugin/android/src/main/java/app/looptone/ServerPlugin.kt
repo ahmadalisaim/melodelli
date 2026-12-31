@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.webkit.WebView
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
@@ -39,9 +40,9 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
     /** Resolve a YouTube stream URL using NewPipeExtractor (Android third fallback). */
     @Command
     fun newPipeStream(invoke: Invoke) = answer(invoke) {
-        val id = invoke.args.getString("id") ?: throw IllegalArgumentException("missing id")
-        val kind = invoke.args.optString("kind", "audio")
-        NewPipeResolver.resolve(id, kind)
+        val args = invoke.parseArgs(NewPipeArgs::class.java)
+        val id = args.id ?: throw IllegalArgumentException("missing id")
+        NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
     /** Answer with what `find` finds, on a thread of its own: commands run on the app's main one. */
@@ -81,6 +82,12 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         into.mkdirs()
         for (child in children) copyAssets("$path/$child", File(into, child))
     }
+}
+
+@InvokeArg
+class NewPipeArgs {
+    var id: String? = null
+    var kind: String? = null
 }
 
 /** When the app was installed or last updated. */
