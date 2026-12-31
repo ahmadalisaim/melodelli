@@ -1,4 +1,5 @@
 import { current } from "@melodelli/core";
+import { useEffect, useState } from "react";
 import { artistNames } from "../format";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
@@ -42,10 +43,35 @@ type Props = {
  * tabs at the bottom, inside thumb reach. Hidden on wider screens by CSS.
  */
 export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props) {
+  const [folded, setFolded] = useState(false);
+
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>(".main");
+    if (!main) return;
+    let lastY = main.scrollTop;
+    let accum = 0;
+    const onScroll = () => {
+      const y = main.scrollTop;
+      const dy = y - lastY;
+      lastY = y;
+      if (y <= 16) {
+        accum = 0;
+        setFolded(false);
+        return;
+      }
+      if (Math.sign(dy) !== Math.sign(accum)) accum = 0;
+      accum += dy;
+      if (accum > 28) setFolded(true);
+      else if (accum < -18) setFolded(false);
+    };
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, []);
+
   const tab = (name: "home" | "explore" | "search" | "library") =>
     (name === "library" ? IN_LIBRARY.has(route.name) : route.name === name) ? "page" : undefined;
   return (
-    <div className="dock">
+    <div className={`dock${folded ? " dock-folded" : ""}`}>
       <MiniBar player={player} onOpen={onOpenNowPlaying} />
       <nav className="dock-tabs" aria-label="Main">
         <button

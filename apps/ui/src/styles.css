@@ -2482,6 +2482,39 @@ p {
     flex-direction: column;
     flex: none;
     background: var(--bg);
+    position: relative;
+  }
+
+  /* Smooth 1-wave-style scroll fold: when scrolling down, the mini player smoothly tucks into a
+     compact floating pill in the bottom-right corner above the tab bar; scrolling up restores it. */
+  .dock-player {
+    transition:
+      width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      padding 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 280ms ease;
+    transform-origin: right bottom;
+  }
+
+  .dock.dock-folded .dock-player {
+    width: 112px;
+    margin: 0 12px 6px auto;
+    padding: 4px 6px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .dock.dock-folded .dock-player .track-text,
+  .dock.dock-folded .dock-player .dock-progress,
+  .dock.dock-folded .dock-player .dock-btn:last-child {
+    display: none;
+  }
+
+  .dock.dock-folded .dock-song {
+    flex: none;
+    padding: 0;
   }
 
   .toast-region {
