@@ -94,6 +94,23 @@ pnpm desktop:build
 
 The NSIS installer is written to `apps/native/src-tauri/target/release/bundle/nsis/`.
 
+### Building Releases with GitHub Actions
+
+After committing and pushing your changes to `main`, push a version tag (`v*`) to build all platforms (**Windows**, **macOS Apple Silicon**, **Android**, and **Web zip**) automatically in the cloud:
+
+```sh
+# 1. Bump "version" in apps/native/src-tauri/tauri.conf.json
+git add apps/native/src-tauri/tauri.conf.json
+git commit -m "Bump version to v0.3.10"
+git tag v0.3.10
+git push origin main
+git push origin v0.3.10
+```
+
+GitHub Actions creates a **draft** release with `Melodelli-Setup.exe`, `Melodelli.dmg`, `Melodelli-<version>.apk`, and `Melodelli-web.zip`. Review and publish it from the **Releases** page (or run `gh release edit v0.3.10 --draft=false --latest`).
+
+You can also trigger a build without creating a release via **Actions → release → Run workflow**.
+
 ### Environment Variables
 
 | Variable | Description | Default |

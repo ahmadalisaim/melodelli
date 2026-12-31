@@ -45,13 +45,10 @@ export function DownloadsSettings() {
   const curQuality: AudioQuality = settings?.quality ?? "best";
 
   const setQuality = async (quality: AudioQuality) => {
-    const next = {
-      region: settings?.region ?? "",
-      quality,
-      minimizeToTray: settings?.minimizeToTray ?? false,
-    };
+    if (!settings) return;
+    const next = { ...settings, quality };
+    qc.setQueryData(["app-settings"], next);
     await saveAppSettings(next);
-    await qc.invalidateQueries({ queryKey: ["settings"] });
   };
 
   const changeSimul = (val: string) => {
