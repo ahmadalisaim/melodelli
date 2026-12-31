@@ -54,6 +54,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
 /// The server's settings on this phone. The error is a message for the user.
 pub fn config(app: &AppHandle) -> Result<Config, String> {
     let kotlin = app.state::<ServerPlugin>().0.clone();
+    let kotlin_np = kotlin.clone();
     let folders: Folders = kotlin
         .run_mobile_plugin("folders", ())
         .map_err(|e| format!("Looptone can't unpack its files: {e}"))?;
@@ -73,7 +74,6 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
                 .collect(),
         })
     });
-    let kotlin_np = kotlin.clone();
     let extra_resolver: ExtraStreamResolver = Arc::new(move |id, kind| {
         let kotlin = kotlin_np.clone();
         Box::pin(async move {
