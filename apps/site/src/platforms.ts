@@ -1,4 +1,4 @@
-const SLUG = "eren1106/looptone";
+const SLUG = "ahmadalisaim/melodelli";
 export const REPO = `https://github.com/${SLUG}`;
 const RELEASES = `${REPO}/releases`;
 /** A file in the newest published release. The release workflow gives each installer this fixed name. */
@@ -25,7 +25,7 @@ export const PLATFORMS: Platform[] = [
     name: "Windows",
     note: "Windows 10 and 11. One installer, nothing else to set up.",
     ready: true,
-    href: latestDownload("Looptone-Setup.exe"),
+    href: latestDownload("Melodelli-Setup.exe"),
     action: "Download .exe",
   },
   {
@@ -33,7 +33,7 @@ export const PLATFORMS: Platform[] = [
     name: "macOS",
     note: "For Macs with Apple silicon (M1 and later).",
     ready: true,
-    href: latestDownload("Looptone.dmg"),
+    href: latestDownload("Melodelli.dmg"),
     action: "Download .dmg",
   },
   {
@@ -43,7 +43,7 @@ export const PLATFORMS: Platform[] = [
     ready: true,
     href: RELEASES,
     action: "Download .apk",
-    asset: /^Looptone-[\d.]+\.apk$/,
+    asset: /^Melodelli-[\d.]+\.apk$/,
   },
   {
     id: "source",
@@ -57,7 +57,7 @@ export const PLATFORMS: Platform[] = [
 
 export const SOURCE_STEPS = [
   `git clone ${REPO}`,
-  "cd looptone && pnpm install",
+  "cd melodelli && pnpm install",
   "pnpm -C apps/ui build",
   "pnpm -C apps/native/server start",
 ].join("\n");

@@ -24,7 +24,7 @@ test("each direct download names a file the release workflow uploads", () => {
   const files = PLATFORMS.flatMap(
     (p) => p.href.match(/\/releases\/latest\/download\/(.+)$/)?.[1] ?? [],
   );
-  expect(files).toContain("Looptone-Setup.exe");
+  expect(files).toContain("Melodelli-Setup.exe");
   for (const file of files) expect(workflow).toContain(`artifacts/${file}`);
 });
 
@@ -34,14 +34,14 @@ test("findAsset picks the signed APK from the newest release", () => {
   const file = (name: string) => ({ name, browser_download_url: `https://example.com/${name}` });
   const release = {
     assets: [
-      file("Looptone-Setup.exe"),
-      file("Looptone-0.2.0-debug.apk"),
-      file("Looptone-0.2.0.apk"),
+      file("Melodelli-Setup.exe"),
+      file("Melodelli-0.2.0-debug.apk"),
+      file("Melodelli-0.2.0.apk"),
     ],
   };
-  expect(findAsset(release, apk)).toBe("https://example.com/Looptone-0.2.0.apk");
+  expect(findAsset(release, apk)).toBe("https://example.com/Melodelli-0.2.0.apk");
   // A debug or unsigned APK installs badly over the real app, so the button keeps the releases page.
-  expect(findAsset({ assets: [file("Looptone-0.2.0-unsigned.apk")] }, apk)).toBeNull();
+  expect(findAsset({ assets: [file("Melodelli-0.2.0-unsigned.apk")] }, apk)).toBeNull();
   expect(findAsset({}, apk)).toBeNull();
 });
 
