@@ -92,18 +92,17 @@ struct Guesses {
 
 /// Pick the audio format according to 1-wave's quality mode (`best`, `balanced`, `saver`).
 fn pick_audio_quality(formats: &[Format], quality: Quality) -> Option<&Format> {
-    let dub = |f: &Format| {
-        f.audio_track.as_ref().is_some_and(|t| t.audio_is_default == Some(false))
-    };
+    let dub =
+        |f: &Format| f.audio_track.as_ref().is_some_and(|t| t.audio_is_default == Some(false));
     let usable: Vec<&Format> = formats
         .iter()
         .filter(|f| !f.url.is_empty() && f.mime_type.starts_with("audio/") && !f.is_drc && !dub(f))
         .collect();
     match quality {
         Quality::Saver => usable.into_iter().min_by_key(|f| f.bitrate),
-        Quality::Balanced => usable
-            .into_iter()
-            .min_by_key(|f| ((f.bitrate as i64 / 1000) - 128).abs()),
+        Quality::Balanced => {
+            usable.into_iter().min_by_key(|f| ((f.bitrate as i64 / 1000) - 128).abs())
+        }
         Quality::Best => pick(formats, StreamKind::Audio),
     }
 }

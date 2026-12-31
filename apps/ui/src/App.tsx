@@ -165,7 +165,8 @@ export function App() {
       const mod = e.ctrlKey || e.metaKey;
       const target = e.target as HTMLElement | null;
       const typing =
-        target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if (mod && (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "f")) {
         e.preventDefault();
         setSpotlightOpen((open) => !open);
@@ -273,7 +274,9 @@ export function App() {
     return () => {
       active = false;
       for (const item of unlistenIds) {
-        tauri.invoke("plugin:event|unlisten", { event: item.event, eventId: item.id }).catch(() => {});
+        tauri
+          .invoke("plugin:event|unlisten", { event: item.event, eventId: item.id })
+          .catch(() => {});
       }
     };
   }, [player]);
@@ -402,7 +405,12 @@ export function App() {
             <div
               style={
                 inDesktopApp
-                  ? { display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden" }
+                  ? {
+                      display: "flex",
+                      flexDirection: "column",
+                      height: "100vh",
+                      overflow: "hidden",
+                    }
                   : undefined
               }
             >
@@ -411,109 +419,109 @@ export function App() {
                 className={showNowPlaying ? "shell np-open" : "shell"}
                 style={inDesktopApp ? { flex: 1, minHeight: 0, height: "auto" } : undefined}
               >
-              <div className="np-stage">
-                <div className="shell-body" inert={showNowPlaying}>
-                  <Sidebar route={route} onNavigate={startOver} />
-                  <main ref={main} className="main panel scroll">
-                    {depth > 0 && (
-                      <button type="button" className="back-btn" onClick={back}>
-                        <BackIcon />
-                        Back
-                      </button>
-                    )}
-                    {screen()}
-                  </main>
-                  {queueOpen && (
-                    <aside
-                      className="side-pane panel"
-                      style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 6,
-                          padding: "10px 12px 0",
-                          borderBottom: "1px solid var(--border, rgba(255,255,255,0.08))",
-                        }}
+                <div className="np-stage">
+                  <div className="shell-body" inert={showNowPlaying}>
+                    <Sidebar route={route} onNavigate={startOver} />
+                    <main ref={main} className="main panel scroll">
+                      {depth > 0 && (
+                        <button type="button" className="back-btn" onClick={back}>
+                          <BackIcon />
+                          Back
+                        </button>
+                      )}
+                      {screen()}
+                    </main>
+                    {queueOpen && (
+                      <aside
+                        className="side-pane panel"
+                        style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
                       >
-                        {(
-                          [
-                            ["queue", "Up next"],
-                            ["lyrics", "Lyrics"],
-                          ] as const
-                        ).map(([tab, label]) => (
-                          <button
-                            key={tab}
-                            type="button"
-                            onClick={() => setSideTab(tab)}
-                            style={{
-                              padding: "6px 12px 8px",
-                              border: "none",
-                              borderBottom:
-                                sideTab === tab
-                                  ? "2px solid var(--fg, #fff)"
-                                  : "2px solid transparent",
-                              background: "transparent",
-                              color: "inherit",
-                              fontWeight: sideTab === tab ? 650 : 450,
-                              opacity: sideTab === tab ? 1 : 0.65,
-                              cursor: "pointer",
-                              fontSize: 13,
-                            }}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-                        {sideTab === "queue" || !playingId ? (
-                          <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
-                        ) : (
-                          <div style={{ padding: 12 }}>
-                            <LyricsPanel
-                              key={playingId}
-                              trackId={playingId}
-                              positionMs={audioNow.currentMs}
-                              onSeek={(ms) => {
-                                player.audio.currentTime = ms / 1000;
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: 6,
+                            padding: "10px 12px 0",
+                            borderBottom: "1px solid var(--border, rgba(255,255,255,0.08))",
+                          }}
+                        >
+                          {(
+                            [
+                              ["queue", "Up next"],
+                              ["lyrics", "Lyrics"],
+                            ] as const
+                          ).map(([tab, label]) => (
+                            <button
+                              key={tab}
+                              type="button"
+                              onClick={() => setSideTab(tab)}
+                              style={{
+                                padding: "6px 12px 8px",
+                                border: "none",
+                                borderBottom:
+                                  sideTab === tab
+                                    ? "2px solid var(--fg, #fff)"
+                                    : "2px solid transparent",
+                                background: "transparent",
+                                color: "inherit",
+                                fontWeight: sideTab === tab ? 650 : 450,
+                                opacity: sideTab === tab ? 1 : 0.65,
+                                cursor: "pointer",
+                                fontSize: 13,
                               }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </aside>
-                  )}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+                          {sideTab === "queue" || !playingId ? (
+                            <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
+                          ) : (
+                            <div style={{ padding: 12 }}>
+                              <LyricsPanel
+                                key={playingId}
+                                trackId={playingId}
+                                positionMs={audioNow.currentMs}
+                                onSeek={(ms) => {
+                                  player.audio.currentTime = ms / 1000;
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </aside>
+                    )}
+                  </div>
+                  {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
                 </div>
-                {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
-              </div>
-              {!showNowPlaying && (
-                <PhoneDock
+                {!showNowPlaying && (
+                  <PhoneDock
+                    player={player}
+                    route={route}
+                    onNavigate={startOver}
+                    onOpenNowPlaying={() => setLyricsOpen(true)}
+                  />
+                )}
+                <PlayerBar
                   player={player}
-                  route={route}
-                  onNavigate={startOver}
-                  onOpenNowPlaying={() => setLyricsOpen(true)}
+                  queueOpen={queueOpen}
+                  onToggleQueue={() => setQueueOpen((open) => !open)}
+                  lyricsOpen={showNowPlaying}
+                  onToggleLyrics={() => setLyricsOpen((open) => !open)}
+                  mini={mini.control}
                 />
-              )}
-              <PlayerBar
-                player={player}
-                queueOpen={queueOpen}
-                onToggleQueue={() => setQueueOpen((open) => !open)}
-                lyricsOpen={showNowPlaying}
-                onToggleLyrics={() => setLyricsOpen((open) => !open)}
-                mini={mini.control}
-              />
-              <Spotlight
-                open={spotlightOpen}
-                onClose={() => setSpotlightOpen(false)}
-                onNavigate={(to) => startOver(to)}
-                onSearch={(q) => {
-                  setQuery(q);
-                  go({ name: "search" }, depthOf(window.history.state) + 1, q);
-                }}
-              />
-              <Toast message={toast} onDismiss={dismissToast} />
-              {inDesktopApp && <MiniBroadcast player={player} />}
-              {mini.pip && <MiniPip player={player} target={mini.pip} />}
+                <Spotlight
+                  open={spotlightOpen}
+                  onClose={() => setSpotlightOpen(false)}
+                  onNavigate={(to) => startOver(to)}
+                  onSearch={(q) => {
+                    setQuery(q);
+                    go({ name: "search" }, depthOf(window.history.state) + 1, q);
+                  }}
+                />
+                <Toast message={toast} onDismiss={dismissToast} />
+                {inDesktopApp && <MiniBroadcast player={player} />}
+                {mini.pip && <MiniPip player={player} target={mini.pip} />}
               </div>
             </div>
           </RadioContext.Provider>

@@ -31,7 +31,15 @@ const ALL_SECTIONS: Section[] = [
   { id: "general", name: "General", icon: <SettingsIcon /> },
   { id: "sound", name: "Sound", icon: <SoundIcon /> },
   { id: "karaoke", name: "Karaoke", icon: <KaraokeIcon /> },
-  { id: "updates", name: "Updates", icon: <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>↓</span> },
+  {
+    id: "updates",
+    name: "Updates",
+    icon: (
+      <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
+        ↓
+      </span>
+    ),
+  },
   { id: "about", name: "About", icon: <InfoIcon /> },
 ];
 const SECTIONS = ALL_SECTIONS.filter((s) => !(inAndroidApp && s.id === "karaoke"));
@@ -224,7 +232,11 @@ function RegionAndQualitySettings() {
               aria-pressed={data.quality === q}
               onClick={() => void update({ quality: q })}
             >
-              {q === "best" ? "Best (Opus/Hi-Res)" : q === "balanced" ? "Balanced (~128k)" : "Data saver"}
+              {q === "best"
+                ? "Best (Opus/Hi-Res)"
+                : q === "balanced"
+                  ? "Balanced (~128k)"
+                  : "Data saver"}
             </button>
           ))}
         </fieldset>
@@ -294,7 +306,12 @@ function BackupSettings() {
         </button>
         <label className="quiet-pill" style={{ cursor: "pointer" }}>
           Import backup (JSON)
-          <input type="file" accept=".json,application/json" onChange={(e) => void onRestore(e)} hidden />
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => void onRestore(e)}
+            hidden
+          />
         </label>
       </div>
       {msg && <p className="hint">{msg}</p>}

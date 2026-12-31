@@ -140,11 +140,7 @@ impl Catalog {
     // ---------- 1-wave YouTube Music extended API ----------
 
     /// YouTube Music Home feed with filter chips, carousels, and pagination token.
-    pub async fn home(
-        &self,
-        params: Option<&str>,
-        continuation: Option<&str>,
-    ) -> Result<HomeFeed> {
+    pub async fn home(&self, params: Option<&str>, continuation: Option<&str>) -> Result<HomeFeed> {
         let page = if let Some(token) = continuation.filter(|s| !s.is_empty()) {
             self.youtube.browse(json!({ "continuation": token })).await?
         } else {
@@ -166,12 +162,7 @@ impl Catalog {
         let base = pages::explore(&explore_page);
         let shelves = pages::extract_shelves(&explore_page);
         let moods = moods_res.map(|p| pages::moods_and_genres(&p)).unwrap_or_default();
-        Ok(ExploreFeed {
-            new_releases: base.new_releases,
-            trending: base.trending,
-            moods,
-            shelves,
-        })
+        Ok(ExploreFeed { new_releases: base.new_releases, trending: base.trending, moods, shelves })
     }
 
     pub async fn new_releases(&self) -> Result<ListingPage> {
@@ -225,12 +216,7 @@ impl Catalog {
     }
 
     /// Fuzzy-match a track by title, artist, and optional duration (for external playlist imports).
-    pub async fn match_track(
-        &self,
-        title: &str,
-        artist: &str,
-        duration_ms: i64,
-    ) -> Option<Track> {
+    pub async fn match_track(&self, title: &str, artist: &str, duration_ms: i64) -> Option<Track> {
         let query = if artist.trim().is_empty() {
             title.trim().to_owned()
         } else {
@@ -242,12 +228,8 @@ impl Catalog {
         songs.into_iter().max_by_key(|cand| {
             let mut score: i64 = 0;
             let ct = cand.title.to_lowercase();
-            let ca = cand
-                .artists
-                .iter()
-                .map(|a| a.name.to_lowercase())
-                .collect::<Vec<_>>()
-                .join(" ");
+            let ca =
+                cand.artists.iter().map(|a| a.name.to_lowercase()).collect::<Vec<_>>().join(" ");
             if ct == t_norm {
                 score += 60;
             } else if ct.contains(&t_norm) || t_norm.contains(&ct) {

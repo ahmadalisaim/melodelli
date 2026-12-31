@@ -406,7 +406,12 @@ export class Output extends EventTarget {
     });
     warmth.connect(dryGain).connect(mixBus);
     warmth.connect(reverb).connect(wetGain).connect(mixBus);
-    mixBus.connect(panner).connect(analyser).connect(sleep).connect(master).connect(ctx.destination);
+    mixBus
+      .connect(panner)
+      .connect(analyser)
+      .connect(sleep)
+      .connect(master)
+      .connect(ctx.destination);
     const own = [gain(), gain()] as const;
     const level = [gain(), gain()] as const;
     const fade = [gain(), gain()] as const;

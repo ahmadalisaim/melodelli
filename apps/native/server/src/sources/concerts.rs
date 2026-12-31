@@ -77,10 +77,8 @@ impl ConcertsSource {
             return Err(Error::failed(format!("Internet Archive answered {}", resp.status())));
         }
         let body: Value = resp.json().await.map_err(unreachable)?;
-        let docs = body
-            .pointer("/response/docs")
-            .and_then(Value::as_array)
-            .map_or(&[][..], Vec::as_slice);
+        let docs =
+            body.pointer("/response/docs").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
         Ok(docs
             .iter()
             .filter_map(|doc| {
@@ -152,15 +150,13 @@ impl ConcertsSource {
                 .and_then(|s| s.parse::<i64>().ok())
                 .or_else(|| file["size"].as_i64())
                 .unwrap_or(0);
-            let encoded = percent_encoding::utf8_percent_encode(
-                name,
-                percent_encoding::NON_ALPHANUMERIC,
-            )
-            .to_string()
-            .replace("%2F", "/")
-            .replace("%2E", ".")
-            .replace("%2D", "-")
-            .replace("%5F", "_");
+            let encoded =
+                percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC)
+                    .to_string()
+                    .replace("%2F", "/")
+                    .replace("%2E", ".")
+                    .replace("%2D", "-")
+                    .replace("%5F", "_");
             let stream_url = format!("{}/download/{identifier}/{encoded}", self.base);
             let track_id = TrackId::archive(&format!("{identifier}/{idx}"));
             let mime = if format.to_ascii_lowercase().contains("flac") {
@@ -178,10 +174,7 @@ impl ConcertsSource {
                     } else {
                         vec![Named { id: String::new(), name: creator.clone() }]
                     },
-                    album: Some(Named {
-                        id: identifier.to_owned(),
-                        name: summary.title.clone(),
-                    }),
+                    album: Some(Named { id: identifier.to_owned(), name: summary.title.clone() }),
                     duration_ms,
                     artwork_url: summary.artwork_url.clone(),
                     kind: TrackKind::Archive,

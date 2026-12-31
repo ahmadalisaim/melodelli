@@ -88,11 +88,7 @@ pub struct RadioSource {
 
 impl RadioSource {
     pub fn new(http: Client, db: Arc<Db>) -> Arc<RadioSource> {
-        Arc::new(RadioSource {
-            http,
-            db,
-            hosts: HOSTS.iter().map(|s| (*s).to_owned()).collect(),
-        })
+        Arc::new(RadioSource { http, db, hosts: HOSTS.iter().map(|s| (*s).to_owned()).collect() })
     }
 
     #[cfg(test)]

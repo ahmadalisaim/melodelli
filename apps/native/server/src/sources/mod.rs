@@ -36,11 +36,8 @@ pub fn save_source_url(db: &Db, track_id: &str, url: &str, mime: &str, extra: &s
 /// Lookup a saved direct streaming URL and mime type for an external track id.
 pub fn get_source_url(db: &Db, track_id: &str) -> Result<Option<(String, String)>> {
     db.read(|c| {
-        first(
-            c,
-            "SELECT url, mime FROM source_urls WHERE track_id = ?1",
-            [track_id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
+        first(c, "SELECT url, mime FROM source_urls WHERE track_id = ?1", [track_id], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
     })
 }

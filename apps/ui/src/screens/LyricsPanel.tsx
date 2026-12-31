@@ -3,8 +3,8 @@ import {
   hasIndicOrUrduScript,
   type LyricLine,
   type Lyrics,
-  toHinglish,
   type TrackId,
+  toHinglish,
 } from "@looptone/core";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -245,31 +245,27 @@ function SyncedLyrics({
         <button type="button" style={miniBtn} onClick={() => changeScale(0.1)}>
           A+
         </button>
-        {hasNonLatin && (
-          <>
-            {(["own", "hinglish", "both"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => changeScript(mode)}
-                style={{
-                  ...miniBtn,
-                  background: script === mode ? "rgba(255,255,255,0.9)" : "transparent",
-                  color: script === mode ? "#111" : "inherit",
-                }}
-              >
-                {mode === "own" ? "Original" : mode === "hinglish" ? "Hinglish" : "Both"}
-              </button>
-            ))}
-          </>
-        )}
+        {hasNonLatin &&
+          (["own", "hinglish", "both"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => changeScript(mode)}
+              style={{
+                ...miniBtn,
+                background: script === mode ? "rgba(255,255,255,0.9)" : "transparent",
+                color: script === mode ? "#111" : "inherit",
+              }}
+            >
+              {mode === "own" ? "Original" : mode === "hinglish" ? "Hinglish" : "Both"}
+            </button>
+          ))}
       </div>
       <div ref={box} className="np-synced scroll" style={{ fontSize: `${scale * 100}%` }}>
         {lines.map((line, i) => {
           const isCurrent = i === now;
           const roman = hasNonLatin ? toHinglish(line.text) : line.text;
-          const display =
-            script === "hinglish" ? roman : line.text || "♪";
+          const display = script === "hinglish" ? roman : line.text || "♪";
           return (
             <button
               // biome-ignore lint/suspicious/noArrayIndexKey: lines repeat, and never move.
@@ -282,21 +278,19 @@ function SyncedLyrics({
                 onSeek(line.ms);
               }}
             >
-              {line.words && line.words.length > 0 && script === "own" ? (
-                line.words.map((w, wi) => (
-                  <span
-                    key={`${w.ms}-${wi}`}
-                    style={{
-                      opacity: !isCurrent ? 1 : adjustedMs >= w.ms ? 1 : 0.48,
-                      transition: "opacity 120ms linear",
-                    }}
-                  >
-                    {w.text}{" "}
-                  </span>
-                ))
-              ) : (
-                display
-              )}
+              {line.words && line.words.length > 0 && script === "own"
+                ? line.words.map((w) => (
+                    <span
+                      key={`${w.ms}-${w.text}`}
+                      style={{
+                        opacity: !isCurrent ? 1 : adjustedMs >= w.ms ? 1 : 0.48,
+                        transition: "opacity 120ms linear",
+                      }}
+                    >
+                      {w.text}{" "}
+                    </span>
+                  ))
+                : display}
               {script === "both" && hasNonLatin && roman !== line.text && (
                 <div style={{ fontSize: "0.72em", opacity: 0.65, fontWeight: 400 }}>{roman}</div>
               )}

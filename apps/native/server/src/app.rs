@@ -161,7 +161,12 @@ impl App {
         Ok(Arc::new(App {
             about: About { version, data_dir: data_dir.display().to_string() },
             recommender: Recommender::new(db.clone(), catalog.clone(), taste.clone()),
-            tools: Tools::new(outside.yt_dlp, outside.toolbox, http.clone(), &outside.latest_yt_dlp),
+            tools: Tools::new(
+                outside.yt_dlp,
+                outside.toolbox,
+                http.clone(),
+                &outside.latest_yt_dlp,
+            ),
             local,
             reveal: outside.reveal,
             http,
@@ -236,7 +241,10 @@ pub fn router(app: Shared, ui: PathBuf, token: Option<String>) -> Router {
         .route("/radio/saved/{id}", axum::routing::delete(radio_remove))
         .route("/concerts", get(concerts_browse))
         .route("/concerts/{id}", get(concert_detail))
-        .route("/server/config", get(server_config).put(server_save_config).delete(server_clear_config))
+        .route(
+            "/server/config",
+            get(server_config).put(server_save_config).delete(server_clear_config),
+        )
         .route("/server/ping", get(server_ping))
         .route("/server/albums", get(server_albums))
         .route("/server/album/{id}", get(server_album))
@@ -374,8 +382,9 @@ async fn stream(
         return proxy_url(&app, &url, &headers, None).await;
     }
     if id.is_radio() || id.is_archive() {
-        let (url, mime) = get_source_url(&app.db, id.as_str())?
-            .ok_or_else(|| Error::missing("Stream URL not found. Open the station or concert again."))?;
+        let (url, mime) = get_source_url(&app.db, id.as_str())?.ok_or_else(|| {
+            Error::missing("Stream URL not found. Open the station or concert again.")
+        })?;
         let fallback_mime = (!mime.is_empty()).then_some(mime.as_str());
         return proxy_url(&app, &url, &headers, fallback_mime).await;
     }
@@ -657,7 +666,10 @@ async fn listing(
     app.catalog.listing(&id, params).await.map(Json)
 }
 
-async fn search_suggest(State(app): AppState, Query(q): Query<ExtQuery>) -> Answer<SearchSuggestions> {
+async fn search_suggest(
+    State(app): AppState,
+    Query(q): Query<ExtQuery>,
+) -> Answer<SearchSuggestions> {
     if q.q.trim().is_empty() {
         return Ok(Json(SearchSuggestions { queries: Vec::new(), hits: Vec::new() }));
     }
@@ -780,7 +792,8 @@ async fn server_config(State(app): AppState) -> Answer<SubsonicConfig> {
 }
 
 async fn server_save_config(State(app): AppState, body: Bytes) -> Answer<SubsonicConfig> {
-    let cfg: SubsonicConfig = serde_json::from_slice(&body).map_err(|_| Error::bad("server config"))?;
+    let cfg: SubsonicConfig =
+        serde_json::from_slice(&body).map_err(|_| Error::bad("server config"))?;
     app.subsonic.save_config(cfg).map(Json)
 }
 

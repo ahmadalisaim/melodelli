@@ -132,15 +132,9 @@ pub fn parse_index(md: &str) -> Vec<AutoEqHeadphone> {
         let Some((raw_path, tail)) = after_name.split_once(')') else {
             continue;
         };
-        let source = tail
-            .trim()
-            .strip_prefix("by ")
-            .unwrap_or_default()
-            .trim()
-            .to_owned();
-        let path = percent_decode_str(raw_path.trim_start_matches("./"))
-            .decode_utf8_lossy()
-            .into_owned();
+        let source = tail.trim().strip_prefix("by ").unwrap_or_default().trim().to_owned();
+        let path =
+            percent_decode_str(raw_path.trim_start_matches("./")).decode_utf8_lossy().into_owned();
         out.push(AutoEqHeadphone { name: name.trim().to_owned(), source, path });
     }
     out
@@ -153,12 +147,7 @@ pub fn parse_parametric_eq(name: &str, text: &str) -> AutoEqCurve {
     for line in text.lines() {
         let line = line.trim();
         if let Some(rest) = line.strip_prefix("Preamp:") {
-            preamp_db = rest
-                .trim()
-                .trim_end_matches("dB")
-                .trim()
-                .parse::<f64>()
-                .unwrap_or(0.0);
+            preamp_db = rest.trim().trim_end_matches("dB").trim().parse::<f64>().unwrap_or(0.0);
             continue;
         }
         if !line.starts_with("Filter") || !line.contains(" ON ") {
@@ -184,12 +173,7 @@ pub fn parse_parametric_eq(name: &str, text: &str) -> AutoEqCurve {
         let Some(freq) = num_after("Fc") else { continue };
         let gain = num_after("Gain").unwrap_or(0.0);
         let q = num_after("Q").unwrap_or(0.707);
-        bands.push(ParametricBand {
-            kind: kind.to_owned(),
-            freq,
-            gain,
-            q,
-        });
+        bands.push(ParametricBand { kind: kind.to_owned(), freq, gain, q });
     }
     AutoEqCurve { name: name.to_owned(), preamp_db, bands }
 }

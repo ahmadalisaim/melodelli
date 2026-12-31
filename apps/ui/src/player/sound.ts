@@ -93,13 +93,15 @@ export function parseSound(value: unknown): SoundSettings {
   const num = (x: unknown, lo: number, hi: number, fallback: number) =>
     typeof x === "number" && Number.isFinite(x) ? clamp(x, lo, hi) : fallback;
   const parametric = Array.isArray(v.parametric)
-    ? (v.parametric as ParametricBand[]).slice(0, 12).filter(
-        (b) =>
-          b &&
-          typeof b.freq === "number" &&
-          typeof b.gain === "number" &&
-          typeof b.q === "number",
-      )
+    ? (v.parametric as ParametricBand[])
+        .slice(0, 12)
+        .filter(
+          (b) =>
+            b &&
+            typeof b.freq === "number" &&
+            typeof b.gain === "number" &&
+            typeof b.q === "number",
+        )
     : [];
   const mood = MOODS.includes(v.mood as Mood) ? (v.mood as Mood) : "original";
   return {
@@ -159,7 +161,7 @@ export function parseApoEq(text: string): { preampDb: number; bands: ParametricB
     const freq = numAfter("Fc");
     if (!Number.isFinite(freq)) continue;
     const gain = Number.isFinite(numAfter("Gain")) ? numAfter("Gain") : 0;
-    const q = Number.isFinite(numAfter("Q")) ? numAfter("Q") : 0.707;
+    const q = Number.isFinite(numAfter("Q")) ? numAfter("Q") : Math.SQRT1_2;
     bands.push({ kind, freq, gain, q });
     if (bands.length >= 12) break;
   }

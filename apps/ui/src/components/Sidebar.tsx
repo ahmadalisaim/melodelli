@@ -94,7 +94,17 @@ export function Sidebar({ route, onNavigate }: Props) {
           onClick={toggleCollapsed}
           style={{ width: 32, height: 32, flexShrink: 0 }}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <rect x="3" y="4" width="18" height="16" rx="3" />
             <line x1="9" y1="4" x2="9" y2="20" />
           </svg>
@@ -102,7 +112,10 @@ export function Sidebar({ route, onNavigate }: Props) {
       </div>
 
       {/* Scrollable primary nav + playlists */}
-      <div className="scroll" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div
+        className="scroll"
+        style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
+      >
         <button
           type="button"
           className="nav"
@@ -122,7 +135,9 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("explore")}
           onClick={() => onNavigate({ name: "explore" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>✦</span>
+          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
+            ✦
+          </span>
           {!collapsed && "Explore"}
         </button>
         <button
@@ -144,7 +159,9 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("radio")}
           onClick={() => onNavigate({ name: "radio" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>◉</span>
+          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
+            ◉
+          </span>
           {!collapsed && "Radio"}
         </button>
         <button
@@ -155,7 +172,9 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("concerts")}
           onClick={() => onNavigate({ name: "concerts" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>♫</span>
+          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
+            ♫
+          </span>
           {!collapsed && "Concerts"}
         </button>
         <button
@@ -166,7 +185,9 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("server")}
           onClick={() => onNavigate({ name: "server" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>◈</span>
+          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
+            ◈
+          </span>
           {!collapsed && "Server"}
         </button>
         {!inAndroidApp && (
@@ -299,7 +320,17 @@ export function Sidebar({ route, onNavigate }: Props) {
           onClick={() => onNavigate({ name: "studio" })}
         >
           <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <line x1="4" y1="6" x2="20" y2="6" />
               <line x1="4" y1="12" x2="20" y2="12" />
               <line x1="4" y1="18" x2="20" y2="18" />

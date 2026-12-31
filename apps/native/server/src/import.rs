@@ -68,8 +68,7 @@ pub async fn preview_external(
     http: &reqwest::Client,
     raw_url: &str,
 ) -> Result<ExternalImportPreview> {
-    let url = reqwest::Url::parse(raw_url.trim())
-        .map_err(|_| Error::bad("playlist url"))?;
+    let url = reqwest::Url::parse(raw_url.trim()).map_err(|_| Error::bad("playlist url"))?;
     let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
     let (source, name, source_id, items) = if host.contains("spotify.") {
         fetch_spotify(http, raw_url).await?
@@ -181,10 +180,13 @@ async fn fetch_spotify(
     let embed_url = format!("https://open.spotify.com/embed/{kind}/{id}");
     let html = fetch_html(http, &embed_url).await?;
     let marker = "<script id=\"__NEXT_DATA__\" type=\"application/json\">";
-    let start = html.find(marker).ok_or_else(|| Error::failed("Spotify embed format changed"))? + marker.len();
-    let end = html[start..].find("</script>").ok_or_else(|| Error::failed("Invalid Spotify JSON"))?;
+    let start = html.find(marker).ok_or_else(|| Error::failed("Spotify embed format changed"))?
+        + marker.len();
+    let end =
+        html[start..].find("</script>").ok_or_else(|| Error::failed("Invalid Spotify JSON"))?;
     let data: serde_json::Value = serde_json::from_str(&html[start..start + end])?;
-    let entity = data.pointer("/props/pageProps/state/data/entity").unwrap_or(&serde_json::Value::Null);
+    let entity =
+        data.pointer("/props/pageProps/state/data/entity").unwrap_or(&serde_json::Value::Null);
     let name = entity["name"].as_str().unwrap_or("Spotify Playlist").to_owned();
     let list = entity["trackList"].as_array().map_or(&[][..], Vec::as_slice);
     let items: Vec<RawImportItem> = list
@@ -219,13 +221,20 @@ async fn fetch_deezer(
         .map_err(crate::youtube::unreachable)?;
     let data: serde_json::Value = resp.json().await.map_err(crate::youtube::unreachable)?;
     let name = data["title"].as_str().unwrap_or("Deezer Playlist").to_owned();
-    let rows = data.pointer("/tracks/data").and_then(serde_json::Value::as_array).map_or(&[][..], Vec::as_slice);
+    let rows = data
+        .pointer("/tracks/data")
+        .and_then(serde_json::Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
     let items = rows
         .iter()
         .filter_map(|t| {
             Some(RawImportItem {
                 title: t["title"].as_str()?.to_owned(),
-                artist: t.pointer("/artist/name").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned(),
+                artist: t
+                    .pointer("/artist/name")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
                 duration_ms: t["duration"].as_i64().unwrap_or(0) * 1000,
             })
         })
@@ -239,8 +248,10 @@ async fn fetch_apple_music(
 ) -> Result<(String, String, String, Vec<RawImportItem>)> {
     let html = fetch_html(http, raw_url).await?;
     let marker = "id=\"serialized-server-data\">";
-    let start = html.find(marker).ok_or_else(|| Error::failed("Apple Music data not found"))? + marker.len();
-    let end = html[start..].find("</script>").ok_or_else(|| Error::failed("Invalid Apple Music JSON"))?;
+    let start = html.find(marker).ok_or_else(|| Error::failed("Apple Music data not found"))?
+        + marker.len();
+    let end =
+        html[start..].find("</script>").ok_or_else(|| Error::failed("Invalid Apple Music JSON"))?;
     let data: serde_json::Value = serde_json::from_str(&html[start..start + end])?;
     let mut name = "Apple Music Playlist".to_owned();
     let mut items = Vec::new();
@@ -254,7 +265,11 @@ fn collect_apple_items(v: &serde_json::Value, name: &mut String, out: &mut Vec<R
             if let Some(title) = map.get("title").and_then(serde_json::Value::as_str) {
                 if let Some(artist) = map.get("artistName").and_then(serde_json::Value::as_str) {
                     let dur = map.get("duration").and_then(serde_json::Value::as_i64).unwrap_or(0);
-                    out.push(RawImportItem { title: title.to_owned(), artist: artist.to_owned(), duration_ms: dur });
+                    out.push(RawImportItem {
+                        title: title.to_owned(),
+                        artist: artist.to_owned(),
+                        duration_ms: dur,
+                    });
                     return;
                 } else if *name == "Apple Music Playlist" && map.get("subtitleLinks").is_some() {
                     *name = title.to_owned();
@@ -310,11 +325,13 @@ async fn fetch_jiosaavn(
         .iter()
         .filter_map(|t| {
             let title = t["title"].as_str()?.to_owned();
-            let artist = t.pointer("/more_info/artistMap/primary_artists/0/name")
+            let artist = t
+                .pointer("/more_info/artistMap/primary_artists/0/name")
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or_default()
                 .to_owned();
-            let dur = t.pointer("/more_info/duration")
+            let dur = t
+                .pointer("/more_info/duration")
                 .and_then(serde_json::Value::as_str)
                 .and_then(|s| s.parse::<i64>().ok())
                 .unwrap_or(0)
@@ -336,7 +353,11 @@ async fn fetch_gaana(
         if let Some(title) = chunk.split("\"name\":\"").nth(1).and_then(|s| s.split('"').next()) {
             let t = title.trim();
             if !t.is_empty() && t.len() < 160 {
-                items.push(RawImportItem { title: t.to_owned(), artist: String::new(), duration_ms: 0 });
+                items.push(RawImportItem {
+                    title: t.to_owned(),
+                    artist: String::new(),
+                    duration_ms: 0,
+                });
             }
         }
     }
@@ -352,7 +373,8 @@ fn extract_meta_content(html: &str, prop: &str) -> Option<String> {
 
 fn parse_json_import(text: &str, fallback_name: &str) -> Result<(String, Vec<RawImportItem>)> {
     let v: serde_json::Value = serde_json::from_str(text)?;
-    let name = v["name"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or(fallback_name).to_owned();
+    let name =
+        v["name"].as_str().filter(|s| !s.trim().is_empty()).unwrap_or(fallback_name).to_owned();
     let arr = v["tracks"]
         .as_array()
         .or_else(|| v["songs"].as_array())
@@ -376,10 +398,8 @@ fn parse_json_import(text: &str, fallback_name: &str) -> Result<(String, Vec<Raw
                 .or_else(|| item.pointer("/artists/0/name").and_then(serde_json::Value::as_str))
                 .unwrap_or_default()
                 .to_owned();
-            let duration_ms = item["durationMs"]
-                .as_i64()
-                .or_else(|| item["msPlayed"].as_i64())
-                .unwrap_or(0);
+            let duration_ms =
+                item["durationMs"].as_i64().or_else(|| item["msPlayed"].as_i64()).unwrap_or(0);
             Some(RawImportItem { title, artist, duration_ms })
         })
         .collect();
@@ -394,7 +414,8 @@ fn parse_delimited_import(text: &str) -> Vec<RawImportItem> {
         .into_iter()
         .map(|s| s.trim().trim_matches('"').to_lowercase())
         .collect();
-    let title_idx = cols.iter().position(|c| c.contains("track") || c.contains("title") || c == "name");
+    let title_idx =
+        cols.iter().position(|c| c.contains("track") || c.contains("title") || c == "name");
     let artist_idx = cols.iter().position(|c| c.contains("artist"));
     if title_idx.is_none() {
         return parse_plain_lines(text);
@@ -447,7 +468,11 @@ fn parse_plain_lines(text: &str) -> Vec<RawImportItem> {
                     duration_ms: 0,
                 })
             } else {
-                Some(RawImportItem { title: line.to_owned(), artist: String::new(), duration_ms: 0 })
+                Some(RawImportItem {
+                    title: line.to_owned(),
+                    artist: String::new(),
+                    duration_ms: 0,
+                })
             }
         })
         .collect()

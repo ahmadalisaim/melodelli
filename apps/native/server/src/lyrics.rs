@@ -166,9 +166,17 @@ impl LyricsStore {
                 let title = song.as_ref().map(|s| s.title.as_str()).unwrap_or_default();
                 if let Some((synced, text)) = sub.lyrics(ext_id, artist, title).await {
                     let record = if synced {
-                        Record { instrumental: false, plain_lyrics: None, synced_lyrics: Some(text) }
+                        Record {
+                            instrumental: false,
+                            plain_lyrics: None,
+                            synced_lyrics: Some(text),
+                        }
                     } else {
-                        Record { instrumental: false, plain_lyrics: Some(text), synced_lyrics: None }
+                        Record {
+                            instrumental: false,
+                            plain_lyrics: Some(text),
+                            synced_lyrics: None,
+                        }
                     };
                     return Ok(lyrics_from(&record));
                 }
