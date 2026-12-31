@@ -22,6 +22,7 @@ import {
 } from "../storage";
 import { applyAccent, applyFont, applyTheme } from "../theme";
 import { AboutSettings } from "./AboutSettings";
+import { UpdatesSettings } from "./UpdatesSettings";
 import "./settings.css";
 
 type Section = { id: SettingsSection; name: string; icon: ReactNode };
@@ -30,6 +31,7 @@ const ALL_SECTIONS: Section[] = [
   { id: "general", name: "General", icon: <SettingsIcon /> },
   { id: "sound", name: "Sound", icon: <SoundIcon /> },
   { id: "karaoke", name: "Karaoke", icon: <KaraokeIcon /> },
+  { id: "updates", name: "Updates", icon: <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>↓</span> },
   { id: "about", name: "About", icon: <InfoIcon /> },
 ];
 const SECTIONS = ALL_SECTIONS.filter((s) => !(inAndroidApp && s.id === "karaoke"));
@@ -86,6 +88,7 @@ export function SettingsScreen({ section, player }: Props) {
           )}
           {shown === "sound" && <SoundSettings />}
           {shown === "karaoke" && <KaraokeSettings />}
+          {shown === "updates" && <UpdatesSettings />}
           {shown === "about" && <AboutSettings />}
         </div>
       </section>

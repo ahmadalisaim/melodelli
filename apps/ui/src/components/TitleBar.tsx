@@ -74,10 +74,10 @@ export function TitleBar({ track }: { track: Track | null }) {
             strokeLinejoin="round"
           />
           <g stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round">
-            <line x1="45" y1="74" x2="45" y2="79" />
-            <line x1="51" y1="69" x2="51" y2="84" />
-            <line x1="57" y1="72" x2="57" y2="81" />
-            <line x1="63" y1="74" x2="63" y2="79" />
+            <line x1="45" y1="63" x2="45" y2="68" />
+            <line x1="51" y1="58" x2="51" y2="73" />
+            <line x1="57" y1="61" x2="57" y2="70" />
+            <line x1="63" y1="63" x2="63" y2="68" />
           </g>
         </svg>
         <span
