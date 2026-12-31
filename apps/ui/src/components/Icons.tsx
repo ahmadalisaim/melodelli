@@ -333,6 +333,47 @@ export const SortIcon = () => (
   </Stroke>
 );
 
+export const ExploreIcon = () => (
+  <Stroke>
+    <circle cx="12" cy="12" r="9" />
+    <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9" />
+  </Stroke>
+);
+
+export const ConcertsIcon = () => (
+  <Stroke>
+    <path d="M9 18V6l11-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+  </Stroke>
+);
+
+export const ServerIcon = () => (
+  <Stroke>
+    <rect x="4" y="4" width="16" height="6" rx="2" />
+    <rect x="4" y="14" width="16" height="6" rx="2" />
+    <path d="M8 7h.01M8 17h.01" />
+  </Stroke>
+);
+
+export const StudioIcon = () => (
+  <Stroke>
+    <line x1="4" y1="6" x2="20" y2="6" />
+    <line x1="4" y1="12" x2="20" y2="12" />
+    <line x1="4" y1="18" x2="20" y2="18" />
+    <circle cx="9" cy="6" r="2" />
+    <circle cx="15" cy="12" r="2" />
+    <circle cx="10" cy="18" r="2" />
+  </Stroke>
+);
+
+export const SidebarToggleIcon = () => (
+  <Stroke>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <line x1="9" y1="4" x2="9" y2="20" />
+  </Stroke>
+);
+
 export function Logo() {
   return (
     <span className="logo">

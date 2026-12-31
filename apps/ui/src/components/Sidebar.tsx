@@ -5,13 +5,19 @@ import { useLibrary } from "../library/useLibrary";
 import { inAndroidApp } from "../platform";
 import type { Route } from "../route";
 import {
+  ConcertsIcon,
+  ExploreIcon,
   FolderIcon,
   HomeIcon,
   LibraryIcon,
   Logo,
   PlusIcon,
+  RadioIcon,
+  ServerIcon,
   SettingsIcon,
+  SidebarToggleIcon,
   StatsIcon,
+  StudioIcon,
 } from "./Icons";
 import { DownloadedCover, LikedCover, PlaylistCover } from "./PlaylistCover";
 
@@ -94,20 +100,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           onClick={toggleCollapsed}
           style={{ width: 32, height: 32, flexShrink: 0 }}
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="4" width="18" height="16" rx="3" />
-            <line x1="9" y1="4" x2="9" y2="20" />
-          </svg>
+          <SidebarToggleIcon />
         </button>
       </div>
 
@@ -135,9 +128,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("explore")}
           onClick={() => onNavigate({ name: "explore" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            ✦
-          </span>
+          <ExploreIcon />
           {!collapsed && "Explore"}
         </button>
         <button
@@ -159,9 +150,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("radio")}
           onClick={() => onNavigate({ name: "radio" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            ◉
-          </span>
+          <RadioIcon />
           {!collapsed && "Radio"}
         </button>
         <button
@@ -172,9 +161,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("concerts")}
           onClick={() => onNavigate({ name: "concerts" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            ♫
-          </span>
+          <ConcertsIcon />
           {!collapsed && "Concerts"}
         </button>
         <button
@@ -185,9 +172,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("server")}
           onClick={() => onNavigate({ name: "server" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            ◈
-          </span>
+          <ServerIcon />
           {!collapsed && "Server"}
         </button>
         {!inAndroidApp && (
@@ -319,26 +304,7 @@ export function Sidebar({ route, onNavigate }: Props) {
           aria-current={current("studio")}
           onClick={() => onNavigate({ name: "studio" })}
         >
-          <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="18" x2="20" y2="18" />
-              <circle cx="9" cy="6" r="2" fill="currentColor" />
-              <circle cx="15" cy="12" r="2" fill="currentColor" />
-              <circle cx="10" cy="18" r="2" fill="currentColor" />
-            </svg>
-          </span>
+          <StudioIcon />
           {!collapsed && "Studio"}
         </button>
         <button
