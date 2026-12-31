@@ -425,7 +425,12 @@ fn yt_dlp() -> Source {
 fn keep_log(app: &AppHandle) -> Result<(), String> {
     let folder = app.path().app_log_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    print_to(File::create(folder.join("server.log")).map_err(|e| e.to_string())?);
+    let log = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(folder.join("server.log"))
+        .map_err(|e| e.to_string())?;
+    print_to(log);
     Ok(())
 }
 

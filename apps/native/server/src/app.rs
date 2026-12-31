@@ -451,7 +451,8 @@ async fn video(
     from_youtube(&app, &video_id(&id)?, StreamKind::Video, &headers).await
 }
 
-/// Pass a stream through from YouTube, from where the page asks. A refused link is made again once.
+/// Pass a stream through from YouTube, from where the page asks. A refused link is retried once
+/// and then falls back to `yt-dlp` when YouTube still answers 403/410.
 async fn from_youtube(
     app: &App,
     id: &VideoId,
@@ -462,11 +463,23 @@ async fn from_youtube(
     let link = app.streams.link(id, kind).await?;
     let mut answer = app.youtube.file(&link, range).await?;
     if matches!(answer.status().as_u16(), 403 | 410) {
+        let code = answer.status().as_u16();
+        eprintln!("[stream {id}] YouTube answered {code}, retrying fresh link");
         app.streams.drop_link(id, kind, &link);
-        answer = app.youtube.file(&app.streams.link(id, kind).await?, range).await?;
+        let retry_link = app.streams.link(id, kind).await?;
+        answer = app.youtube.file(&retry_link, range).await?;
+        if matches!(answer.status().as_u16(), 403 | 410) {
+            let retry_code = answer.status().as_u16();
+            eprintln!("[stream {id}] retry answered {retry_code}, falling back to yt-dlp");
+            app.streams.drop_link(id, kind, &retry_link);
+            if let Ok(yt_url) = app.streams.force_yt_dlp_link(id, kind).await {
+                answer = app.youtube.file(&yt_url, range).await?;
+            }
+        }
     }
     let status = answer.status();
     if !status.is_success() {
+        eprintln!("[stream {id}] failed: YouTube answered {}", status.as_u16());
         return Err(Error::failed(format!("YouTube answered {}", status.as_u16())));
     }
     // Only what the page needs to play and seek.

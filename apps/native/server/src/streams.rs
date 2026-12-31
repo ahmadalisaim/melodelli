@@ -204,6 +204,13 @@ impl Streams {
         }
     }
 
+    /// Force resolving a fresh stream URL via `yt-dlp` (used when YouTube returns 403/410 on direct links).
+    pub async fn force_yt_dlp_link(&self, id: &VideoId, kind: StreamKind) -> Result<String> {
+        let url = self.yt_dlp_link(id, kind).await?;
+        lock(&self.links).insert((kind, id.clone()), url.clone());
+        Ok(url)
+    }
+
     /// The user may play this song soon: get its link now, so that it starts at once. Never holds up
     /// a song that is really asked for, and drops old guesses rather than fall behind.
     pub fn guess(self: &Arc<Self>, id: VideoId) {
