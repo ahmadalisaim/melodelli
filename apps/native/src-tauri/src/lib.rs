@@ -5,7 +5,7 @@
 mod updates;
 
 #[cfg(desktop)]
-use looptone_server::{Config, Program, Source};
+use melodelli_server::{Config, Program, Source};
 use tauri::{
     async_runtime, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
@@ -66,7 +66,7 @@ pub fn run() {
             let port = std::env::var("MELODELLI_PORT")
                 .ok()
                 .and_then(|p| p.parse().ok())
-                .unwrap_or(looptone_server::PORT);
+                .unwrap_or(melodelli_server::PORT);
             let url = Url::parse(&format!("http://127.0.0.1:{port}/"))?;
             app.manage(Server { url });
             #[cfg(desktop)]
@@ -373,7 +373,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
 /// Start the server inside the app. Returns the page to show: the server's address, with its secret
 /// key on a phone. The error is a message for the user.
 fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
-    let listener = looptone_server::listen(port).map_err(|_| {
+    let listener = melodelli_server::listen(port).map_err(|_| {
         format!(
             "Port {port} is already in use, so Looptone can't start its server.\n\n\
              Close the program that uses it (a Looptone server run from source?) \
@@ -387,7 +387,7 @@ fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
     if let Some(token) = &config.token {
         page.query_pairs_mut().append_pair("token", token);
     }
-    let server = async_runtime::block_on(looptone_server::Server::open(listener, config))
+    let server = async_runtime::block_on(melodelli_server::Server::open(listener, config))
         .map_err(|e| format!("The Looptone server can't start: {}", e.message()))?;
     async_runtime::spawn(async {
         if let Err(e) = server.run().await {
@@ -402,7 +402,7 @@ fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
 fn config(app: &AppHandle) -> Result<Config, String> {
     let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
     Ok(Config {
-        data_dir: looptone_server::data_dir(),
+        data_dir: melodelli_server::data_dir(),
         ui_dir: resources.join("ui"),
         token: None,
         yt_dlp: yt_dlp(),

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use looptone_server::{new_token, Config, Error, Program, Source};
+use melodelli_server::{new_token, Config, Error, Program, Source};
 use serde::Deserialize;
 use tauri::plugin::{Builder, PluginHandle, TauriPlugin};
 use tauri::{async_runtime, AppHandle, Manager, Wry};

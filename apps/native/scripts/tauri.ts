@@ -98,15 +98,15 @@ function buildAndroid(): void {
   );
 }
 
-/** Tauri names the APK app-universal-release.apk: call it Looptone-<version>.apk instead. */
+/** Tauri names the APK app-universal-release.apk: call it Melodelli-<version>.apk instead. */
 function nameApk(dir: string): void {
   const { version } = JSON.parse(readFileSync(join(appDir, "src-tauri/tauri.conf.json"), "utf8"));
-  for (const file of readdirSync(dir)) if (file.startsWith("Looptone-")) rmSync(join(dir, file));
+  for (const file of readdirSync(dir)) if (file.startsWith("Melodelli-")) rmSync(join(dir, file));
   for (const file of readdirSync(dir)) {
     // Keeps "-unsigned" when a release build had no signing key.
     const name = file
-      .replace(/^app-universal-release/, `Looptone-${version}`)
-      .replace(/^app-universal-debug/, `Looptone-${version}-debug`);
+      .replace(/^app-universal-release/, `Melodelli-${version}`)
+      .replace(/^app-universal-debug/, `Melodelli-${version}-debug`);
     if (name === file || !file.endsWith(".apk")) continue;
     renameSync(join(dir, file), join(dir, name));
     console.log(`APK: ${join(dir, name)}`);

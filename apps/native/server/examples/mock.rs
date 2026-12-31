@@ -6,7 +6,7 @@
 use std::env;
 use std::path::PathBuf;
 
-use looptone_server::{listen, mock, Result};
+use melodelli_server::{listen, mock, Result};
 
 fn number(name: &str, otherwise: usize) -> usize {
     env::var(name).ok().and_then(|n| n.parse().ok()).unwrap_or(otherwise)

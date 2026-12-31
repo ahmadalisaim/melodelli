@@ -4,7 +4,7 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use looptone_server::{data_dir, listen_on, Config, Error, Program, Result, Server, Source, PORT};
+use melodelli_server::{data_dir, listen_on, Config, Error, Program, Result, Server, Source, PORT};
 
 /// The app's one version number lives in its own config.
 const APP: &str = include_str!("../../src-tauri/tauri.conf.json");

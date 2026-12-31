@@ -1,17 +1,17 @@
 # The Looptone server: the library, YouTube Music and the songs, behind HTTP on this computer only.
 # The desktop app runs it inside its own process (../src-tauri); main.rs runs it on its own.
 [package]
-name = "looptone-server"
+name = "melodelli-server"
 version = "0.1.0"
 description = "The Looptone server"
 edition = "2021"
 license = "AGPL-3.0-only"
 
 [lib]
-name = "looptone_server"
+name = "melodelli_server"
 
 [[bin]]
-name = "looptone-server"
+name = "melodelli-server"
 path = "src/main.rs"
 
 # A server with a made-up library, for looking at the UI (src/mock.rs).
