@@ -1,4 +1,4 @@
-import { current, type Playback, type PlayerCommand } from "@looptone/core";
+import { current, type Playback, type PlayerCommand } from "@melodelli/core";
 import { useAudioState } from "./useAudioState";
 import type { Player } from "./usePlayer";
 

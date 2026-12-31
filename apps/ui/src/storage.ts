@@ -1,7 +1,7 @@
 // What the UI keeps in localStorage: this device's preferences, its queue and its resume spot. The
 // library and the listening history live on the server. Stored values can be missing, old or hand-edited,
 // so every read checks the shape and falls back.
-import { emptyQueue, type LastPlay, parseQueue, parseTrack, type Queue } from "@looptone/core";
+import { emptyQueue, type LastPlay, parseQueue, parseTrack, type Queue } from "@melodelli/core";
 
 const KEY = {
   resume: "looptone.resume",

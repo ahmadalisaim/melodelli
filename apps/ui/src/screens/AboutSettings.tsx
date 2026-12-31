@@ -1,4 +1,4 @@
-import type { YtDlpStatus } from "@looptone/core";
+import type { YtDlpStatus } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { updateYtDlp } from "../api";

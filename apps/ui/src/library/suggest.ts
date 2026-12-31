@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 
 export type Suggestion = { track: Track; why: string };
 

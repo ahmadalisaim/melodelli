@@ -1,4 +1,4 @@
-# Contributing to Looptone
+# Contributing to Melodelli
 
 Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
@@ -7,7 +7,7 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 - **Small fixes** (a typo, an obvious bug): open a pull request straight away.
 - **Bigger changes or new features**: open an issue first, so we can agree on the idea before you
   spend time on it.
-- **Looptone stays self-hosted.** It runs on your own device, with no accounts and no sign-in.
+- **Melodelli stays self-hosted.** It runs on your own device, with no accounts and no sign-in.
   Changes that turn it into a hosted service or add accounts won't be merged.
 
 ## Set up
@@ -26,7 +26,7 @@ The server keeps its library in your normal data folder. To try things without t
 likes and playlists, run a second server with its own port and folder:
 
 ```sh
-LOOPTONE_PORT=4518 LOOPTONE_DATA_DIR=/tmp/looptone-test pnpm -C apps/native/server start
+LOOPTONE_PORT=4518 LOOPTONE_DATA_DIR=/tmp/melodelli-test pnpm -C apps/native/server start
 ```
 
 The repo is a pnpm workspace: `packages/core` (logic shared by the UI and the landing site),
@@ -76,5 +76,5 @@ most common cause.
 
 ## License
 
-Looptone is licensed under [AGPL-3.0](LICENSE). By contributing, you agree that your contributions
+Melodelli is licensed under [AGPL-3.0](LICENSE). By contributing, you agree that your contributions
 are licensed under it too.

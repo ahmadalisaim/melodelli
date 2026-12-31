@@ -1,4 +1,4 @@
-import type { SubsonicAlbumDetail, Track } from "@looptone/core";
+import type { SubsonicAlbumDetail, Track } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import {

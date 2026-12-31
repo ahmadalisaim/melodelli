@@ -1,4 +1,4 @@
-import type { SearchResults } from "@looptone/core";
+import type { SearchResults } from "@melodelli/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queries } from "./queries";

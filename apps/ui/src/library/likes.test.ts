@@ -1,4 +1,4 @@
-import type { SavedTrack, Track, TrackId } from "@looptone/core";
+import type { SavedTrack, Track, TrackId } from "@melodelli/core";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { createLikes } from "./likes";

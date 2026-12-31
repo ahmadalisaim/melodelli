@@ -1,4 +1,4 @@
-import type { PlaylistSummary, SavedTrack, SongList } from "@looptone/core";
+import type { PlaylistSummary, SavedTrack, SongList } from "@melodelli/core";
 import { matchesName } from "./find";
 
 export type LibrarySort = "recent" | "name";

@@ -1,4 +1,4 @@
-import { isLocalId, type Track } from "@looptone/core";
+import { isLocalId, type Track } from "@melodelli/core";
 import { type ReactNode, useState } from "react";
 import { revealFile } from "../api";
 import { listDownload } from "../library/downloadState";

@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { Cover } from "../components/Cover";
 import { ListPlayButton } from "../components/ListActions";

@@ -1,4 +1,4 @@
-import type { Artist, SearchResults, Track, TrackId } from "@looptone/core";
+import type { Artist, SearchResults, Track, TrackId } from "@melodelli/core";
 import { describe, expect, test } from "vitest";
 import { initialPlayer, playerReducer, queueView } from "../player/player";
 import { enterAction } from "./enter";

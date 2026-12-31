@@ -1,4 +1,4 @@
-import type { AlbumSummary } from "@looptone/core";
+import type { AlbumSummary } from "@melodelli/core";
 import { Cover } from "./Cover";
 
 export function AlbumCard({ album, onOpen }: { album: AlbumSummary; onOpen: () => void }) {

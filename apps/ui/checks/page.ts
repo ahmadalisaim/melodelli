@@ -1,6 +1,6 @@
 // Runs in the browser. Opens the app in a frame and, at many sizes, measures the things that have
 // broken before: see `problemsIn`. The frame's width is what the app's @media rules see.
-import { moveItem } from "@looptone/core";
+import { moveItem } from "@melodelli/core";
 
 export type Size = { width: number; height: number };
 /** `needs`: what the screen shows once its data is there. */

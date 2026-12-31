@@ -65,7 +65,7 @@ import {
   type UpdateResult,
   type VideoId,
   type YtDlpStatus,
-} from "@looptone/core";
+} from "@melodelli/core";
 
 /**
  * The server answered, and refused. `status` tells a playlist that changed (409) from one that is

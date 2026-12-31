@@ -1,4 +1,4 @@
-import type { LocalLibrary } from "@looptone/core";
+import type { LocalLibrary } from "@melodelli/core";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { FolderRefused, getLocal, postScan, putMusicFolders } from "../api";
 import { FindBox } from "../components/FindBox";

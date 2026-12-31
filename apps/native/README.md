@@ -1,4 +1,4 @@
-# Looptone apps
+# Melodelli apps
 
 One Tauri 2 project builds the Windows, Mac and Android apps. The server is a part of the app:
 `server/`, a Rust library that the app runs in its own process on `127.0.0.1:4517`, then loads the
@@ -59,7 +59,7 @@ down. The same version again is fine.
 
 The app reads `latest.json` of the newest published release 30 seconds after it starts and every 12
 hours (`src-tauri/src/updates.rs`, with Tauri's updater). It downloads a newer app while the music
-plays and installs it when the owner closes Looptone, or at once from Settings › About.
+plays and installs it when the owner closes Melodelli, or at once from Settings › About.
 
 An app only installs a file signed with the key whose public half is in `tauri.conf.json`
 (`plugins.updater.pubkey`). The private half is the repository secret `TAURI_SIGNING_PRIVATE_KEY`.
@@ -87,7 +87,7 @@ needs them, and checks each file against the fingerprint GitHub gives (`server/s
 
 `pnpm android:build` builds an APK for arm64 phones (`pnpm android:build --debug` for a debug
 build). It needs the Android SDK, the NDK (`NDK_HOME`) and a JDK. The APK is
-`Looptone-<version>.apk` (`-debug`, or `-unsigned` without a signing key), in
+`Melodelli-<version>.apk` (`-debug`, or `-unsigned` without a signing key), in
 `src-tauri/gen/android/app/build/outputs/apk/universal/`, under `release` or `debug`.
 
 - `plugin/`: the Android half of the app, as a Tauri plugin, which Tauri adds to the build by

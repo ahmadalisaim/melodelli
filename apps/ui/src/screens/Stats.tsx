@@ -5,7 +5,7 @@ import {
   type RankedSong,
   type Stats,
   type StatsRange,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Cover } from "../components/Cover";

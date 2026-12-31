@@ -1,7 +1,7 @@
 // The sound settings and the pure decisions of the sound engine: when the next song starts, and
 // how much to turn a song up or down.
 
-import type { ParametricBand } from "@looptone/core";
+import type { ParametricBand } from "@melodelli/core";
 
 /** The equalizer's bands, in Hz. The first is a low shelf, the last a high shelf. */
 export const BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;

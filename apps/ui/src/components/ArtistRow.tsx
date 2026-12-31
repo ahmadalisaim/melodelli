@@ -1,4 +1,4 @@
-import type { ArtistSummary } from "@looptone/core";
+import type { ArtistSummary } from "@melodelli/core";
 import { Cover } from "./Cover";
 
 /** Round artist photos with names, each opening the artist's page. */

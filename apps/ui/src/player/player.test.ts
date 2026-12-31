@@ -1,4 +1,4 @@
-import { current, type Track, type TrackId } from "@looptone/core";
+import { current, type Track, type TrackId } from "@melodelli/core";
 import { describe, expect, test, vi } from "vitest";
 import {
   initialPlayer,

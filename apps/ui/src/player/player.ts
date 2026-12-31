@@ -22,7 +22,7 @@ import {
   setShuffle,
   type Track,
   type TrackId,
-} from "@looptone/core";
+} from "@melodelli/core";
 import type { SavedQueue } from "../storage";
 
 /** What the audio element must do next. `seq` changes on every cue, so the same cue twice still runs. */

@@ -1,4 +1,4 @@
-import type { LocalLibrary } from "@looptone/core";
+import type { LocalLibrary } from "@melodelli/core";
 import { formatAgo, songCount } from "../format";
 
 /** How scanning the music folders goes, in one line, or "" before the first scan. */

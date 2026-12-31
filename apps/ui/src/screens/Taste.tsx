@@ -1,4 +1,4 @@
-import { type ArtistSummary, LANGUAGES, type Language, type TastePicks } from "@looptone/core";
+import { type ArtistSummary, LANGUAGES, type Language, type TastePicks } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { putTaste } from "../api";

@@ -1,4 +1,4 @@
-import type { Track, TrackId } from "@looptone/core";
+import type { Track, TrackId } from "@melodelli/core";
 
 /**
  * Where a dragged row ends up. `over` is the row under the pointer, `after` is true in its lower

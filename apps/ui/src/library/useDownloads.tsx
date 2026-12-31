@@ -1,4 +1,4 @@
-import type { Download, DownloadStatus, Track, TrackId } from "@looptone/core";
+import type { Download, DownloadStatus, Track, TrackId } from "@melodelli/core";
 import {
   createContext,
   type ReactNode,

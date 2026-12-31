@@ -1,4 +1,4 @@
-import { current } from "@looptone/core";
+import { current } from "@melodelli/core";
 import { artistNames } from "../format";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";

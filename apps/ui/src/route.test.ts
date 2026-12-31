@@ -1,4 +1,4 @@
-import type { PlaylistId } from "@looptone/core";
+import type { PlaylistId } from "@melodelli/core";
 import { describe, expect, test } from "vitest";
 import { parseUrl, type Route, routeUrl } from "./route";
 

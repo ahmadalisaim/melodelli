@@ -1,4 +1,4 @@
-import type { RadioQuery, RadioStation, Track, TrackId } from "@looptone/core";
+import type { RadioQuery, RadioStation, Track, TrackId } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { removeRadioStation, saveRadioStation } from "../api";

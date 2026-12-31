@@ -1,4 +1,4 @@
-import type { VideoId } from "@looptone/core";
+import type { VideoId } from "@melodelli/core";
 import { useEffect, useRef } from "react";
 import type { Output } from "../player/output";
 

@@ -1,4 +1,4 @@
-import { NOTHING_PLAYING, type Playback, type PlayerCommand, parseCommand } from "@looptone/core";
+import { NOTHING_PLAYING, type Playback, type PlayerCommand, parseCommand } from "@melodelli/core";
 import { useEffect, useRef, useState } from "react";
 import { type MiniShape, resizeMiniPlayer } from "../platform";
 import { obey, usePlayback } from "../player/playback";

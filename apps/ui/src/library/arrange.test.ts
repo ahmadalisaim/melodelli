@@ -1,4 +1,4 @@
-import type { PlaylistId, PlaylistSummary, SavedTrack, Track } from "@looptone/core";
+import type { PlaylistId, PlaylistSummary, SavedTrack, Track } from "@melodelli/core";
 import { expect, test } from "vitest";
 import { arrangeLibrary, shelfName } from "./arrange";
 

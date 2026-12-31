@@ -1,6 +1,6 @@
 // Random presses on the player, thousands of them, and what must hold after each.
 
-import { current, type Track, type TrackId } from "@looptone/core";
+import { current, type Track, type TrackId } from "@melodelli/core";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { initialPlayer, type PlayerAction, type PlayerState, playerReducer } from "./player";

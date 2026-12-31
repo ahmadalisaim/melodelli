@@ -1,4 +1,4 @@
-import type { ImportPreview, Playlist } from "@looptone/core";
+import type { ImportPreview, Playlist } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { linkProblem } from "../api";

@@ -1,4 +1,4 @@
-import { current, type Track } from "@looptone/core";
+import { current, type Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackIcon } from "./components/Icons";

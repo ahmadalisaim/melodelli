@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
-import type { PlaylistSummary } from "@looptone/core";
+import type { PlaylistSummary } from "@melodelli/core";
 import { build as bundle } from "vite";
 import type { Found, Job, Report, Size } from "./page";
 

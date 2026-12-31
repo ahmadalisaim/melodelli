@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 
 /** "3:48", or "1:02:03" from one hour up. */
 export function formatTime(ms: number): string {

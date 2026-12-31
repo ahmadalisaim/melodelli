@@ -1,4 +1,4 @@
-import { KARAOKE_MODELS, karaokeVoices, type Track } from "@looptone/core";
+import { KARAOKE_MODELS, karaokeVoices, type Track } from "@melodelli/core";
 import { useEffect } from "react";
 import { formatTime } from "../format";
 import { inAndroidApp } from "../platform";

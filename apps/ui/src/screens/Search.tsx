@@ -8,7 +8,7 @@ import {
   type SearchResults,
   type Track,
   type YoutubeLink,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { getExternalImportPreview, linkProblem, postPlaylist } from "../api";
@@ -463,7 +463,7 @@ function ExternalImportCard({
 }: {
   url: string;
   notify: Notify;
-  onImported: (id: import("@looptone/core").PlaylistId) => void;
+  onImported: (id: import("@melodelli/core").PlaylistId) => void;
 }) {
   const [preview, setPreview] = useState<ExternalImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -547,7 +547,7 @@ function TabbedResultsView({
   onNavigate,
 }: {
   kind: SearchKind;
-  data: import("@looptone/core").TabbedSearchResults | undefined;
+  data: import("@melodelli/core").TabbedSearchResults | undefined;
   loading: boolean;
   error: boolean;
   nowPlaying: CurrentSong | null;

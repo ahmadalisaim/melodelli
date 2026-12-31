@@ -1,4 +1,4 @@
-import type { TrackId } from "@looptone/core";
+import type { TrackId } from "@melodelli/core";
 import { useCallback, useSyncExternalStore } from "react";
 import type { Output } from "./output";
 

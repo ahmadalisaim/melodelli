@@ -17,9 +17,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @looptone/ui build
+      - run: pnpm --filter @melodelli/ui build
       # The site builds from the app's components, so a change to them can break it.
-      - run: pnpm --filter @looptone/site build
+      - run: pnpm --filter @melodelli/site build
 
   # The server.
   native-server:

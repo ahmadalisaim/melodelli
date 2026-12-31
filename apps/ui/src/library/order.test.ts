@@ -1,4 +1,4 @@
-import { moveItem, type Track, type TrackId } from "@looptone/core";
+import { moveItem, type Track, type TrackId } from "@melodelli/core";
 import { expect, test } from "vitest";
 import { dropIndex, isQueued, moveAbove } from "./order";
 

@@ -1,4 +1,4 @@
-# Looptone
+# Melodelli
 
 Self-hosted music player. pnpm workspace: `packages/core` (pure logic), `apps/ui` (React, Vite),
 `apps/native` (Tauri around the server: the Windows, Mac and Android apps).
@@ -16,7 +16,7 @@ The server is `apps/native/server` (Rust): inside the apps, and on its own for t
   UI change through the server.
 - `pnpm desktop:build`: the Windows installer.
 - `pnpm -C apps/site dev`: the landing site (Astro, port 4321). It renders the app's own
-  components and `styles.css` from `@looptone/ui` to static HTML.
+  components and `styles.css` from `@melodelli/ui` to static HTML.
 
 ## Running it safely
 - The owner's own server runs on port 4517 with their real library (`%APPDATA%\Looptone`), and

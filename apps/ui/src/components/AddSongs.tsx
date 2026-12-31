@@ -1,4 +1,4 @@
-import type { PlaylistSummary } from "@looptone/core";
+import type { PlaylistSummary } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { artistNames, formatDuration, songCount } from "../format";

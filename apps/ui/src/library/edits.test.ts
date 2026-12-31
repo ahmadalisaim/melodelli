@@ -4,7 +4,7 @@
 // the file again and run both: MAKE_EDITS=1 pnpm test apps/ui/src/library/edits.test.ts
 
 import { readFileSync, writeFileSync } from "node:fs";
-import type { PlaylistId, SavedTrack, TrackId } from "@looptone/core";
+import type { PlaylistId, SavedTrack, TrackId } from "@melodelli/core";
 import { expect, test } from "vitest";
 import { initialLibrary, type LibraryState, libraryReducer, type PlaylistEdit } from "./state";
 

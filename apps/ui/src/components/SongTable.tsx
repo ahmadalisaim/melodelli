@@ -1,4 +1,4 @@
-import type { SavedTrack, Track, TrackId } from "@looptone/core";
+import type { SavedTrack, Track, TrackId } from "@melodelli/core";
 import {
   type DragEvent,
   type KeyboardEvent,

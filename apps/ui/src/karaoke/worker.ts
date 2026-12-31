@@ -3,14 +3,14 @@
 // the spot being heard, and sends each to the player as it is made. Once the whole song is made it
 // is encoded as an Ogg Opus file, to keep. It runs off the page's thread so the page stays smooth;
 // the model stays loaded between songs.
-import { KARAOKE_SAMPLE_RATE, type KaraokeVoices } from "@looptone/core";
+import { KARAOKE_SAMPLE_RATE, type KaraokeVoices } from "@melodelli/core";
 import {
   createSeparation,
   type Separation,
   STEP,
   type Stretch,
   WIDE_STEP,
-} from "@looptone/core/mdx";
+} from "@melodelli/core/mdx";
 import * as ort from "onnxruntime-web/webgpu";
 import { granulesOf, OPUS_CONFIG, oggOpus, preSkipOf } from "./ogg";
 import type { FromWorkerToPlayer } from "./player.worklet";

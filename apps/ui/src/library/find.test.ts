@@ -1,4 +1,4 @@
-import type { Track, TrackId } from "@looptone/core";
+import type { Track, TrackId } from "@melodelli/core";
 import { expect, test } from "vitest";
 import { matchesName, matchesSong } from "./find";
 

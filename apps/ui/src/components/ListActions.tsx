@@ -1,4 +1,4 @@
-import type { SongList, Track } from "@looptone/core";
+import type { SongList, Track } from "@melodelli/core";
 import { isQueued } from "../library/order";
 import { useGuess } from "../player/guess";
 import { usePaused } from "../player/nowPlaying";

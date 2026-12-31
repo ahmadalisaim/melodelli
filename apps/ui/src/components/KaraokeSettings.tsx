@@ -1,4 +1,4 @@
-import { KARAOKE_MODELS, type KaraokeMade, type KaraokeVoices } from "@looptone/core";
+import { KARAOKE_MODELS, type KaraokeMade, type KaraokeVoices } from "@melodelli/core";
 import { useEffect, useState } from "react";
 import { getKaraokeMade } from "../api";
 import { artistNames, formatBytes } from "../format";

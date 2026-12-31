@@ -1,7 +1,7 @@
 // Reads a song's sound for karaoke. A whole song takes a second or two to fetch and decode, so the
 // seconds around the spot being heard are read first, on their own.
-import { KARAOKE_SAMPLE_RATE } from "@looptone/core";
-import { type Stretch, soundFor } from "@looptone/core/mdx";
+import { KARAOKE_SAMPLE_RATE } from "@melodelli/core";
+import { type Stretch, soundFor } from "@melodelli/core/mdx";
 import { webmIndex } from "./webm";
 
 /** Room for the index of a song an hour long. */

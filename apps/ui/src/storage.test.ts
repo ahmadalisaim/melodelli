@@ -1,4 +1,4 @@
-import { emptyQueue, playNow, setShuffle, type Track, type TrackId } from "@looptone/core";
+import { emptyQueue, playNow, setShuffle, type Track, type TrackId } from "@melodelli/core";
 import { beforeEach, expect, test, vi } from "vitest";
 import { loadQueue, saveQueue } from "./storage";
 

@@ -1,4 +1,4 @@
-import type { SearchSuggestions } from "@looptone/core";
+import type { SearchSuggestions } from "@melodelli/core";
 import { useEffect, useRef, useState } from "react";
 import { getSearchSuggestions } from "../api";
 import type { Route } from "../route";
