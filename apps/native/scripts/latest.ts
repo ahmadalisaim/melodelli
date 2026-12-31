@@ -5,8 +5,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FILES = {
-  "windows-x86_64": "Looptone-Setup.exe",
-  "darwin-aarch64": "Looptone.app.tar.gz",
+  "windows-x86_64": "Melodelli-Setup.exe",
+  "darwin-aarch64": "Melodelli.app.tar.gz",
 };
 
 const [folder, repo, tag] = process.argv.slice(2);
