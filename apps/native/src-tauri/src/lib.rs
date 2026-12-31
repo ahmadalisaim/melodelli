@@ -46,6 +46,17 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Updates::default())
         .manage(TraySettings::default())
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                if let Ok(url) = webview.url() {
+                    if url.scheme() == "http" || url.scheme() == "data" {
+                        if let Some(window) = webview.app_handle().get_webview_window("main") {
+                            let _ = window.show();
+                        }
+                    }
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             open_mini_player,
             resize_mini_player,
