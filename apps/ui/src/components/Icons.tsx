@@ -374,6 +374,13 @@ export const SidebarToggleIcon = () => (
   </Stroke>
 );
 
+export const UpdateIcon = () => (
+  <Stroke>
+    <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" />
+    <path d="M5 19h14" />
+  </Stroke>
+);
+
 export function Logo() {
   return (
     <span className="logo">

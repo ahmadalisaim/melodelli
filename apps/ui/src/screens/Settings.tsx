@@ -10,6 +10,7 @@ import {
   ServerIcon,
   SettingsIcon,
   SoundIcon,
+  UpdateIcon,
 } from "../components/Icons";
 import { KaraokeSettings } from "../components/KaraokeSettings";
 import { Select } from "../components/Select";
@@ -47,15 +48,7 @@ const ALL_SECTIONS: Section[] = [
   { id: "downloads", name: "Downloads", icon: <DownloadIcon /> },
   { id: "network", name: "Network", icon: <ServerIcon /> },
   { id: "backup", name: "Backup and privacy", icon: <LockIcon /> },
-  {
-    id: "updates",
-    name: "Updates",
-    icon: (
-      <span aria-hidden="true" style={{ width: 20, textAlign: "center" }}>
-        ↓
-      </span>
-    ),
-  },
+  { id: "updates", name: "Updates", icon: <UpdateIcon /> },
   { id: "about", name: "About", icon: <InfoIcon /> },
 ];
 const SECTIONS = ALL_SECTIONS.filter((s) => !(inAndroidApp && s.id === "karaoke"));
