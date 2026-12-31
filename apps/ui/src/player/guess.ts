@@ -1,7 +1,7 @@
 // A song streamed from YouTube can't start before the server has its URL, which takes seconds when
 // yt-dlp has to find it. These get the URL of a song the user is likely to press next, so that it
 // starts at once.
-import { type Track, type TrackId, videoIdOf } from "@looptone/core";
+import { type Track, type TrackId, videoIdOf } from "@melodelli/core";
 import { useEffect } from "react";
 import { prefetch } from "../api";
 

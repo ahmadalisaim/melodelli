@@ -1,4 +1,4 @@
-import { current, type Repeat } from "@looptone/core";
+import { current, type Repeat } from "@melodelli/core";
 import { artistNames } from "../format";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
 import { useAudioState } from "../player/useAudioState";

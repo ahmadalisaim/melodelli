@@ -1,4 +1,4 @@
-import type { ImportPreview } from "@looptone/core";
+import type { ImportPreview } from "@melodelli/core";
 
 /** The lines under an import's name: what was swapped, skipped and merged. Each is absent at 0. */
 export function importNotes({ swaps, skipped, duplicates }: ImportPreview): {

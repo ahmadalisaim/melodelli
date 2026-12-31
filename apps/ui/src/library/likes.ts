@@ -1,4 +1,4 @@
-import type { SavedTrack, TrackId } from "@looptone/core";
+import type { SavedTrack, TrackId } from "@melodelli/core";
 import type { Writes } from "./writes";
 
 type Options = {

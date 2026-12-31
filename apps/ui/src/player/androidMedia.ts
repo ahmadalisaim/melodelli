@@ -3,7 +3,7 @@
 // (window.LooptoneAndroid, MediaBridge.kt), and its buttons call window.looptoneMedia. The page also
 // says when it shows, since the app keeps its splash screen until then.
 
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 
 export type AndroidMediaAction = "play" | "pause" | "next" | "previous";
 

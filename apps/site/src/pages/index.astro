@@ -1,5 +1,5 @@
 ---
-import "@looptone/ui/styles.css";
+import "@melodelli/ui/styles.css";
 import "../site.css";
 import "../motion.css";
 import { Image } from "astro:assets";
@@ -13,8 +13,8 @@ import {
   SearchIcon,
   SoundIcon,
   StatsIcon,
-} from "@looptone/ui/components/Icons";
-import favicon from "@looptone/ui/favicon.svg?url";
+} from "@melodelli/ui/components/Icons";
+import favicon from "@melodelli/ui/favicon.svg?url";
 import Analytics from "@vercel/analytics/astro";
 import homeDesktop from "../../../../docs/screenshots/home-desktop.png";
 import homeMobile from "../../../../docs/screenshots/home-mobile.png";
@@ -51,7 +51,7 @@ const FEATURES = [
 const FAQ = [
   [
     "Is it free?",
-    "Yes. Looptone is free and open source under the AGPL-3.0 licence. There are no ads and nothing to pay for.",
+    "Yes. Melodelli is free and open source under the AGPL-3.0 licence. There are no ads and nothing to pay for.",
   ],
   [
     "Do I need an account?",
@@ -67,7 +67,7 @@ const FAQ = [
   ],
   [
     "Is there a Linux or iPhone app?",
-    "Not yet. On Linux, run Looptone from source and open it in your browser.",
+    "Not yet. On Linux, run Melodelli from source and open it in your browser.",
   ],
 ];
 
@@ -114,10 +114,10 @@ const WAVE = Array.from(
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>Looptone · Your music, on your own device</title>
+    <title>Melodelli · Your music, on your own device</title>
     <meta
       name="description"
-      content="Looptone is a free, open source music player. Stream any song, save the ones you love for offline, and sing along with the singer turned off. No account."
+      content="Melodelli is a free, open source music player. Stream any song, save the ones you love for offline, and sing along with the singer turned off. No account."
     />
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <script is:inline>
@@ -128,7 +128,7 @@ const WAVE = Array.from(
   </head>
   <body>
     <nav class="top">
-      <a class="home-link" href="#top" aria-label="Looptone home"><Logo /></a>
+      <a class="home-link" href="#top" aria-label="Melodelli home"><Logo /></a>
       <div class="top-links">
         <a href="#features">Features</a>
         <a href="#download">Download</a>
@@ -164,7 +164,7 @@ const WAVE = Array.from(
       <div class="cta" id="cta">
         <a class="btn btn-pink" id="get" href="#download">
           <DownloadIcon size={20} />
-          <span>Download Looptone</span>
+          <span>Download Melodelli</span>
         </a>
         <a class="btn btn-line" href={REPO}>
           <GitHubIcon size={20} />
@@ -180,7 +180,7 @@ const WAVE = Array.from(
           src={homeDesktop}
           widths={[800, 1280, 1680, 2160]}
           sizes="(max-width: 1240px) 90vw, 1120px"
-          alt="Looptone's Home on a computer, with the queue open"
+          alt="Melodelli's Home on a computer, with the queue open"
           loading="eager"
           fetchpriority="high"
         />
@@ -190,7 +190,7 @@ const WAVE = Array.from(
               src={homeMobile}
               widths={[320, 560, 840]}
               sizes="56vw"
-              alt="Looptone's Home on a phone"
+              alt="Melodelli's Home on a phone"
               loading="lazy"
             />
           </div>
@@ -201,7 +201,7 @@ const WAVE = Array.from(
               src={playlistMobile}
               widths={[320, 560, 840]}
               sizes="(max-width: 600px) 56vw, 240px"
-              alt="A playlist in Looptone on a phone"
+              alt="A playlist in Melodelli on a phone"
               loading="eager"
             />
           </div>
@@ -312,7 +312,7 @@ const WAVE = Array.from(
 
     <section class="band" id="download">
       <div class="head reveal">
-        <h2>Download Looptone</h2>
+        <h2>Download Melodelli</h2>
         <p>Free on every platform. Installers come straight from GitHub Releases.</p>
       </div>
       <div class="plats">

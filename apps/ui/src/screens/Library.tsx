@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 import { useState } from "react";
 import { getPlaylist } from "../api";
 import { FindBox } from "../components/FindBox";

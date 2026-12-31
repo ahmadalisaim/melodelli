@@ -1,4 +1,4 @@
-import { type Track, videoIdOf } from "@looptone/core";
+import { type Track, videoIdOf } from "@melodelli/core";
 import type { ReactNode } from "react";
 import { useLibrary } from "../library/useLibrary";
 import { RadioItem } from "../player/radio";

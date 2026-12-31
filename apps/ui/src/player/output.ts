@@ -1,4 +1,4 @@
-import { type Track, videoIdOf } from "@looptone/core";
+import { type Track, videoIdOf } from "@melodelli/core";
 import { karaokeUrl, streamUrl } from "../api";
 import type { Live } from "../karaoke/live";
 import type { FromPage } from "../karaoke/player.worklet";

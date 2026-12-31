@@ -1,4 +1,4 @@
-import type { PlayReport, Track } from "@looptone/core";
+import type { PlayReport, Track } from "@melodelli/core";
 
 /** One listen to a song: from the moment it starts until it stops being the current song. */
 export type Listen = {

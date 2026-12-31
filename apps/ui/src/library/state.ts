@@ -8,7 +8,7 @@ import {
   removeAt,
   type SavedTrack,
   type TrackId,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { moveAbove } from "./order";
 
 /** A liked song at its place. One that was taken out keeps its place, for an undo. */

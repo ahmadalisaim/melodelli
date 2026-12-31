@@ -1,4 +1,4 @@
-import type { KaraokeSetup, KaraokeVoices, Track, TrackId } from "@looptone/core";
+import type { KaraokeSetup, KaraokeVoices, Track, TrackId } from "@melodelli/core";
 import { beforeEach, expect, test, vi } from "vitest";
 
 /** The songs being made, in the order they started: a stand-in for karaoke/live.ts. */

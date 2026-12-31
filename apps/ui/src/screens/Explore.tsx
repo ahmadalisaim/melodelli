@@ -1,4 +1,4 @@
-import type { FeedCard, Track } from "@looptone/core";
+import type { FeedCard, Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { getSong } from "../api";
 import type { CurrentSong } from "../player/nowPlaying";

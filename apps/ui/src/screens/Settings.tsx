@@ -1,4 +1,4 @@
-import { type AudioQuality, REGIONS } from "@looptone/core";
+import { type AudioQuality, REGIONS } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, type ReactNode, useState } from "react";
 import { exportBackup, restoreBackup, saveAppSettings } from "../api";

@@ -1,4 +1,4 @@
-import type { Artist, SearchResults } from "@looptone/core";
+import type { Artist, SearchResults } from "@melodelli/core";
 import type { PlayerAction } from "../player/player";
 
 /** Songs listed under the top result. Enter queues these, so the queue matches what the user saw. */

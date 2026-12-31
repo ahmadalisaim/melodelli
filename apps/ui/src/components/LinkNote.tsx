@@ -1,4 +1,4 @@
-import { LINK_PROBLEMS, type LinkProblem } from "@looptone/core";
+import { LINK_PROBLEMS, type LinkProblem } from "@melodelli/core";
 import { InfoIcon } from "./Icons";
 
 /** Problems that may pass: the note offers to try again. */

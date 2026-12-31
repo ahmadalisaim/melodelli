@@ -1,4 +1,4 @@
-import type { PlaylistId, StatsRange } from "@looptone/core";
+import type { PlaylistId, StatsRange } from "@melodelli/core";
 import { createContext, useContext } from "react";
 
 /** The screen in the main area. Each has its own URL: see `routeUrl` and `parseUrl`. */

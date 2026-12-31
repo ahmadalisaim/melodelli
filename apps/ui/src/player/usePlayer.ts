@@ -8,7 +8,7 @@ import {
   upcoming,
   type VideoId,
   videoIdOf,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { type Dispatch, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   deleteDislike,

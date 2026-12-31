@@ -1,4 +1,4 @@
-import type { SavedTrack } from "@looptone/core";
+import type { SavedTrack } from "@melodelli/core";
 import { useState } from "react";
 import { FindBox } from "../components/FindBox";
 import { ListMenu, ListPlayButton, ShufflePlayButton } from "../components/ListActions";

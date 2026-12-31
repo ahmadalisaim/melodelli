@@ -7,7 +7,7 @@ import {
   type TrackKind,
   versionWords,
   videoIdOf,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Cover } from "../components/Cover";

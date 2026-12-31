@@ -4,7 +4,7 @@ import {
   isLocalId,
   type Track,
   type TrackId,
-} from "@looptone/core";
+} from "@melodelli/core";
 
 /** True while a download waits or runs: the UI then asks the server how it goes, once a second. */
 export const anyActive = (list: readonly Download[]): boolean =>

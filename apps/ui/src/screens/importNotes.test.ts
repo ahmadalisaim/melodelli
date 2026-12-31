@@ -1,4 +1,4 @@
-import type { ImportPreview, Track, TrackId } from "@looptone/core";
+import type { ImportPreview, Track, TrackId } from "@melodelli/core";
 import { expect, test } from "vitest";
 import { importNotes } from "./importNotes";
 

@@ -1,4 +1,4 @@
-import { current } from "@looptone/core";
+import { current } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { artistNames, formatDuration, formatTime } from "../format";
 import { useGuess } from "../player/guess";

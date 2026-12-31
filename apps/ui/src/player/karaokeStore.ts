@@ -5,7 +5,7 @@ import {
   karaokeVoices,
   type Track,
   type TrackId,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   deleteKaraokeModel,

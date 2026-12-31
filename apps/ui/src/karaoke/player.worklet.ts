@@ -1,7 +1,7 @@
 // Karaoke's audio worklet: plays the song from memory with its singer turned down, on the audio
 // thread so that nothing the page does can make it stutter. The page says where the song is, and
 // karaoke's worker sends the sound straight here.
-import { KARAOKE_SAMPLE_RATE } from "@looptone/core";
+import { KARAOKE_SAMPLE_RATE } from "@melodelli/core";
 import { type Tape, TapePlayer } from "./tape";
 
 // The audio worklet's own names, which TypeScript's DOM types leave out.

@@ -37,7 +37,8 @@ function tauri(...args: string[]): void {
   if (status !== 0) process.exit(status ?? 1);
 }
 
-const buildUi = () => execSync("pnpm --filter @looptone/ui build", { cwd: root, stdio: "inherit" });
+const buildUi = () =>
+  execSync("pnpm --filter @melodelli/ui build", { cwd: root, stdio: "inherit" });
 
 function buildDesktop(mode: "dev" | "build"): void {
   buildUi();

@@ -1,4 +1,4 @@
-import type { Playback, PlayerCommand } from "@looptone/core";
+import type { Playback, PlayerCommand } from "@melodelli/core";
 import { Cover } from "../components/Cover";
 import { NextIcon, PauseIcon, PlayIcon, PreviousIcon } from "../components/Icons";
 import { SeekBar } from "../components/SeekBar";

@@ -1,7 +1,7 @@
 // Karaoke for one song, live: the singer is taken out from the spot being heard on, while the song
 // plays. The page reads the song's sound here (a worker can't decode audio), karaoke's worker takes
 // the singer out, and the audio worklet plays what the worker makes (player.worklet.ts).
-import { KARAOKE_SAMPLE_RATE, type KaraokeVoices, type Track } from "@looptone/core";
+import { KARAOKE_SAMPLE_RATE, type KaraokeVoices, type Track } from "@melodelli/core";
 import { karaokeModelUrl, streamUrl } from "../api";
 import { OPUS_CONFIG } from "./ogg";
 import { readSong } from "./song";

@@ -1,4 +1,4 @@
-import { inRange, moveItem, type SongList, type Track, type TrackId } from "@looptone/core";
+import { inRange, moveItem, type SongList, type Track, type TrackId } from "@melodelli/core";
 import { HttpError, patchSong } from "../api";
 import type { Notify } from "../player/usePlayer";
 import { LIST_NAME } from "./arrange";

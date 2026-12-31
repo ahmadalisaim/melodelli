@@ -1,5 +1,5 @@
 {
-  "name": "@looptone/site",
+  "name": "@melodelli/site",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",
-    "@looptone/core": "workspace:*",
-    "@looptone/ui": "workspace:*",
+    "@melodelli/core": "workspace:*",
+    "@melodelli/ui": "workspace:*",
     "@vercel/analytics": "^2.0.1",
     "astro": "^7.5.2",
     "react": "^19.3.1",

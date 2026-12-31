@@ -1,4 +1,4 @@
-import type { Download, DownloadStatus, LocalId, Track, TrackId, VideoId } from "@looptone/core";
+import type { Download, DownloadStatus, LocalId, Track, TrackId, VideoId } from "@melodelli/core";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { anyActive, listDownload, queueLocally } from "./downloadState";

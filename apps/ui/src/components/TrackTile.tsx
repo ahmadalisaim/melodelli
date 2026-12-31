@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 import { artistNames } from "../format";
 import { guessOnRest } from "../player/guess";
 import { type CurrentSong, isPlaying } from "../player/nowPlaying";

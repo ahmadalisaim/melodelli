@@ -1,4 +1,4 @@
-import type { Playlist, PlaylistId } from "@looptone/core";
+import type { Playlist, PlaylistId } from "@melodelli/core";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { playlistExportUrl } from "../api";
 import { AddSongs } from "../components/AddSongs";

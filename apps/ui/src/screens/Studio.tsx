@@ -1,4 +1,4 @@
-import type { AutoEqHeadphone, CustomSoundPreset } from "@looptone/core";
+import type { AutoEqHeadphone, CustomSoundPreset } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { getAutoEqCurve, saveAppSettings, searchAutoEq } from "../api";

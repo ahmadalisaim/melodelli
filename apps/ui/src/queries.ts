@@ -1,6 +1,6 @@
 // Every read the screens make, with its cache key and how long its answer stays fresh. A screen
 // visited again shows the cached answer at once; past its fresh time it is asked again quietly.
-import type { Language, RadioQuery, SearchKind, StatsRange } from "@looptone/core";
+import type { Language, RadioQuery, SearchKind, StatsRange } from "@melodelli/core";
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import {
   browseConcerts,
@@ -126,7 +126,7 @@ export const queries = {
   streamInfo: (id: string) =>
     queryOptions({
       queryKey: ["stream-info", id],
-      queryFn: () => getStreamInfo(id as import("@looptone/core").TrackId),
+      queryFn: () => getStreamInfo(id as import("@melodelli/core").TrackId),
     }),
   appSettings: () =>
     queryOptions({ queryKey: ["app-settings"], queryFn: getAppSettings, staleTime: Infinity }),

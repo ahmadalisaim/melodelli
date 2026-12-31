@@ -1,4 +1,4 @@
-import type { Track } from "@looptone/core";
+import type { Track } from "@melodelli/core";
 import { type ReactNode, useRef } from "react";
 import { artistNames } from "../format";
 import { type QueueEntry, queueView } from "../player/player";

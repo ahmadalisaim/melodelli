@@ -7,7 +7,7 @@ import type {
   SavedTrack,
   Track,
   TrackId,
-} from "@looptone/core";
+} from "@melodelli/core";
 import {
   createContext,
   type ReactNode,

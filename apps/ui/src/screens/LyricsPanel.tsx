@@ -5,7 +5,7 @@ import {
   type Lyrics,
   type TrackId,
   toHinglish,
-} from "@looptone/core";
+} from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, InfoIcon, NoteIcon } from "../components/Icons";
