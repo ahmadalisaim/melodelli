@@ -23,8 +23,8 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
         <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
+            android:name="app.looptone.UpdateFileProvider"
+            android:authorities="${applicationId}.updater.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
