@@ -45,16 +45,16 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/looptone.p12"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/melodelli.p12"
             # The Android build signs with the key these Gradle properties name, the way Android
             # Studio's "Generate Signed APK" does. They live outside the project, so no key or
             # password is ever in the repository.
             props="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
             mkdir -p "$(dirname "$props")"
             {
-              echo "android.injected.signing.store.file=$RUNNER_TEMP/looptone.p12"
+              echo "android.injected.signing.store.file=$RUNNER_TEMP/melodelli.p12"
               echo "android.injected.signing.store.password=$KEYSTORE_PASSWORD"
-              echo "android.injected.signing.key.alias=looptone"
+              echo "android.injected.signing.key.alias=melodelli"
               echo "android.injected.signing.key.password=$KEYSTORE_PASSWORD"
             } >> "$props"
             echo "flags=" >> "$GITHUB_OUTPUT"
