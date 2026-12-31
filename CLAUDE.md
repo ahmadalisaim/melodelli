@@ -21,7 +21,7 @@ The server is `apps/native/server` (Rust): inside the apps, and on its own for t
 ## Running it safely
 - The owner's own server runs on port 4517 with their real library (`%APPDATA%\Looptone`), and
   Vite (`pnpm -C apps/ui dev`, port 5173) talks to it. Never stop either or test against them.
-- Test server: `LOOPTONE_PORT=4518 LOOPTONE_DATA_DIR=<temp dir> pnpm -C apps/native/server start`.
+- Test server: `MELODELLI_PORT=4518 MELODELLI_DATA_DIR=<temp dir> pnpm -C apps/native/server start`.
 - In browser checks, stop songs playing aloud:
   `HTMLMediaElement.prototype.play = () => Promise.resolve()`.
 
@@ -30,7 +30,7 @@ The server is `apps/native/server` (Rust): inside the apps, and on its own for t
   (`youtube.rs` asks, `pages.rs` reads the answers).
 - `streams.rs` asks YouTube for a song's audio link, to play or download it. yt-dlp is the backup for
   both, and searches when YouTube Music can't be read. Outside the apps it must be on the PATH, or
-  set `LOOPTONE_YTDLP`.
+  set `MELODELLI_YTDLP`.
 - Downloaded and local songs play from disk and never touch YouTube.
 
 ## Product rules

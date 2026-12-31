@@ -34,9 +34,9 @@ pub struct Program {
 }
 
 impl Program {
-    /// LOOPTONE_YTDLP, else the yt-dlp on the PATH.
+    /// MELODELLI_YTDLP, else the yt-dlp on the PATH.
     pub fn from_env() -> Program {
-        let path = env::var_os("LOOPTONE_YTDLP").unwrap_or_else(|| "yt-dlp".into());
+        let path = env::var_os("MELODELLI_YTDLP").unwrap_or_else(|| "yt-dlp".into());
         Program { path, first_args: vec![], env: vec![] }
     }
 }

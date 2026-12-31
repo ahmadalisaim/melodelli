@@ -57,7 +57,7 @@ pnpm web:build
 pnpm web:start
 ```
 
-Open <http://127.0.0.1:4517>. Set `LOOPTONE_HOST=0.0.0.0` to expose it on your local network.
+Open <http://127.0.0.1:4517>. Set `MELODELLI_HOST=0.0.0.0` to expose it on your local network.
 
 ### Desktop App (Windows)
 
@@ -73,10 +73,10 @@ The NSIS installer is written to `apps/native/src-tauri/target/release/bundle/ns
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `LOOPTONE_HOST` | Address the server binds to | `127.0.0.1` |
-| `LOOPTONE_PORT` | Port the server listens on | `4517` |
-| `LOOPTONE_DATA_DIR` | Library and cache storage directory | Platform app data folder |
-| `LOOPTONE_YTDLP` | Path to a custom `yt-dlp` binary | `yt-dlp` on `PATH` or desktop managed copy |
+| `MELODELLI_HOST` | Address the server binds to | `127.0.0.1` |
+| `MELODELLI_PORT` | Port the server listens on | `4517` |
+| `MELODELLI_DATA_DIR` | Library and cache storage directory | Platform app data folder |
+| `MELODELLI_YTDLP` | Path to a custom `yt-dlp` binary | `yt-dlp` on `PATH` or desktop managed copy |
 
 ## Architecture
 

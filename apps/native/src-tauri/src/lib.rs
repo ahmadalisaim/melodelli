@@ -63,7 +63,7 @@ pub fn run() {
     let builder = builder.plugin(plugin());
     builder
         .setup(|app| {
-            let port = std::env::var("LOOPTONE_PORT")
+            let port = std::env::var("MELODELLI_PORT")
                 .ok()
                 .and_then(|p| p.parse().ok())
                 .unwrap_or(looptone_server::PORT);
@@ -377,7 +377,7 @@ fn start_server(app: &AppHandle, port: u16) -> Result<Url, String> {
         format!(
             "Port {port} is already in use, so Looptone can't start its server.\n\n\
              Close the program that uses it (a Looptone server run from source?) \
-             or set LOOPTONE_PORT to another port."
+             or set MELODELLI_PORT to another port."
         )
     })?;
     #[cfg(desktop)]
@@ -413,7 +413,7 @@ fn config(app: &AppHandle) -> Result<Config, String> {
 /// The server downloads yt-dlp and keeps it up to date, unless the owner names one of their own.
 #[cfg(desktop)]
 fn yt_dlp() -> Source {
-    match std::env::var_os("LOOPTONE_YTDLP") {
+    match std::env::var_os("MELODELLI_YTDLP") {
         Some(_) => Source::Given(Box::pin(async { Ok(Program::from_env()) })),
         None => Source::Own,
     }

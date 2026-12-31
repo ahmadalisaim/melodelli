@@ -59,7 +59,7 @@ pub use ytdlp::{Program, Source};
 pub const PORT: u16 = 4517;
 
 /// Take the server's address. This device only by default: the server never listens on another network
-/// unless `listen_on` is explicitly called (e.g., via `LOOPTONE_HOST=0.0.0.0` for self-hosted web mode).
+/// unless `listen_on` is explicitly called (e.g., via `MELODELLI_HOST=0.0.0.0` for self-hosted web mode).
 pub fn listen(port: u16) -> std::io::Result<TcpListener> {
     listen_on("127.0.0.1", port)
 }
