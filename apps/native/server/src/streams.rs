@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use tokio::fs::{self, File};
 use tokio::io::AsyncWriteExt;
@@ -107,6 +108,8 @@ fn pick_audio_quality(formats: &[Format], quality: Quality) -> Option<&Format> {
     }
 }
 
+const RACE_PATIENCE: Duration = Duration::from_secs(7);
+
 pub struct Streams {
     youtube: Arc<Youtube>,
     yt_dlp: YtDlp,
@@ -169,6 +172,8 @@ impl Streams {
     }
 
     /// A link that plays, made now or a while ago.
+    /// Races the direct InnerTube reader against `yt-dlp` (starting `yt-dlp` immediately on
+    /// failure, or after `RACE_PATIENCE` if InnerTube stalls).
     pub async fn link(self: &Arc<Self>, id: &VideoId, kind: StreamKind) -> Result<String> {
         let key = (kind, id.clone());
         let known = lock(&self.links).get(&key).filter(|url| still_good(url, now_ms())).cloned();
@@ -178,15 +183,27 @@ impl Streams {
         let (me, wanted) = (self.clone(), key.clone());
         let make = async move {
             let (kind, id) = &wanted;
-            let url = match me.direct_link(id, *kind).await {
-                Ok(url) => url,
-                Err(direct) => me.yt_dlp_link(id, *kind).await.map_err(|backup| {
+            let url = match tokio::time::timeout(RACE_PATIENCE, me.direct_link(id, *kind)).await {
+                Ok(Ok(url)) => url,
+                Ok(Err(direct)) => me.yt_dlp_link(id, *kind).await.map_err(|backup| {
                     Error::failed(format!(
                         "No link to {id}: {} | {}",
                         direct.message(),
                         backup.message()
                     ))
                 })?,
+                Err(_elapsed) => {
+                    eprintln!(
+                        "[stream {id}] direct lookup exceeded {}s, racing yt-dlp",
+                        RACE_PATIENCE.as_secs()
+                    );
+                    me.yt_dlp_link(id, *kind).await.map_err(|backup| {
+                        Error::failed(format!(
+                            "No link to {id}: direct timed out | {}",
+                            backup.message()
+                        ))
+                    })?
+                }
             };
             lock(&me.links).insert(wanted, url.clone());
             Ok(url)
