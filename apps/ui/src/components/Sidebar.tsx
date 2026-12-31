@@ -47,19 +47,24 @@ export function Sidebar({ route, onNavigate }: Props) {
   };
 
   const itemStyle = collapsed
-    ? { justifyContent: "center" as const, padding: "10px 0" }
+    ? {
+        justifyContent: "center" as const,
+        padding: 0,
+        width: 40,
+        height: 40,
+        margin: "0 auto",
+        borderRadius: 10,
+      }
     : undefined;
 
   return (
     <nav
-      className="sidebar panel"
+      className={collapsed ? "sidebar sidebar-collapsed panel" : "sidebar panel"}
       aria-label="Main"
       style={{
         display: "flex",
         flexDirection: "column",
         minHeight: 0,
-        flex: collapsed ? "0 0 68px" : "0 0 248px",
-        padding: collapsed ? "16px 8px" : undefined,
         transition: "flex-basis 160ms ease, padding 160ms ease",
         overflow: "hidden",
       }}
