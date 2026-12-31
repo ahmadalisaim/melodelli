@@ -41,6 +41,118 @@ struct NewPipeAnswer {
     url: String,
 }
 
+/// AndroidUpdater.kt, check / download / progress / install.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AvailableUpdate {
+    pub version: String,
+    pub notes: String,
+    pub download_url: String,
+    pub asset_name: String,
+    pub sha256: Option<String>,
+    pub size: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CheckAnswer {
+    #[serde(default)]
+    none: bool,
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    notes: String,
+    #[serde(default)]
+    download_url: String,
+    #[serde(default)]
+    asset_name: String,
+    #[serde(default)]
+    sha256: Option<String>,
+    #[serde(default)]
+    size: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgress {
+    pub state: String,
+    pub version: String,
+    pub downloaded: u64,
+    pub total: u64,
+    pub speed_bps: u64,
+    pub eta_s: u64,
+    pub verified: bool,
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DownloadArgs {
+    download_url: String,
+    version: String,
+    sha256: Option<String>,
+}
+
+#[derive(Serialize)]
+struct InstallArgs {
+    version: String,
+}
+
+pub async fn check_update(app: &AppHandle) -> Result<Option<AvailableUpdate>, String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    let ans: CheckAnswer = kotlin
+        .run_mobile_plugin_async("checkUpdate", ())
+        .await
+        .map_err(|e| e.to_string())?;
+    if ans.none {
+        return Ok(None);
+    }
+    Ok(Some(AvailableUpdate {
+        version: ans.version,
+        notes: ans.notes,
+        download_url: ans.download_url,
+        asset_name: ans.asset_name,
+        sha256: ans.sha256,
+        size: ans.size,
+    }))
+}
+
+pub async fn download_update(
+    app: &AppHandle,
+    info: AvailableUpdate,
+) -> Result<UpdateProgress, String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    kotlin
+        .run_mobile_plugin_async(
+            "downloadUpdate",
+            DownloadArgs {
+                download_url: info.download_url,
+                version: info.version,
+                sha256: info.sha256,
+            },
+        )
+        .await
+        .map_err(|e| e.to_string())
+}
+
+pub async fn update_progress(app: &AppHandle) -> Result<UpdateProgress, String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    kotlin
+        .run_mobile_plugin_async("updateProgress", ())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+pub async fn install_update(app: &AppHandle, version: String) -> Result<(), String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    let _: serde_json::Value = kotlin
+        .run_mobile_plugin_async("installUpdate", InstallArgs { version })
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub fn plugin() -> TauriPlugin<Wry> {
     Builder::new("looptone")
         .setup(|app, api| {

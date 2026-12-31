@@ -45,6 +45,31 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
+    /** Check GitHub Releases for a newer Android APK. */
+    @Command
+    fun checkUpdate(invoke: Invoke) = answer(invoke) { AndroidUpdater.check(context) }
+
+    /** Download and SHA-256-verify the update APK. */
+    @Command
+    fun downloadUpdate(invoke: Invoke) = answer(invoke) {
+        val args = invoke.parseArgs(UpdateDownloadArgs::class.java)
+        val url = args.downloadUrl ?: throw IllegalArgumentException("missing downloadUrl")
+        val ver = args.version ?: throw IllegalArgumentException("missing version")
+        AndroidUpdater.download(context, url, ver, args.sha256)
+    }
+
+    /** Return live APK download progress. */
+    @Command
+    fun updateProgress(invoke: Invoke) = answer(invoke) { AndroidUpdater.progress() }
+
+    /** Launch the Android package installer for the downloaded APK. */
+    @Command
+    fun installUpdate(invoke: Invoke) = answer(invoke) {
+        val args = invoke.parseArgs(UpdateInstallArgs::class.java)
+        val ver = args.version ?: throw IllegalArgumentException("missing version")
+        AndroidUpdater.install(context, ver)
+    }
+
     /** Answer with what `find` finds, on a thread of its own: commands run on the app's main one. */
     private fun answer(invoke: Invoke, find: () -> JSObject) {
         Thread {
@@ -88,6 +113,18 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
 class NewPipeArgs {
     var id: String? = null
     var kind: String? = null
+}
+
+@InvokeArg
+class UpdateDownloadArgs {
+    var downloadUrl: String? = null
+    var version: String? = null
+    var sha256: String? = null
+}
+
+@InvokeArg
+class UpdateInstallArgs {
+    var version: String? = null
 }
 
 /** When the app was installed or last updated. */

@@ -5,6 +5,7 @@ import {
   checkGithubUpdate,
   downloadGithubUpdate,
   getUpdateProgress,
+  inAndroidApp,
   inDesktopApp,
   installGithubUpdate,
   restartToUpdate,
@@ -40,12 +41,14 @@ export function UpdatesSettings() {
     | { kind: "error"; message: string }
   >({ kind: "idle" });
 
-  useEffect(() => {
-    if (inDesktopApp) void setUpdatePrefs(autoCheck, autoDownload);
-  }, [autoCheck, autoDownload]);
+  const canUpdate = inDesktopApp || inAndroidApp;
 
   useEffect(() => {
-    if (!inDesktopApp) return;
+    if (canUpdate) void setUpdatePrefs(autoCheck, autoDownload);
+  }, [canUpdate, autoCheck, autoDownload]);
+
+  useEffect(() => {
+    if (!canUpdate) return;
     if (state.kind !== "downloading" && progress?.state !== "downloading") return;
     const timer = window.setInterval(() => {
       getUpdateProgress()
@@ -53,7 +56,7 @@ export function UpdatesSettings() {
         .catch(() => {});
     }, 300);
     return () => window.clearInterval(timer);
-  }, [state.kind, progress?.state]);
+  }, [canUpdate, state.kind, progress?.state]);
 
   const toggleAutoCheck = () => {
     const next = !autoCheck;
@@ -154,7 +157,7 @@ export function UpdatesSettings() {
           <button
             type="button"
             className="ghost-btn done-btn"
-            disabled={!inDesktopApp || state.kind === "checking" || state.kind === "downloading"}
+            disabled={!canUpdate || state.kind === "checking" || state.kind === "downloading"}
             onClick={() => void checkNow()}
           >
             {state.kind === "checking"

@@ -71,7 +71,13 @@ pub fn run() {
             updates::set_update_prefs
         ]);
     #[cfg(mobile)]
-    let builder = builder.plugin(plugin());
+    let builder = builder.plugin(plugin()).invoke_handler(tauri::generate_handler![
+        android_check_github_update,
+        android_download_github_update,
+        android_install_github_update,
+        android_update_progress,
+        android_set_update_prefs
+    ]);
     builder
         .setup(|app| {
             let port = std::env::var("MELODELLI_PORT")
@@ -460,6 +466,41 @@ fn print_to(log: File) {
     // SAFETY: a plain system call on two open files.
     unsafe { libc::dup2(log.as_raw_fd(), libc::STDERR_FILENO) };
 }
+
+#[cfg(mobile)]
+#[tauri::command(rename = "check_github_update")]
+async fn android_check_github_update(
+    app: AppHandle,
+) -> Result<Option<tauri_plugin_looptone::AvailableUpdate>, String> {
+    tauri_plugin_looptone::check_update(&app).await
+}
+
+#[cfg(mobile)]
+#[tauri::command(rename = "download_github_update")]
+async fn android_download_github_update(
+    app: AppHandle,
+    info: tauri_plugin_looptone::AvailableUpdate,
+) -> Result<tauri_plugin_looptone::UpdateProgress, String> {
+    tauri_plugin_looptone::download_update(&app, info).await
+}
+
+#[cfg(mobile)]
+#[tauri::command(rename = "update_progress")]
+async fn android_update_progress(
+    app: AppHandle,
+) -> Result<tauri_plugin_looptone::UpdateProgress, String> {
+    tauri_plugin_looptone::update_progress(&app).await
+}
+
+#[cfg(mobile)]
+#[tauri::command(rename = "install_github_update")]
+async fn android_install_github_update(app: AppHandle, version: String) -> Result<(), String> {
+    tauri_plugin_looptone::install_update(&app, version).await
+}
+
+#[cfg(mobile)]
+#[tauri::command(rename = "set_update_prefs")]
+fn android_set_update_prefs(_auto_check: bool, _auto_download: bool) {}
 
 /// A page that shows `message`. A data URL, so it shows even before the bundled page has loaded.
 /// Its script ends the phone's splash screen, as the UI does (apps/ui/src/player/androidMedia.ts).

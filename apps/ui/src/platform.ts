@@ -82,9 +82,9 @@ export type UpdateProgress = {
   installerPath: string;
 };
 
-/** Check GitHub Releases for a newer Melodelli installer. */
+/** Check GitHub Releases for a newer Melodelli installer or APK. */
 export async function checkGithubUpdate(): Promise<AvailableUpdate | null> {
-  if (!inDesktopApp) return null;
+  if (!inDesktopApp && !inAndroidApp) return null;
   return (
     ((await window.__TAURI_INTERNALS__?.invoke("check_github_update")) as AvailableUpdate | null) ??
     null
@@ -93,7 +93,7 @@ export async function checkGithubUpdate(): Promise<AvailableUpdate | null> {
 
 /** Resumable download with SHA-256 verification. */
 export async function downloadGithubUpdate(info: AvailableUpdate): Promise<UpdateProgress | null> {
-  if (!inDesktopApp) return null;
+  if (!inDesktopApp && !inAndroidApp) return null;
   return (
     ((await window.__TAURI_INTERNALS__?.invoke("download_github_update", {
       info,
@@ -103,15 +103,15 @@ export async function downloadGithubUpdate(info: AvailableUpdate): Promise<Updat
 
 /** Poll current background update download progress (speed, ETA, bytes). */
 export async function getUpdateProgress(): Promise<UpdateProgress | null> {
-  if (!inDesktopApp) return null;
+  if (!inDesktopApp && !inAndroidApp) return null;
   return (
     ((await window.__TAURI_INTERNALS__?.invoke("update_progress")) as UpdateProgress | null) ?? null
   );
 }
 
-/** Sync auto-check & auto-download preferences to the desktop updater. */
+/** Sync auto-check & auto-download preferences to the updater. */
 export async function setUpdatePrefs(autoCheck: boolean, autoDownload: boolean): Promise<void> {
-  if (!inDesktopApp) return;
+  if (!inDesktopApp && !inAndroidApp) return;
   try {
     await window.__TAURI_INTERNALS__?.invoke("set_update_prefs", { autoCheck, autoDownload });
   } catch {
@@ -119,9 +119,9 @@ export async function setUpdatePrefs(autoCheck: boolean, autoDownload: boolean):
   }
 }
 
-/** Download (if needed) and run the latest Melodelli installer silently, restarting the app. */
+/** Download (if needed) and launch the latest Melodelli installer or Android APK updater. */
 export async function installGithubUpdate(info: AvailableUpdate): Promise<void> {
-  if (!inDesktopApp) return;
+  if (!inDesktopApp && !inAndroidApp) return;
   await window.__TAURI_INTERNALS__?.invoke("install_github_update", {
     downloadUrl: info.downloadUrl,
     version: info.version,
