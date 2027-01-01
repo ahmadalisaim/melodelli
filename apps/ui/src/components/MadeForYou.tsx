@@ -76,7 +76,13 @@ export function MadeForYou({ tracks, nowPlaying, onPlay }: Props) {
                     className="made-song-main"
                     onClick={() => onPlay(tracks, index)}
                   >
-                    <Cover src={track.artworkUrl} seed={track.id} size={44} radius={8} />
+                    <Cover
+                      src={track.artworkUrl}
+                      seed={track.id}
+                      fallbackLabel={track.title}
+                      size={44}
+                      radius={8}
+                    />
                     <span className="track-text grow">
                       <span className={`track-title ellipsis${active ? " active" : ""}`}>
                         {track.title}

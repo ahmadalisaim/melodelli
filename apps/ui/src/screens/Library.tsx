@@ -30,6 +30,7 @@ import { usePaused } from "../player/nowPlaying";
 import type { Notify, Player } from "../player/usePlayer";
 import { useNavigation } from "../route";
 import { type LibraryView, loadLibraryView, saveLibraryView } from "../storage";
+import "./library.css";
 
 type Props = { player: Player; notify: Notify };
 
@@ -80,7 +81,7 @@ export function LibraryScreen({ player, notify }: Props) {
         tracks = (await getPlaylist(shelf.playlist.id))?.tracks.map((t) => t.track) ?? [];
       } catch {
         notify(
-          `Couldn't play ${shelf.playlist.name}. Check that the Looptone server is running.`,
+          `Couldn't play ${shelf.playlist.name}. Check that the Melodelli server is running.`,
           "error",
         );
         return;

@@ -1,0 +1,12 @@
+/* Give library search its own line on phones; keep the existing sort and view controls. */
+@media (max-width: 600px) {
+  .library-tools > .find-box {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+
+  .library-tools .find-input {
+    height: 44px;
+    font-size: 16px;
+  }
+}

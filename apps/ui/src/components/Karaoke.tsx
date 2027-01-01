@@ -214,7 +214,7 @@ function SetUp({
   let body: React.ReactNode;
   let actions: React.ReactNode;
   if (!setup) {
-    body = <p className="hint">Couldn't reach the Looptone server.</p>;
+    body = <p className="hint">Couldn't reach the Melodelli server.</p>;
     actions = notNow;
   } else if (unsupported) {
     body = <p className="hint">Plays songs without the singer. {unsupported}</p>;

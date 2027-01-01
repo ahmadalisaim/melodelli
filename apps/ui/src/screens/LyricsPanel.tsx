@@ -9,7 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { translateLyrics } from "../api";
-import { ChevronDownIcon, InfoIcon, NoteIcon } from "../components/Icons";
+import { ChevronDownIcon, InfoIcon, NoteIcon, RetryIcon } from "../components/Icons";
 import { queries } from "../queries";
 import {
   type LyricsScriptChoice,
@@ -20,6 +20,7 @@ import {
   saveLyricsScale,
   saveLyricsScript,
 } from "../storage";
+import "./lyricsFeedback.css";
 
 /** After the user scrolls the lyrics, they stay where the user put them for this long. */
 const HOLD_SCROLL_MS = 4000;
@@ -40,9 +41,31 @@ type Props = {
 
 /** The right half of Now Playing: the song's lyrics, or a message that says why there are none. */
 export function LyricsPanel({ trackId, positionMs, onSeek }: Props) {
-  const lyrics: Lyrics | null = useQuery(queries.lyrics(trackId)).data ?? null;
+  const query = useQuery(queries.lyrics(trackId));
+  const lyrics: Lyrics | null = query.data ?? null;
 
-  if (!lyrics) return <p className="np-finding">Finding the lyrics…</p>;
+  if (query.isError && (!lyrics || lyrics.kind === "none" || lyrics.kind === "offline")) {
+    return (
+      <Message
+        icon={<RetryIcon />}
+        title="Could not load lyrics"
+        action={
+          <button
+            type="button"
+            className="lyrics-retry"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+          >
+            <RetryIcon />
+            {query.isFetching ? "Trying again..." : "Retry"}
+          </button>
+        }
+      >
+        The lyrics request failed. Check your connection and try again.
+      </Message>
+    );
+  }
+  if (!lyrics) return <p className="np-finding">Finding the lyrics.</p>;
   switch (lyrics.kind) {
     case "synced":
       return <SyncedLyrics lines={lyrics.lines} positionMs={positionMs} onSeek={onSeek} />;
@@ -71,13 +94,27 @@ export function LyricsPanel({ trackId, positionMs, onSeek }: Props) {
     case "none":
       return (
         <Message icon={<NoLyricsIcon />} title={NO_WORDS.none}>
-          Looptone checks again the next time you play it.
+          Melodelli hasn’t found lyrics for this song. We’ll check again next time.
         </Message>
       );
     case "offline":
       return (
-        <Message icon={<OfflineIcon />} title={NO_WORDS.offline}>
-          Download a song and its lyrics come with it.
+        <Message
+          icon={<OfflineIcon />}
+          title={NO_WORDS.offline}
+          action={
+            <button
+              type="button"
+              className="lyrics-retry"
+              onClick={() => void query.refetch()}
+              disabled={query.isFetching}
+            >
+              <RetryIcon />
+              {query.isFetching ? "Trying again…" : "Retry"}
+            </button>
+          }
+        >
+          You are offline. Try again when you have a connection.
         </Message>
       );
   }
@@ -96,9 +133,16 @@ export function LyricsStrip({
   positionMs: number;
   onOpen: () => void;
 }) {
-  const lyrics: Lyrics | null = useQuery(queries.lyrics(trackId)).data ?? null;
+  const query = useQuery(queries.lyrics(trackId));
+  const lyrics: Lyrics | null = query.data ?? null;
 
-  if (!lyrics) return <p className="np-strip np-strip-note">Finding the lyrics…</p>;
+  if (query.isError && (!lyrics || lyrics.kind === "none" || lyrics.kind === "offline"))
+    return (
+      <button type="button" className="np-strip np-strip-note lyrics-strip-error" onClick={onOpen}>
+        Could not load lyrics. Open to retry.
+      </button>
+    );
+  if (!lyrics) return <p className="np-strip np-strip-note">Finding the lyrics.</p>;
   if (lyrics.kind !== "synced" && lyrics.kind !== "plain")
     return <p className="np-strip np-strip-note">{NO_WORDS[lyrics.kind]}</p>;
 
@@ -362,12 +406,23 @@ function SyncedLyrics({
   );
 }
 
-function Message({ icon, title, children }: { icon: ReactNode; title: string; children: string }) {
+function Message({
+  icon,
+  title,
+  children,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="np-message">
+    <div className="np-message lyrics-message">
       <span className="np-message-icon">{icon}</span>
       <h2>{title}</h2>
       <p>{children}</p>
+      {action}
     </div>
   );
 }

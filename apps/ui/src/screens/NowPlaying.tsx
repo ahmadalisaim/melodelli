@@ -31,6 +31,7 @@ import {
 } from "../components/Icons";
 import { KaraokeButton } from "../components/Karaoke";
 import { LikeButton } from "../components/LikeButton";
+import { Menu } from "../components/Menu";
 import { QueuePanel } from "../components/QueuePanel";
 import { artistNames, formatDuration } from "../format";
 import { castControl, useCast } from "../player/castStore";
@@ -436,27 +437,42 @@ export function NowPlaying({
                 {streamInfo.data.bitrateKbps > 0 ? ` · ${streamInfo.data.bitrateKbps}k` : ""}
               </span>
             )}
-            {(["cover", "vinyl", "orbit"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="np-chip"
-                aria-pressed={!videoOn && stage === mode}
-                onClick={() => {
-                  setVideoOn(false);
-                  setStage(mode);
-                }}
-              >
-                {mode === "cover" ? "Cover" : mode === "vinyl" ? "Vinyl" : "Orbit"}
-              </button>
-            ))}
-            {videoId && (
-              <UploadPicker
-                key={track.id}
-                track={track}
-                onPick={(upload) => playUpload(player, upload)}
-              />
-            )}
+            <Menu
+              label={`Appearance: ${stage === "cover" ? "Cover" : stage === "vinyl" ? "Vinyl" : "Orbit"}`}
+              className="np-chip np-appearance"
+              menuLabel="Appearance"
+              width={200}
+              icon={
+                <>
+                  <span className="np-chip-label">Appearance</span>
+                  <span>{stage === "cover" ? "Cover" : stage === "vinyl" ? "Vinyl" : "Orbit"}</span>
+                  <ChevronDownIcon size={16} />
+                </>
+              }
+            >
+              {(close) =>
+                (["cover", "vinyl", "orbit"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="menuitemcheckbox"
+                    className="menu-item"
+                    aria-checked={!videoOn && stage === mode}
+                    onClick={() => {
+                      setVideoOn(false);
+                      setStage(mode);
+                      close();
+                    }}
+                  >
+                    <span className="grow">
+                      {mode === "cover" ? "Cover" : mode === "vinyl" ? "Vinyl" : "Orbit"}
+                    </span>
+                    {!videoOn && stage === mode && <CheckIcon size={16} />}
+                  </button>
+                ))
+              }
+            </Menu>
+
             {videoId && (
               <button
                 type="button"
@@ -472,6 +488,13 @@ export function NowPlaying({
                 <VideoIcon />
                 Video
               </button>
+            )}
+            {videoId && (
+              <UploadPicker
+                key={track.id}
+                track={track}
+                onPick={(upload) => playUpload(player, upload)}
+              />
             )}
           </div>
           <div className="np-action-pill" role="toolbar" aria-label="Song controls">

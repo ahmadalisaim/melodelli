@@ -41,7 +41,7 @@ function VocalRemover({ voices }: { voices: KaraokeVoices }) {
 
   const model = setup?.model;
   const line = !setup
-    ? "Couldn't reach the Looptone server."
+    ? "Couldn't reach the Melodelli server."
     : model?.state === "downloading"
       ? `Downloading… ${model.percent}%`
       : model?.state === "failed"

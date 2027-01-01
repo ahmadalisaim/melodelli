@@ -26,7 +26,13 @@ export function TrackTile({ track, nowPlaying, onPlay }: Props) {
         aria-label={`${playing ? "Pause" : "Play"} ${track.title} by ${artistNames(track)}`}
         onClick={onPlay}
       >
-        <Cover src={track.artworkUrl} seed={track.id} size={64} radius={0} />
+        <Cover
+          src={track.artworkUrl}
+          seed={track.id}
+          fallbackLabel={track.title}
+          size={64}
+          radius={0}
+        />
         <span className="track-text grow">
           <span className={`tile-title ellipsis${active ? " active" : ""}`}>{track.title}</span>
           <span className="track-artist ellipsis">{artistNames(track)}</span>

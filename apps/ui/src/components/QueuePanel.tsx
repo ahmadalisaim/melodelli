@@ -1,5 +1,6 @@
 import type { Track } from "@melodelli/core";
-import { type DragEvent, type ReactNode, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { artistNames } from "../format";
 import { type QueueEntry, queueView } from "../player/player";
 import type { Player } from "../player/usePlayer";
@@ -7,6 +8,7 @@ import { Cover } from "./Cover";
 import { useDrawnRows } from "./drawnRows";
 import { CloseIcon, GripIcon, NotForMeIcon } from "./Icons";
 import "./suggestions.css";
+import "./queueWorkspace.css";
 
 type Props = { player: Player; onClose: () => void };
 
@@ -227,14 +229,83 @@ function Row({
 type TextProps = { track: Track; active?: boolean; why?: string };
 
 function TrackText({ track, active = false, why = "" }: TextProps) {
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [tooltip, setTooltip] = useState<{ left: number; top: number; above: boolean } | null>(
+    null,
+  );
+  useEffect(() => {
+    const title = titleRef.current;
+    const trigger = title?.closest<HTMLElement>(".qrow-main");
+    if (!title || !trigger) return;
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const show = () => {
+      if (!desktop.matches || title.scrollWidth <= title.clientWidth + 1) return;
+      const rect = title.getBoundingClientRect();
+      const above = window.innerHeight - rect.bottom < 130;
+      setTooltip({
+        left: Math.max(12, Math.min(rect.left, window.innerWidth - 322)),
+        top: above ? rect.top - 8 : rect.bottom + 8,
+        above,
+      });
+    };
+    const hide = () => setTooltip(null);
+    const adjustFocus = () => {
+      if (active && desktop.matches && title.scrollWidth > title.clientWidth + 1)
+        trigger.tabIndex = 0;
+      else if (active) trigger.removeAttribute("tabindex");
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hide();
+    };
+    adjustFocus();
+    const observer = new ResizeObserver(adjustFocus);
+    observer.observe(title);
+    trigger.addEventListener("mouseenter", show);
+    trigger.addEventListener("mouseleave", hide);
+    trigger.addEventListener("focusin", show);
+    trigger.addEventListener("focusout", hide);
+    window.addEventListener("resize", hide);
+    window.addEventListener("scroll", hide, true);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      observer.disconnect();
+      trigger.removeEventListener("mouseenter", show);
+      trigger.removeEventListener("mouseleave", hide);
+      trigger.removeEventListener("focusin", show);
+      trigger.removeEventListener("focusout", hide);
+      window.removeEventListener("resize", hide);
+      window.removeEventListener("scroll", hide, true);
+      document.removeEventListener("keydown", onEscape);
+      if (active) trigger.removeAttribute("tabindex");
+    };
+  }, [active]);
+
   return (
     <>
       <Cover src={track.artworkUrl} seed={track.id} size={44} radius={8} />
       <span className="track-text">
-        <span className={`track-title ellipsis${active ? " active" : ""}`}>{track.title}</span>
+        <span ref={titleRef} className={`track-title ellipsis${active ? " active" : ""}`}>
+          {track.title}
+        </span>
         <span className="track-artist ellipsis">{artistNames(track)}</span>
         {why && <span className="why ellipsis">{why}</span>}
       </span>
+      {tooltip &&
+        createPortal(
+          <span
+            className="queue-title-tooltip"
+            aria-hidden="true"
+            style={{
+              left: tooltip.left,
+              top: tooltip.top,
+              transform: tooltip.above ? "translateY(-100%)" : undefined,
+            }}
+          >
+            {track.title}
+            <small>{artistNames(track)}</small>
+          </span>,
+          document.body,
+        )}
     </>
   );
 }

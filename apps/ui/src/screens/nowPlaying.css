@@ -564,3 +564,52 @@
     animation: none;
   }
 }
+
+/* Mobile keeps the song actions in one place. Appearance choices share one accessible menu. */
+@media (max-width: 900px) {
+  .np .np-tools {
+    display: none;
+  }
+
+  .np .np-chip {
+    min-height: 44px;
+  }
+
+  .np .np-action-pill {
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 0;
+    padding-inline: 2px;
+  }
+
+  .np .np-action-pill .icon-btn,
+  .np .np-action-pill .row-more {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .np .np-song {
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .np .np-song > .cover {
+    max-width: min(100%, 244px);
+  }
+
+  .np .np-strip {
+    height: 84px;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 700px) {
+  .np .np-song {
+    gap: 12px;
+  }
+
+  .np .np-strip {
+    height: 64px;
+  }
+}

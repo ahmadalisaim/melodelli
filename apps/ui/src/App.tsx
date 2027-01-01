@@ -104,7 +104,22 @@ export function App() {
     () => (playingId ? { id: playingId, paused } : null),
     [playingId, paused],
   );
-  const [queueOpen, setQueueOpen] = useState(true);
+  const [dockedQueueOpen, setDockedQueueOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [narrowDesktop, setNarrowDesktop] = useState(
+    () => window.matchMedia("(min-width: 901px) and (max-width: 1100px)").matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 901px) and (max-width: 1100px)");
+    const update = () => {
+      setNarrowDesktop(media.matches);
+      setDrawerOpen(false);
+    };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const queueOpen = narrowDesktop ? drawerOpen : dockedQueueOpen;
+  const setQueueOpen = narrowDesktop ? setDrawerOpen : setDockedQueueOpen;
   const [queueWidth, setQueueWidth] = useState(320);
   const [sideTab, setSideTab] = useState<"queue" | "lyrics">("queue");
   const [npRightTab, setNpRightTab] = useState<"lyrics" | "queue">("lyrics");
@@ -303,7 +318,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [player, startOver]);
+  }, [player, startOver, setQueueOpen]);
 
   // Listen to Tauri desktop system tray events.
   useEffect(() => {
@@ -474,7 +489,10 @@ export function App() {
                   style={inDesktopApp ? { flex: 1, minHeight: 0, height: "auto" } : undefined}
                 >
                   <div className="np-stage">
-                    <div className="shell-body" inert={showNowPlaying}>
+                    <div
+                      className={narrowDesktop ? "shell-body shell-body-drawer" : "shell-body"}
+                      inert={showNowPlaying}
+                    >
                       <Sidebar route={route} onNavigate={startOver} />
                       <main ref={main} className="main panel scroll">
                         {depth > 0 && (
@@ -553,7 +571,12 @@ export function App() {
                         )}
                       </main>
                       {queueOpen && (
-                        <ResizableSidePane width={queueWidth} onResize={setQueueWidth}>
+                        <ResizableSidePane
+                          width={queueWidth}
+                          onResize={setQueueWidth}
+                          drawer={narrowDesktop}
+                          onClose={() => setQueueOpen(false)}
+                        >
                           <div
                             style={{
                               display: "flex",

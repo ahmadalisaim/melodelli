@@ -73,7 +73,12 @@ export const queries = {
     queryOptions({ queryKey: ["import-preview", listId], queryFn: () => getImportPreview(listId) }),
   /** The server keeps found lyrics, so asking again is cheap, and an "offline" answer heals. */
   lyrics: (trackId: string) =>
-    queryOptions({ queryKey: ["lyrics", trackId], queryFn: () => getLyrics(trackId), ...LIVE }),
+    queryOptions({
+      queryKey: ["lyrics", trackId],
+      queryFn: () => getLyrics(trackId),
+      ...LIVE,
+      retry: false,
+    }),
   stats: (range: StatsRange) =>
     queryOptions({ queryKey: ["stats", range], queryFn: () => getStats(range), ...LIVE }),
   /** Home's artists: changes as the owner plays. */

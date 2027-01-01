@@ -1,0 +1,26 @@
+.lyrics-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--on-text);
+  font-weight: 700;
+}
+.lyrics-retry:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.lyrics-strip-error {
+  min-height: 44px;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .lyrics-message {
+    align-items: center;
+    text-align: center;
+  }
+}

@@ -1,9 +1,10 @@
 import { type ArtistSummary, LANGUAGES, type Language, type TastePicks } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { putTaste } from "../api";
 import { Cover } from "../components/Cover";
 import { CheckIcon, CloseIcon, Logo, SearchIcon } from "../components/Icons";
+import { inAndroidApp, inDesktopApp } from "../platform";
 import type { Notify } from "../player/usePlayer";
 import { queries } from "../queries";
 import { useSearchResults } from "../useSearchResults";
@@ -36,13 +37,22 @@ type PickerProps = {
   onLeave: () => void;
   onSaved: () => void;
   notify: Notify;
+  firstLaunch?: boolean;
 };
 
 /**
  * Languages first; the artist section appears once one is picked. The artists to pick from are
  * the top artists of those languages, or any artist found by search.
  */
-function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify }: PickerProps) {
+function TastePicker({
+  initial,
+  saveLabel,
+  leaveLabel,
+  onLeave,
+  onSaved,
+  notify,
+  firstLaunch = false,
+}: PickerProps) {
   const client = useQueryClient();
   const [languages, setLanguages] = useState<Language[]>(initial.languages);
   const [artists, setArtists] = useState<ArtistSummary[]>(initial.artists);
@@ -72,7 +82,7 @@ function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify 
       await putTaste(picks);
     } catch {
       setSaving(false);
-      notify("Couldn't save your picks. Check that the Looptone server is running.", "error");
+      notify("Couldn't save your picks. Check that the Melodelli server is running.", "error");
       return;
     }
     client.setQueryData(queries.taste().queryKey, picks);
@@ -87,8 +97,8 @@ function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify 
       <header className="taste-head">
         <h1 className="taste-title">Make it yours</h1>
         <p className="muted">
-          Pick what you listen to. Home shows popular songs in these languages, and suggestions
-          start from your artists. You can change this later.
+          Pick the languages you listen to. Home uses these choices for popular songs and
+          suggestions start from your artists. Change them any time from Home.
         </p>
       </header>
 
@@ -184,6 +194,13 @@ function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify 
         </section>
       )}
 
+      {firstLaunch && (
+        <section className="onboarding-note" aria-label="Skipping preferences">
+          <h2>Skipping is fine</h2>
+          <p>Start without language or artist preferences. You can add them later from Home.</p>
+        </section>
+      )}
+
       <footer className="taste-foot">
         <button type="button" className="chip-btn" onClick={onLeave} disabled={saving}>
           {leaveLabel}
@@ -204,6 +221,14 @@ function TastePicker({ initial, saveLabel, leaveLabel, onLeave, onSaved, notify 
 /** First launch, once: before anything else. Skip saves empty picks, so it is not asked again. */
 export function FirstTaste({ notify }: { notify: Notify }) {
   const client = useQueryClient();
+  const [preferences, setPreferences] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (preferences) back.current?.focus();
+    else heading.current?.focus();
+  }, [preferences]);
+  const installed = inDesktopApp || inAndroidApp;
   const skip = async () => {
     try {
       await putTaste(SKIPPED);
@@ -213,18 +238,59 @@ export function FirstTaste({ notify }: { notify: Notify }) {
     client.setQueryData(queries.taste().queryKey, SKIPPED);
   };
   return (
-    <div className="welcome">
+    <div className="welcome onboarding">
       <Logo />
       <main className="welcome-main">
         <div className="welcome-inner">
-          <TastePicker
-            initial={SKIPPED}
-            saveLabel="Start listening"
-            leaveLabel="Skip"
-            onLeave={() => void skip()}
-            onSaved={() => {}}
-            notify={notify}
-          />
+          <div hidden={preferences}>
+            <div className="onboarding-intro">
+              <span className="onboarding-eyebrow">Welcome · Step 1 of 2</span>
+              <h1 ref={heading} tabIndex={-1} className="taste-title">
+                Make it yours.
+              </h1>
+              <p className="muted">
+                Get started without creating an account. Next, you can choose the music preferences
+                you want Melodelli to use.
+              </p>
+              <section className="onboarding-note" aria-label="Library storage">
+                <h2>{installed ? "Your library on this device" : "About the web library"}</h2>
+                <p>
+                  {installed
+                    ? "The installed app uses a local library database. You do not need an account to set up your listening preferences."
+                    : "This web version saves library data and preferences on its connected server, not just in this browser. Separate private guest libraries are not available. Only continue on a server you are authorized to use."}
+                </p>
+              </section>
+              <button
+                type="button"
+                className="pink-btn onboarding-continue"
+                onClick={() => setPreferences(true)}
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+          <div hidden={!preferences}>
+            <div className="onboarding-step">
+              <button
+                ref={back}
+                type="button"
+                className="chip-btn"
+                onClick={() => setPreferences(false)}
+              >
+                ← Back
+              </button>
+              <span className="muted">Step 2 of 2</span>
+            </div>
+            <TastePicker
+              initial={SKIPPED}
+              saveLabel="Start listening"
+              leaveLabel="Skip for now"
+              onLeave={() => void skip()}
+              onSaved={() => {}}
+              notify={notify}
+              firstLaunch
+            />
+          </div>
         </div>
       </main>
     </div>

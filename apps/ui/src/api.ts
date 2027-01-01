@@ -173,10 +173,9 @@ export async function updateYtDlp(): Promise<UpdateResult> {
   return (await res.json()) as UpdateResult;
 }
 
-/** The server always answers with one of the 5 states. A failed request means no connection. */
-export async function getLyrics(id: string): Promise<Lyrics> {
-  const res = await fetch(`/api/lyrics/${encodeURIComponent(id)}`).catch(() => null);
-  return res?.ok ? ((await res.json()) as Lyrics) : { kind: res ? "none" : "offline" };
+/** Keep server-reported lyrics states distinct from failed HTTP or network requests. */
+export function getLyrics(id: string): Promise<Lyrics> {
+  return get<Lyrics>(`/api/lyrics/${encodeURIComponent(id)}`);
 }
 /** Move a song in Liked songs, Downloaded or Local files. */
 export const patchSong = (list: SongList, id: TrackId, move: MoveInList) =>

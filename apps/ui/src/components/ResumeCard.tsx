@@ -46,7 +46,7 @@ export function ResumeCard({ player }: { player: Player }) {
     <div className="resume-box">
       <div className="resume">
         <span className="resume-cover">
-          <Cover src={track.artworkUrl} seed={track.id} radius={8} />
+          <Cover src={track.artworkUrl} seed={track.id} fallbackLabel={track.title} radius={8} />
         </span>
         <div className="resume-text">
           <span className="resume-label">

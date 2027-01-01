@@ -1,4 +1,7 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { CloseIcon } from "./Icons";
+import "./queueWorkspace.css";
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 560;
@@ -10,12 +13,17 @@ export function ResizableSidePane({
   width,
   onResize,
   children,
+  drawer,
+  onClose,
 }: {
   width: number;
   onResize: (width: number) => void;
   children: ReactNode;
+  drawer: boolean;
+  onClose: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ pointerId: number; x: number; width: number } | null>(null);
   const [maximum, setMaximum] = useState(MAX_WIDTH);
 
@@ -35,6 +43,34 @@ export function ResizableSidePane({
     observer.observe(sidebar);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (drawer) closeButton.current?.focus();
+  }, [drawer]);
+
+  const closeDrawer = () => {
+    onClose();
+    document.querySelector<HTMLElement>('button[aria-label="Queue"]')?.focus();
+  };
+
+  if (drawer) {
+    return (
+      <div className="side-pane-layout queue-drawer" ref={panel}>
+        <aside className="side-pane panel" id="desktop-side-pane" aria-label="Queue drawer">
+          <button
+            className="icon-btn queue-drawer-close"
+            type="button"
+            ref={closeButton}
+            aria-label="Close queue drawer"
+            onClick={closeDrawer}
+          >
+            <CloseIcon />
+          </button>
+          {children}
+        </aside>
+      </div>
+    );
+  }
 
   const clamp = (value: number) => Math.min(maximum, Math.max(MIN_WIDTH, Math.round(value)));
   const actual = clamp(width);
