@@ -18,6 +18,7 @@ export type Route =
   | { name: "server" }
   /** `fresh`: the playlist was just made, so its screen asks for a name and songs first. */
   | { name: "playlist"; id: PlaylistId; fresh?: boolean }
+  | { name: "smart-playlist"; id: string }
   | { name: "artist"; id: string }
   | { name: "album"; id: string }
   /** The Stats tab, totalled over `range`. */
@@ -36,6 +37,7 @@ export type SettingsSection =
   | "network"
   | "backup"
   | "updates"
+  | "melodelli"
   | "about";
 
 const SETTINGS_SECTIONS: readonly string[] = [
@@ -47,6 +49,7 @@ const SETTINGS_SECTIONS: readonly string[] = [
   "network",
   "backup",
   "updates",
+  "melodelli",
   "about",
 ] satisfies SettingsSection[];
 
@@ -85,6 +88,7 @@ export function routeUrl(route: Route, query = ""): string {
     }
     case "concert":
     case "playlist":
+    case "smart-playlist":
     case "artist":
     case "album":
       return `/${route.name}/${id(route.id)}`;
@@ -133,6 +137,7 @@ export function parseUrl(url: { pathname: string; search: string }): {
     }
     if (name === "concert") return { name: "concert", id: value };
     if (name === "playlist") return { name: "playlist", id: value as PlaylistId };
+    if (name === "smart-playlist") return { name, id: value };
     if (name === "artist" || name === "album") return { name, id: value };
     if (name === "stats") {
       if (value === "week" || value === "month" || value === "all")

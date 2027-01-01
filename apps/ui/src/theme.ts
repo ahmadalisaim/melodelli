@@ -1,7 +1,10 @@
 import {
   ACCENTS,
   type AppFontChoice,
+  type BackgroundTintStyle,
   loadAccent,
+  loadBackgroundTint,
+  loadBackgroundTintStyle,
   loadFont,
   loadTheme,
   type Theme,
@@ -33,6 +36,7 @@ export function applyTheme(theme: Theme): void {
 export function applyAccent(accentId: string): void {
   const found = ACCENTS.find((a) => a.id === accentId) ?? ACCENTS[0];
   document.documentElement.dataset.accent = found.id;
+  document.documentElement.style.setProperty("--tint-accent", found.color);
   if (found.id === "mono") {
     document.documentElement.style.removeProperty("--accent");
     document.documentElement.style.setProperty("--pink", "light-dark(#18181b, #f4f4f5)");
@@ -42,17 +46,41 @@ export function applyAccent(accentId: string): void {
   }
 }
 
+export function applyBackgroundTint(enabled: boolean): void {
+  document.documentElement.dataset.backgroundTint = String(enabled);
+}
+
+export function applyBackgroundTintStyle(style: BackgroundTintStyle): void {
+  document.documentElement.dataset.backgroundTintStyle = style === "classic" ? "classic" : "accent";
+}
+
 export function applyFont(font: AppFontChoice): void {
   document.documentElement.style.setProperty("font-family", FONT_STACKS[font]);
 }
 
 /** Another window changed the theme, such as the main window while the mini player is open. */
 export function followThemeChanges(): void {
+  applyTheme(loadTheme());
   applyAccent(loadAccent());
+  applyBackgroundTint(loadBackgroundTint());
+  applyBackgroundTintStyle(loadBackgroundTintStyle());
   applyFont(loadFont());
-  addEventListener("storage", () => {
+  addEventListener("storage", (event) => {
+    if (
+      event.key !== null &&
+      ![
+        "looptone.theme",
+        "looptone.accent",
+        "melodelli.backgroundTint",
+        "melodelli.backgroundTintStyle",
+        "looptone.font",
+      ].includes(event.key)
+    )
+      return;
     applyTheme(loadTheme());
     applyAccent(loadAccent());
+    applyBackgroundTint(loadBackgroundTint());
+    applyBackgroundTintStyle(loadBackgroundTintStyle());
     applyFont(loadFont());
   });
 }

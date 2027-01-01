@@ -468,35 +468,34 @@ export const DiscIcon = ({ size }: Size) => (
   </Stroke>
 );
 
+/** Pulse M mark, matching public/favicon.svg and the native platform icons. */
+export function BrandMark({ size = 28 }: Size) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      <rect width="100" height="100" rx="25" fill="#0D0B18" />
+      <path
+        d="M12 62 H18 C24 62 27 52 32 40 C34.5 31.7 36.2 29.5 39.2 40 L47.6 65 Q50 70.7 52.4 65 L60.8 40 C63.8 29.5 65.5 31.7 68 40 C73 52 76 62 82 62 H88"
+        fill="none"
+        stroke="#EEE7F6"
+        strokeWidth="7.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 62 H17.5 M82.5 62 H88"
+        fill="none"
+        stroke="#A19BF5"
+        strokeWidth="7.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function Logo() {
   return (
     <span className="logo">
-      {/* The Melodelli app icon, matching public/favicon.svg. */}
-      <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="melodelli-logo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FF557D" />
-            <stop offset="52%" stopColor="#D61F9E" />
-            <stop offset="100%" stopColor="#7613A6" />
-          </linearGradient>
-        </defs>
-        <rect width="100" height="100" rx="24" fill="url(#melodelli-logo-bg)" />
-        <ellipse cx="24" cy="67" rx="10.5" ry="7.8" transform="rotate(-22 24 67)" fill="#FFFFFF" />
-        <path
-          d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <g stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round">
-          <line x1="45" y1="63" x2="45" y2="68" />
-          <line x1="51" y1="58" x2="51" y2="73" />
-          <line x1="57" y1="61" x2="57" y2="70" />
-          <line x1="63" y1="63" x2="63" y2="68" />
-        </g>
-      </svg>
+      <BrandMark />
       Melodelli
     </span>
   );

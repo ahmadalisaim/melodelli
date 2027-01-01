@@ -4,27 +4,100 @@
    Settings › General sets data-theme on <html> (index.html applies the saved choice before the
    first paint). Now Playing is dark in both themes: it declares the colours again, under its own
    color-scheme, since a child inherits them already picked. */
+/* Default dark surfaces use a quiet purple-black palette. The tint strength is
+   zero unless enabled; it is only consumed by Dark or a dark system theme. */
+:root {
+  --tint-accent: #ffffff;
+  --tint-base: 0%;
+  --tint-panel: 0%;
+  --tint-surface: 0%;
+  --tint-hover: 0%;
+  --tint-line: 0%;
+  --purple-bg: color-mix(in srgb, #100e18, var(--tint-accent) var(--tint-base));
+  --purple-panel: color-mix(in srgb, #191622, var(--tint-accent) var(--tint-panel));
+  --purple-surface: color-mix(in srgb, #211e2c, var(--tint-accent) var(--tint-surface));
+  --purple-hover: color-mix(in srgb, #2a2636, var(--tint-accent) var(--tint-hover));
+  --purple-line: color-mix(in srgb, #3c374a, var(--tint-accent) var(--tint-line));
+  /* Keep the established dark colors for Now Playing in Light and AMOLED. */
+  --dark-bg: #0f0c0c;
+  --dark-panel: #191414;
+  --dark-surface: #231d1d;
+  --dark-hover: #2c2525;
+  --dark-line: #3a3232;
+  --dark-text-2: #b5adad;
+  --dark-text-3: #8c8484;
+  --dark-outline: #6b6262;
+  --dark-outline-soft: #4a4242;
+}
+
+:root[data-background-tint="true"] {
+  --tint-base: 4%;
+  --tint-panel: 6%;
+  --tint-surface: 8%;
+  --tint-hover: 8%;
+  --tint-line: 10%;
+}
+
+/* The optional Classic preset restores the exact former warm dark layers.
+   It leaves the independently selected foreground accent untouched. */
+:root[data-background-tint="true"][data-background-tint-style="classic"] {
+  --purple-bg: #0f0c0c;
+  --purple-panel: #191414;
+  --purple-surface: #231d1d;
+  --purple-hover: #2c2525;
+  --purple-line: #3a3232;
+}
+
+:root[data-theme="dark"],
+:root:not([data-theme]) {
+  --dark-bg: var(--purple-bg);
+  --dark-panel: var(--purple-panel);
+  --dark-surface: var(--purple-surface);
+  --dark-hover: var(--purple-hover);
+  --dark-line: var(--purple-line);
+  --dark-text-2: #c8c3d2;
+  --dark-text-3: #b0aabd;
+  --dark-outline: #797187;
+  --dark-outline-soft: #50495d;
+  --surface-solid: var(--dark-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --dark-bg: var(--purple-bg);
+    --dark-panel: var(--purple-panel);
+    --dark-surface: var(--purple-surface);
+    --dark-hover: var(--purple-hover);
+    --dark-line: var(--purple-line);
+    --dark-text-2: #c8c3d2;
+    --dark-text-3: #b0aabd;
+    --dark-outline: #797187;
+    --dark-outline-soft: #50495d;
+    --surface-solid: var(--dark-surface);
+  }
+}
+
 :root,
 .np {
   --pink: light-dark(#d6284f, #ff4e6b);
   /* Liked songs only: the liked heart and the Liked songs tile. */
   --red: light-dark(#e0002c, #ff0436);
-  --bg: light-dark(#f1eded, #0f0c0c);
-  --panel: light-dark(#ffffff, #191414);
-  --surface: light-dark(#f3efef, #231d1d);
-  --hover: light-dark(#e9e3e3, #2c2525);
-  --line: light-dark(#ddd6d6, #3a3232);
+  --bg: light-dark(#f1eded, var(--dark-bg));
+  --panel: light-dark(#ffffff, var(--dark-panel));
+  --surface: light-dark(#f3efef, var(--dark-surface));
+  --hover: light-dark(#e9e3e3, var(--dark-hover));
+  --line: light-dark(#ddd6d6, var(--dark-line));
   --text: light-dark(#1a1414, #ffffff);
-  --text-2: light-dark(#5e5656, #b5adad);
-  --text-3: light-dark(#776e6e, #8c8484);
+  --text-2: light-dark(#5e5656, var(--dark-text-2));
+  --text-3: light-dark(#776e6e, var(--dark-text-3));
   /* Text and icons on a control filled with --text: the white play button in the dark theme. */
   --on-text: light-dark(#ffffff, #000000);
   /* Thin rules between rows, a step softer than --line. */
   --divider: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 8%));
   /* The outline of a control: ghost and pill buttons, an empty checkbox. */
-  --outline: light-dark(#a39999, #6b6262);
+  --outline: light-dark(#a39999, var(--dark-outline));
   /* A quieter outline: dashed placeholders, a link's hover underline. */
-  --outline-soft: light-dark(#cfc6c6, #4a4242);
+  --outline-soft: light-dark(#cfc6c6, var(--dark-outline-soft));
   --danger: light-dark(#dc2626, #f87171);
 }
 
@@ -57,6 +130,17 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+:root[data-theme="dark"] body,
+:root:not([data-theme]) body {
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] body {
+    background: var(--bg);
+  }
 }
 
 input,
@@ -124,9 +208,40 @@ p {
   color: var(--text-2);
 }
 
-.scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--hover) transparent;
+/* One desktop scrollbar treatment for every app scroll container, including portals and
+   unclassed side-pane wrappers. Touch keeps the platform overlay scrollbar. Horizontal
+   swipe rails intentionally keep their existing uncluttered presentation. */
+@media (pointer: fine) {
+  :root:has(#root),
+  :root:has(#root)
+    :where(
+      :not(
+        .artist-row,
+        .made-row,
+        .listing-song-rail,
+        .listing-card-rail,
+        .radio-popular-rail,
+        .radio-moods-rail
+      )
+    ) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-2) 70%, var(--panel)) transparent;
+  }
+
+  :root:has(#root):is(:hover, :focus-within),
+  :root:has(#root)
+    :where(
+      :not(
+        .artist-row,
+        .made-row,
+        .listing-song-rail,
+        .listing-card-rail,
+        .radio-popular-rail,
+        .radio-moods-rail
+      )
+    ):is(:hover, :focus-within) {
+    scrollbar-color: var(--text-2) transparent;
+  }
 }
 
 .key {

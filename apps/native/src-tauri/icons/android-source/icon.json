@@ -1,5 +1,7 @@
 {
   "default": "../../../../ui/public/favicon.svg",
+  "bg_color": "#0D0B18",
   "android_bg": "background.svg",
-  "android_fg": "foreground.svg"
+  "android_fg": "foreground.svg",
+  "android_monochrome": "monochrome.svg"
 }

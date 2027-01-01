@@ -162,7 +162,7 @@ class PlaybackService : Service() {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_melodelli_notification)
             .setContentTitle(now.title)
             .setContentText(now.artist)
             .setLargeIcon(artwork?.takeIf { it.first == now.artworkUrl }?.second)

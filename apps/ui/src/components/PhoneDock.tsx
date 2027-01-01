@@ -24,6 +24,7 @@ const IN_LIBRARY = new Set<Route["name"]>([
   "downloaded",
   "local",
   "playlist",
+  "smart-playlist",
   "radio",
   "concerts",
   "concert",
@@ -176,7 +177,7 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
     const drag = dragRef.current;
     const nav = navRef.current;
     const ind = indRef.current;
-    if (!drag || !drag.active || e.pointerId !== drag.pointerId || !nav || !ind) return;
+    if (!drag?.active || e.pointerId !== drag.pointerId || !nav || !ind) return;
     const dx = e.clientX - drag.startX;
     if (!drag.moved) {
       if (Math.abs(dx) < 6) return;
@@ -206,7 +207,7 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
     const drag = dragRef.current;
     const nav = navRef.current;
     const ind = indRef.current;
-    if (!drag || !drag.active || e.pointerId !== drag.pointerId) return;
+    if (!drag?.active || e.pointerId !== drag.pointerId) return;
     const moved = drag.moved;
     const dx = e.clientX - drag.startX;
     const maxLeft = drag.slotWidth * (DOCK_TABS.length - 1);

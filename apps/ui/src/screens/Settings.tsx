@@ -1,9 +1,11 @@
 import { type AudioQuality, REGIONS } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { saveAppSettings } from "../api";
+import { FindBox } from "../components/FindBox";
 import {
   CarIcon,
+  CloseIcon,
   DownloadIcon,
   InfoIcon,
   KaraokeIcon,
@@ -23,26 +25,44 @@ import { type SettingsSection, useNavigation } from "../route";
 import {
   ACCENTS,
   type AppFontChoice,
+  type BackgroundTintStyle,
   loadAccent,
+  loadBackgroundTint,
+  loadBackgroundTintStyle,
   loadFont,
   loadTheme,
   saveAccent,
+  saveBackgroundTint,
+  saveBackgroundTintStyle,
   saveFont,
   saveTheme,
   type Theme,
 } from "../storage";
-import { applyAccent, applyFont, applyTheme } from "../theme";
+import {
+  applyAccent,
+  applyBackgroundTint,
+  applyBackgroundTintStyle,
+  applyFont,
+  applyTheme,
+} from "../theme";
 import { AboutSettings } from "./AboutSettings";
 import { BackupSettings } from "./BackupSettings";
 import { DownloadsSettings } from "./DownloadsSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
+import { MelodelliSettings } from "./MelodelliSettings";
 import { NetworkSettings } from "./NetworkSettings";
+import { matchesSetting } from "./settingsSearch";
 import { UpdatesSettings } from "./UpdatesSettings";
 import "./settings.css";
 
 type Section = { id: SettingsSection; name: string; icon: ReactNode };
 
 const ALL_SECTIONS: Section[] = [
+  {
+    id: "melodelli",
+    name: "Melodelli",
+    icon: <img className="settings-brand-icon" src="/favicon.svg" alt="" width={24} height={24} />,
+  },
   { id: "general", name: "General", icon: <SettingsIcon /> },
   { id: "sound", name: "Sound", icon: <SoundIcon /> },
   { id: "car", name: "In the car", icon: <CarIcon /> },
@@ -73,7 +93,18 @@ export function SettingsScreen({ section, player }: Props) {
   const navigation = useNavigation();
   const carUnavailable = section === "car" && !inAndroidApp;
   const availableSection = carUnavailable ? undefined : section;
-  const shown = availableSection ?? SECTIONS[0]?.id ?? "general";
+  // The new brand entry is first in the navigation; General remains the initial settings pane.
+  const shown = availableSection ?? "general";
+  const [query, setQuery] = useState("");
+  const [theme, setTheme] = useState(loadTheme);
+  const search = useRef<HTMLDivElement>(null);
+  const filtered = SECTIONS.filter((entry) =>
+    matchesSetting(entry.id, entry.name, query, inDesktopApp),
+  );
+  const clear = () => {
+    setQuery("");
+    search.current?.querySelector("input")?.focus();
+  };
   useEffect(() => {
     if (carUnavailable) navigation.replace({ name: "settings" });
   }, [carUnavailable, navigation]);
@@ -88,7 +119,26 @@ export function SettingsScreen({ section, player }: Props) {
     <div className="settings" data-open={availableSection ? "section" : "list"}>
       <nav className="settings-list" aria-label="Settings">
         <h1 className="library-title">Settings</h1>
-        {SECTIONS.map((s) => (
+        <div className="settings-search" ref={search}>
+          <FindBox id="find-settings" label="Search settings" value={query} onChange={setQuery} />
+          {query && (
+            <button
+              type="button"
+              className="settings-search-clear"
+              aria-label="Clear settings search"
+              onClick={clear}
+            >
+              <CloseIcon />
+            </button>
+          )}
+        </div>
+        <span className="sr-only" role="status">
+          {query.trim() ? `${filtered.length} matching settings sections` : ""}
+        </span>
+        {query.trim() && filtered.length === 0 && (
+          <p className="muted settings-no-results">No matching settings. Try another search.</p>
+        )}
+        {filtered.map((s) => (
           <button
             key={s.id}
             type="button"
@@ -108,8 +158,8 @@ export function SettingsScreen({ section, player }: Props) {
         <div className="settings-body">
           {shown === "general" && (
             <>
-              <ThemeSetting />
-              <AppearanceExtras />
+              <ThemeSetting theme={theme} onThemeChange={setTheme} />
+              <AppearanceExtras theme={theme} />
               <RegionAndQualitySettings />
               <IntegrationsSettings />
               <AutoplaySetting player={player} />
@@ -132,6 +182,7 @@ export function SettingsScreen({ section, player }: Props) {
           {shown === "network" && <NetworkSettings />}
           {shown === "backup" && <BackupSettings />}
           {shown === "updates" && <UpdatesSettings />}
+          {shown === "melodelli" && <MelodelliSettings onAbout={() => open("about")} />}
           {shown === "about" && <AboutSettings />}
         </div>
       </section>
@@ -154,9 +205,12 @@ const FONTS: { id: AppFontChoice; name: string }[] = [
   { id: "mono", name: "Mono" },
 ];
 
-function AppearanceExtras() {
+function AppearanceExtras({ theme }: { theme: Theme }) {
   const [accent, setAccent] = useState(loadAccent);
   const [font, setFont] = useState(loadFont);
+  const [tint, setTint] = useState(loadBackgroundTint);
+  const [tintStyle, setTintStyle] = useState(loadBackgroundTintStyle);
+  const tintAvailable = theme === "dark" || theme === "system";
   return (
     <>
       <section className="sound-section" aria-labelledby="accent-title">
@@ -188,6 +242,67 @@ function AppearanceExtras() {
           ))}
         </div>
       </section>
+      <button
+        type="button"
+        className="autoplay-toggle settings-toggle background-tint-toggle"
+        role="switch"
+        aria-checked={tint}
+        aria-labelledby="background-tint-title"
+        aria-describedby="background-tint-hint"
+        disabled={!tintAvailable}
+        onClick={() => {
+          const next = !tint;
+          setTint(next);
+          saveBackgroundTint(next);
+          applyBackgroundTint(next);
+        }}
+      >
+        <span className="track-text">
+          <span id="background-tint-title" className="sound-label">
+            Tint background with accent color
+          </span>
+          <span className="hint" id="background-tint-hint">
+            {tintAvailable
+              ? "Tint dark surfaces with your accent or choose the classic warm palette. Light and AMOLED stay unchanged."
+              : "Available in Dark or Match system when the device is dark. Your preference is saved."}
+          </span>
+        </span>
+        <span className="switch" aria-hidden="true" />
+      </button>
+      {tintAvailable && tint && (
+        <section className="sound-section tint-style-setting" aria-labelledby="tint-style-title">
+          <h3 id="tint-style-title" className="sound-label">
+            Tint style
+          </h3>
+          <fieldset className="sound-chips" aria-labelledby="tint-style-title">
+            {(
+              [
+                ["accent", "Follow accent"],
+                ["classic", "Classic warm"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={tintStyle === id}
+                onClick={() => {
+                  const next: BackgroundTintStyle = id;
+                  setTintStyle(next);
+                  saveBackgroundTintStyle(next);
+                  applyBackgroundTintStyle(next);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
+          <p className="hint">
+            {tintStyle === "classic"
+              ? "Original warm dark background. Your accent still colors controls."
+              : "Dark surfaces follow your selected accent."}
+          </p>
+        </section>
+      )}
       <section className="sound-section" aria-labelledby="font-title">
         <h3 id="font-title" className="sound-label">
           Font
@@ -284,10 +399,15 @@ function RegionAndQualitySettings() {
   );
 }
 
-function ThemeSetting() {
-  const [theme, setTheme] = useState(loadTheme);
+function ThemeSetting({
+  theme,
+  onThemeChange,
+}: {
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+}) {
   const pick = (next: Theme) => {
-    setTheme(next);
+    onThemeChange(next);
     saveTheme(next);
     applyTheme(next);
   };

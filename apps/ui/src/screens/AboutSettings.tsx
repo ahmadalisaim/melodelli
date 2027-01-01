@@ -29,6 +29,9 @@ export function AboutSettings() {
         <span className="track-text">
           <span className="sound-label">License</span>
           <span className="hint">Melodelli is free software under the AGPL-3.0 license.</span>
+          <span className="hint">
+            Melodelli builds on Looptone and the work of its open-source contributors.
+          </span>
         </span>
       </div>
     </>
@@ -60,12 +63,12 @@ function YtDlpRow() {
   const s = status.data;
   const line = !s
     ? status.isError
-      ? "Couldn't check yt-dlp."
+      ? "Couldn't check the media helper."
       : "Checking…"
     : !s.version
       ? s.managed
         ? "Not here yet. Melodelli downloads it by itself."
-        : "yt-dlp isn't installed, so some songs can't play. Install it, then restart Melodelli."
+        : "The media helper isn't installed, so some songs can't play. Install it, then restart Melodelli."
       : updatedTo && updatedTo === s.version
         ? `Updated to version ${s.version}.`
         : s.outdated
@@ -77,13 +80,14 @@ function YtDlpRow() {
   return (
     <div className="settings-row">
       <span className="track-text">
-        <span className="sound-label">yt-dlp</span>
+        <span className="sound-label">Media helper</span>
         <span className="hint">{line}</span>
         <span className="hint">
           {s?.managed
             ? "The backup for finding and playing songs. It updates by itself."
             : "The backup for finding and playing songs. YouTube changes often, so keep it up to date."}
         </span>
+        <span className="hint">Technical component: yt-dlp.</span>
         {update.state === "failed" && (
           <span className="settings-error" role="alert">
             Couldn't update: {update.message}

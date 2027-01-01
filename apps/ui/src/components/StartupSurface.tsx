@@ -1,4 +1,4 @@
-import { Logo } from "./Icons";
+import { BrandMark, Logo } from "./Icons";
 import { TitleBar } from "./TitleBar";
 import "./startupSurface.css";
 
@@ -20,8 +20,9 @@ export function StartupSurface() {
         <main className="startup-workspace">
           <div className="startup-search-placeholder" aria-hidden="true" />
           <div className="startup-message" role="status">
-            <h1>Getting Melodelli ready</h1>
-            <p>Checking your listening setup…</p>
+            <BrandMark size={64} />
+            <span className="sr-only">Getting Melodelli ready.</span>
+            <span className="sr-only">Checking your listening setup…</span>
           </div>
           <div className="startup-card-grid" aria-hidden="true">
             <span />

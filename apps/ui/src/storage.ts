@@ -11,6 +11,8 @@ const KEY = {
   // index.html reads this too, to set the theme before the first paint.
   theme: "looptone.theme",
   accent: "looptone.accent",
+  backgroundTint: "melodelli.backgroundTint",
+  backgroundTintStyle: "melodelli.backgroundTintStyle",
   font: "looptone.font",
   lyricsOffset: "looptone.lyricsOffset",
   lyricsScale: "looptone.lyricsScale",
@@ -85,6 +87,19 @@ export const loadAccent = (): string => {
 };
 export const saveAccent = (accent: string): void => {
   write(KEY.accent, accent);
+};
+
+/** Off for existing and fresh installs; only used by the normal Dark theme. */
+export const loadBackgroundTint = (): boolean => read(KEY.backgroundTint) === true;
+export const saveBackgroundTint = (enabled: boolean): void => {
+  write(KEY.backgroundTint, enabled);
+};
+
+export type BackgroundTintStyle = "accent" | "classic";
+export const loadBackgroundTintStyle = (): BackgroundTintStyle =>
+  read(KEY.backgroundTintStyle) === "classic" ? "classic" : "accent";
+export const saveBackgroundTintStyle = (style: BackgroundTintStyle): void => {
+  write(KEY.backgroundTintStyle, style);
 };
 
 export type AppFontChoice = "figtree" | "inter" | "system" | "serif" | "mono";

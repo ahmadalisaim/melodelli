@@ -232,12 +232,16 @@ export function LibraryScreen({ player, notify, active }: Props) {
                       type="button"
                       className="card lib-open"
                       aria-label={`Open ${entry.name}`}
-                      onClick={(event) => smart?.open(entry.id, event.currentTarget)}
+                      aria-description="Smart playlist"
+                      onClick={() => smart?.open(entry.id)}
                     >
-                      <span className="smart-shelf-cover cover-fill" aria-hidden="true">
-                        ✦
+                      <PlaylistCover covers={[]} songs={0} seed={entry.id} radius={8} />
+                      <span className="smart-name">
+                        <span className="card-title ellipsis">{entry.name}</span>
+                        <span className="smart-name-indicator" aria-hidden="true">
+                          &#10022;
+                        </span>
                       </span>
-                      <span className="card-title ellipsis">{entry.name}</span>
                       <span
                         className="card-sub smart-shelf-summary"
                         title={ruleSummary(entry.rule)}
@@ -296,14 +300,24 @@ export function LibraryScreen({ player, notify, active }: Props) {
                         type="button"
                         className="lib-grid lib-row"
                         aria-label={`Open ${entry.name}`}
-                        onClick={(event) => smart?.open(entry.id, event.currentTarget)}
+                        aria-description="Smart playlist"
+                        onClick={() => smart?.open(entry.id)}
                       >
                         <span className="song-title">
-                          <span className="smart-shelf-cover smart-shelf-small" aria-hidden="true">
-                            ✦
-                          </span>
+                          <PlaylistCover
+                            covers={[]}
+                            songs={0}
+                            seed={entry.id}
+                            size={44}
+                            radius={6}
+                          />
                           <span className="smart-row-text">
-                            <span className="track-title ellipsis">{entry.name}</span>
+                            <span className="smart-name">
+                              <span className="track-title ellipsis">{entry.name}</span>
+                              <span className="smart-name-indicator" aria-hidden="true">
+                                &#10022;
+                              </span>
+                            </span>
                             <span className="card-sub ellipsis" title={ruleSummary(entry.rule)}>
                               {ruleSummary(entry.rule)}
                             </span>

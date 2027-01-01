@@ -17,6 +17,7 @@ describe("routeUrl and parseUrl", () => {
     [{ name: "local" }, "/local"],
     [{ name: "taste" }, "/taste"],
     [{ name: "playlist", id: "pl-1" as PlaylistId }, "/playlist/pl-1"],
+    [{ name: "smart-playlist", id: "smart-1" }, "/smart-playlist/smart-1"],
     [{ name: "artist", id: "UCmock" }, "/artist/UCmock"],
     [{ name: "album", id: "MPREmock" }, "/album/MPREmock"],
     [{ name: "stats", range: "week" }, "/stats/week"],
@@ -25,6 +26,8 @@ describe("routeUrl and parseUrl", () => {
     [{ name: "stats", range: 2025 }, "/stats/2025"],
     [{ name: "settings" }, "/settings"],
     [{ name: "settings", section: "karaoke" }, "/settings/karaoke"],
+    [{ name: "settings", section: "melodelli" }, "/settings/melodelli"],
+    [{ name: "settings", section: "about" }, "/settings/about"],
   ];
   for (const [route, url] of cases)
     test(url, () => {
@@ -65,6 +68,8 @@ describe("routeUrl and parseUrl", () => {
       "/stats/yesterday",
       "/settings/nope",
       "/playlist/%E0",
+      "/smart-playlist",
+      "/smart-playlist/x/y",
     ])
       expect(parse(url)).toBeNull();
   });

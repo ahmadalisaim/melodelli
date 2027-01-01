@@ -1,0 +1,93 @@
+.settings-brand-icon {
+  flex: none;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.melodelli-identity {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+.melodelli-identity-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 24px 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+}
+.melodelli-brand-card {
+  gap: 8px;
+  padding-block: 28px;
+}
+.melodelli-brand-card img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 4px;
+  border-radius: 24px;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 16%);
+}
+.melodelli-brand-card h3 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.melodelli-credit-card h3 {
+  font-size: 21px;
+  font-weight: 750;
+}
+.melodelli-identity-card .muted {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.melodelli-identity-footer {
+  text-align: center;
+  font-size: 13px;
+  padding: 5px 0;
+}
+.melodelli-technical-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  text-align: left;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.melodelli-technical-link:hover {
+  background: var(--surface);
+}
+.melodelli-technical-link > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.melodelli-technical-link strong {
+  font-size: 14px;
+}
+.melodelli-technical-link small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.melodelli-chevron {
+  font-size: 24px;
+  color: var(--text-2);
+}
+@media (max-width: 420px) {
+  .melodelli-brand-card {
+    padding-block: 24px;
+  }
+  .melodelli-brand-card img {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+  }
+}

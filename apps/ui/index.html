@@ -11,8 +11,14 @@
       html,
       body {
         margin: 0;
-        background: #0c0c0f;
+        background: var(--startup-bg, #100e18);
         color: #f4f4f5;
+      }
+      html[data-background-tint="true"] {
+        --startup-bg: color-mix(in srgb, #100e18, var(--tint-accent, #ffffff) 4%);
+      }
+      html[data-background-tint="true"][data-background-tint-style="classic"] {
+        --startup-bg: #0f0c0c;
       }
       html[data-theme="black"],
       html[data-theme="black"] body {
@@ -23,6 +29,13 @@
         background: #f6f6f7;
         color: #18181b;
       }
+      @media (prefers-color-scheme: light) {
+        html[data-theme="system"],
+        html[data-theme="system"] body {
+          background: #f6f6f7;
+          color: #18181b;
+        }
+      }
       #root {
         animation: app-fade-in 240ms ease-out both;
       }
@@ -31,7 +44,6 @@
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 14px;
         text-align: center;
         font-family: "Figtree", system-ui, sans-serif;
       }
@@ -39,10 +51,16 @@
         width: 64px;
         height: 64px;
       }
-      .startup p {
-        margin: 0;
-        font-size: 13px;
-        opacity: 0.65;
+      .startup-status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root { animation: none; }
       }
       @keyframes app-fade-in {
         from {
@@ -57,11 +75,21 @@
       // The theme saved in Settings › General, set before the first paint so a light theme
       // never flashes dark. The app keeps it in localStorage under this key (storage.ts).
       try {
+        const root = document.documentElement;
         const theme = JSON.parse(localStorage.getItem("looptone.theme"));
-        if (theme === "light" || theme === "system" || theme === "black") {
-          document.documentElement.dataset.theme = theme;
-          if (theme === "black") document.documentElement.style.setProperty("--bg", "#000000");
-        }
+        root.dataset.theme = theme === "light" || theme === "system" || theme === "black" ? theme : "dark";
+        if (theme === "black") root.style.setProperty("--bg", "#000000");
+        // Apply only known accent colors during the splash, matching storage.ts.
+        const colors = {
+          mono: "#ffffff", rose: "#f43f5e", coral: "#fb7185", amber: "#f59e0b",
+          emerald: "#10b981", teal: "#14b8a6", sky: "#38bdf8", indigo: "#6366f1",
+          violet: "#a855f7", pink: "#ec4899"
+        };
+        const accent = JSON.parse(localStorage.getItem("looptone.accent"));
+        const tint = JSON.parse(localStorage.getItem("melodelli.backgroundTint")) === true;
+        root.dataset.backgroundTint = String(tint);
+        root.dataset.backgroundTintStyle = JSON.parse(localStorage.getItem("melodelli.backgroundTintStyle")) === "classic" ? "classic" : "accent";
+        root.style.setProperty("--tint-accent", Object.hasOwn(colors, accent) ? colors[accent] : colors.mono);
       } catch {}
     </script>
   </head>
@@ -69,30 +97,11 @@
     <div id="root">
       <div class="startup" role="status">
         <svg class="startup-logo" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <linearGradient id="mgrad-boot" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f43f8e" />
-              <stop offset="100%" stop-color="#9333ea" />
-            </linearGradient>
-          </defs>
-          <rect width="100" height="100" rx="24" fill="url(#mgrad-boot)" />
-          <circle cx="24" cy="69" r="10.5" fill="#fff" />
-          <path
-            d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
-            fill="none"
-            stroke="#fff"
-            stroke-width="10"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <g stroke="#fff" stroke-width="3.6" stroke-linecap="round">
-            <line x1="45" y1="63" x2="45" y2="68" />
-            <line x1="51" y1="58" x2="51" y2="73" />
-            <line x1="57" y1="61" x2="57" y2="70" />
-            <line x1="63" y1="63" x2="63" y2="68" />
-          </g>
+          <rect width="100" height="100" rx="25" fill="#0D0B18" />
+          <path d="M12 62 H18 C24 62 27 52 32 40 C34.5 31.7 36.2 29.5 39.2 40 L47.6 65 Q50 70.7 52.4 65 L60.8 40 C63.8 29.5 65.5 31.7 68 40 C73 52 76 62 82 62 H88" fill="none" stroke="#EEE7F6" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M12 62 H17.5 M82.5 62 H88" fill="none" stroke="#A19BF5" stroke-width="7.5" stroke-linecap="round" />
         </svg>
-        <p>Opening your music…</p>
+        <p class="startup-status">Opening your music…</p>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

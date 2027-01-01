@@ -51,6 +51,12 @@
   border-radius: 0;
 }
 
+/* SponsorBlock already has the section divider and padding. Keep just that separator. */
+.sound-section[aria-labelledby="sponsorblock-title"] > .autoplay-toggle.settings-toggle {
+  border-top: 0;
+  padding: 0;
+}
+
 /* A row of facts, with an action at the end when there is one: About's rows. */
 .settings-row {
   display: flex;
@@ -256,5 +262,59 @@
     padding-top: 0;
     font-size: 32px;
     letter-spacing: -0.02em;
+  }
+}
+
+/* Search only the existing settings navigation, without changing the open pane. */
+.settings-search {
+  position: relative;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.settings-search .find-box {
+  width: 100%;
+}
+.settings-search .find-input {
+  height: 44px;
+  padding-right: 12px;
+  font-size: 16px;
+}
+.settings-search:has(.settings-search-clear) .find-input {
+  padding-right: 44px;
+}
+.settings-search .find-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.settings-search-clear {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  border-radius: 8px;
+}
+.settings-search-clear:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.settings-no-results {
+  font-size: 13px;
+  padding: 10px 4px;
+  line-height: 1.5;
+}
+
+.background-tint-toggle:disabled {
+  cursor: default;
+}
+.background-tint-toggle:disabled .switch {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .background-tint-toggle .switch,
+  .background-tint-toggle .switch::after {
+    transition: none;
   }
 }

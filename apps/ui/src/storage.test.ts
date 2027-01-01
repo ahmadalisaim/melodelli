@@ -1,6 +1,17 @@
 import { emptyQueue, playNow, setShuffle, type Track, type TrackId } from "@melodelli/core";
 import { beforeEach, expect, test, vi } from "vitest";
-import { loadQueue, saveQueue } from "./storage";
+import {
+  loadAccent,
+  loadBackgroundTint,
+  loadBackgroundTintStyle,
+  loadQueue,
+  loadTheme,
+  saveAccent,
+  saveBackgroundTint,
+  saveBackgroundTintStyle,
+  saveQueue,
+  saveTheme,
+} from "./storage";
 
 /** What Chromium lets one site keep, in characters. */
 const ROOM = 5 * 1024 * 1024;
@@ -44,4 +55,46 @@ test("a queue too big to store keeps its settings, and never brings back an olde
   saveQueue({ queue: playNow(emptyQueue, songs(3)), suggested: [] });
   saveQueue({ queue: playNow(shuffled, songs(50_000)), suggested: [] });
   expect(loadQueue()).toEqual({ queue: shuffled, suggested: [] });
+});
+
+test("background tint is off for old profiles without changing theme or accent", () => {
+  saveTheme("light");
+  saveAccent("teal");
+  expect(loadBackgroundTint()).toBe(false);
+  expect(loadTheme()).toBe("light");
+  expect(loadAccent()).toBe("teal");
+});
+
+test("background tint round-trips and does not change other preferences", () => {
+  saveTheme("black");
+  saveAccent("amber");
+  saveBackgroundTint(true);
+  expect(loadBackgroundTint()).toBe(true);
+  expect(loadTheme()).toBe("black");
+  expect(loadAccent()).toBe("amber");
+  saveBackgroundTint(false);
+  expect(loadBackgroundTint()).toBe(false);
+});
+
+test("malformed tint and accent values fail safely", () => {
+  localStorage.setItem("melodelli.backgroundTint", JSON.stringify("true"));
+  localStorage.setItem("looptone.accent", JSON.stringify("unrecognized"));
+  expect(loadBackgroundTint()).toBe(false);
+  expect(loadAccent()).toBe("mono");
+  localStorage.setItem("melodelli.backgroundTint", "{");
+  expect(loadBackgroundTint()).toBe(false);
+});
+
+test("classic warm is an opt-in tint style, independently persisted", () => {
+  saveAccent("teal");
+  saveBackgroundTint(true);
+  expect(loadBackgroundTintStyle()).toBe("accent");
+  saveBackgroundTintStyle("classic");
+  expect(loadBackgroundTintStyle()).toBe("classic");
+  expect(loadAccent()).toBe("teal");
+  expect(loadBackgroundTint()).toBe(true);
+  saveBackgroundTint(false);
+  expect(loadBackgroundTintStyle()).toBe("classic");
+  localStorage.setItem("melodelli.backgroundTintStyle", JSON.stringify("invalid"));
+  expect(loadBackgroundTintStyle()).toBe("accent");
 });

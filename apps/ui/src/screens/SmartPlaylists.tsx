@@ -1,9 +1,10 @@
 import { isLocalId, type Track } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Cover } from "../components/Cover";
 import { PlayIcon, PlusIcon, RetryIcon } from "../components/Icons";
+import { PlaylistCover } from "../components/PlaylistCover";
 import { artistNames, formatDuration } from "../format";
 import {
   deleteSmartPlaylist,
@@ -23,6 +24,7 @@ import {
   saveSmartPlaylist,
 } from "../library/smartPlaylists";
 import type { Notify, Player } from "../player/usePlayer";
+import { useNavigation } from "../route";
 import "./smartPlaylists.css";
 
 type Editor = { id: string | null; draft: SmartDraft };
@@ -45,7 +47,7 @@ const newDraft = (): SmartDraft => ({
 export type SmartLibraryControls = {
   items: SmartPlaylist[];
   choose: (trigger: HTMLElement) => void;
-  open: (id: string, trigger: HTMLElement) => void;
+  open: (id: string) => void;
   panel: ReactNode;
 };
 export function SmartPlaylists({
@@ -53,13 +55,16 @@ export function SmartPlaylists({
   notify,
   normal,
   render,
+  id: routeId,
 }: {
   player: Player;
   notify: Notify;
-  normal: () => void;
-  render: (controls: SmartLibraryControls) => ReactNode;
+  normal?: () => void;
+  render?: (controls: SmartLibraryControls) => ReactNode;
+  id?: string;
 }) {
   const queryClient = useQueryClient();
+  const navigation = useNavigation();
   const definitions = useQuery({
     queryKey: SMART_PLAYLISTS_KEY,
     queryFn: ({ signal }) => listSmartPlaylists(signal),
@@ -75,6 +80,7 @@ export function SmartPlaylists({
   const editorForm = useRef<HTMLFormElement>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [revision, setRevision] = useState(0);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -114,10 +120,12 @@ export function SmartPlaylists({
     trigger.current = element;
     setChoice(true);
   };
-  const resultId = results?.id;
+  const selected = definitions.data?.find((p) => p.id === routeId);
+  const confirmedId =
+    definitions.isFetchedAfterMount && definitions.isSuccess ? selected?.id : undefined;
   useEffect(() => {
-    if (resultId) resultRegion.current?.focus();
-  }, [resultId]);
+    if (confirmedId) resultRegion.current?.focus();
+  }, [confirmedId]);
 
   const closeResults = () => {
     controller.current?.abort();
@@ -125,7 +133,7 @@ export function SmartPlaylists({
     setResults(null);
     restoreFocus();
   };
-  const loadPage = async (id: string, offset = 0) => {
+  const loadPage = useCallback(async (id: string, offset = 0) => {
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
@@ -161,7 +169,12 @@ export function SmartPlaylists({
           : previous,
       );
     }
-  };
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: revision requests fresh results after a successful rule edit
+  useEffect(() => {
+    if (confirmedId) void loadPage(confirmedId);
+    return () => controller.current?.abort();
+  }, [confirmedId, loadPage, revision]);
 
   const updateDefinition = async (draft: SmartDraft, id?: string) => {
     if (writing.current) return;
@@ -182,7 +195,7 @@ export function SmartPlaylists({
         void queryClient.invalidateQueries({ queryKey: SMART_PLAYLISTS_KEY, exact: true });
       }
       if (mounted.current) {
-        if (results?.id === id) closeResults();
+        if (id && routeId === id) setRevision((n) => n + 1);
         setEditor(null);
         restoreFocus();
       }
@@ -215,6 +228,7 @@ export function SmartPlaylists({
       if (mounted.current) {
         if (results?.id === playlist.id) closeResults();
         if (editor?.id === playlist.id) setEditor(null);
+        if (routeId === playlist.id) navigation.replace({ name: "library" });
       }
       notify("Smart playlist deleted.");
     } catch {
@@ -239,17 +253,9 @@ export function SmartPlaylists({
     if (editor) setEditor({ ...editor, draft });
     setFormError(null);
   };
-  const selected = results && definitions.data?.find((p) => p.id === results.id);
   const localTracks = results?.tracks.filter((track) => isLocalId(track.id)) ?? [];
 
-  const open = (id: string, element: HTMLElement) => {
-    trigger.current = element;
-    if (results?.id === id) closeResults();
-    else {
-      setEditor(null);
-      void loadPage(id);
-    }
-  };
+  const open = (id: string) => navigation.open({ name: "smart-playlist", id });
   const edit = (playlist: SmartPlaylist) => {
     setEditor({ id: playlist.id, draft: { name: playlist.name, rule: { ...playlist.rule } } });
     setFormError(null);
@@ -271,7 +277,7 @@ export function SmartPlaylists({
       )}
       {editor && (
         <form
-          className="smart-editor"
+          className={routeId ? "smart-editor smart-detail-editor" : "smart-editor"}
           ref={editorForm}
           aria-label={editor.id ? "Edit smart playlist" : "New smart playlist"}
           onSubmit={submit}
@@ -370,50 +376,12 @@ export function SmartPlaylists({
           </div>
         </form>
       )}
-      {selected && results && (
+      {selected && confirmedId && results && (
         <section
-          className="smart-results"
-          ref={resultRegion}
-          tabIndex={-1}
+          className="smart-results songs songs-compact"
           aria-label={`${selected.name} results`}
         >
-          <div className="smart-head">
-            <div>
-              <h3>{selected.name}</h3>
-              <p className="muted">{ruleSummary(selected.rule)}</p>
-            </div>
-            <div className="smart-actions">
-              <button
-                type="button"
-                className="chip-btn"
-                disabled={results.pending}
-                onClick={() => void loadPage(selected.id)}
-              >
-                <RetryIcon /> Refresh
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                disabled={busy}
-                aria-label={`Edit ${selected.name}`}
-                onClick={() => edit(selected)}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="chip-btn"
-                disabled={busy}
-                aria-label={`Delete ${selected.name}`}
-                onClick={() => setDecision({ kind: "delete", playlist: selected })}
-              >
-                Delete
-              </button>
-              <button type="button" className="chip-btn" onClick={closeResults}>
-                Close
-              </button>
-            </div>
-          </div>
+          <h2 className="sr-only">Matching songs</h2>
           {results.pending && (
             <p role="status" className="muted">
               Loading matching songs…
@@ -456,34 +424,47 @@ export function SmartPlaylists({
                   Nonlocal matches are shown as saved metadata. Local files can be played here.
                 </p>
               )}
-              <ul className="smart-tracks">
-                {results.tracks.map((track) => (
-                  <li className="smart-track" key={track.id}>
-                    <Cover
-                      src=""
-                      seed={track.id}
-                      fallbackLabel={track.title}
-                      size={44}
-                      radius={6}
-                    />
-                    <span className="smart-info">
-                      <strong>{track.title}</strong>
-                      <span className="muted">{artistNames(track)}</span>
+              <div className="song-grid song-head" aria-hidden="true">
+                <span className="song-num">#</span>
+                <span>Title</span>
+                <span className="song-time">Time</span>
+                <span />
+              </div>
+              <ol className="song-list smart-tracks">
+                {results.tracks.map((track, index) => (
+                  <li className="song-grid song-row smart-track" key={track.id}>
+                    <span className="song-num">{index + 1}</span>
+                    <span className="song-title">
+                      <Cover
+                        src=""
+                        seed={track.id}
+                        fallbackLabel={track.title}
+                        size={40}
+                        radius={4}
+                      />
+                      <span className="track-text">
+                        <span className="track-title ellipsis" title={track.title}>
+                          {track.title}
+                        </span>
+                        <span className="track-artist ellipsis">{artistNames(track)}</span>
+                      </span>
                     </span>
-                    <span className="smart-duration muted">{formatDuration(track.durationMs)}</span>
-                    {isLocalId(track.id) && (
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={`Play local ${track.title}`}
-                        onClick={() => player.play([track], 0, true)}
-                      >
-                        <PlayIcon />
-                      </button>
-                    )}
+                    <span className="song-time">{formatDuration(track.durationMs)}</span>
+                    <span className="smart-result-tools">
+                      {isLocalId(track.id) && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          aria-label={`Play local ${track.title}`}
+                          onClick={() => player.play([track], 0, true)}
+                        >
+                          <PlayIcon />
+                        </button>
+                      )}
+                    </span>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </>
           )}
           {results.nextOffset !== null && !results.pending && !results.error && (
@@ -516,9 +497,88 @@ export function SmartPlaylists({
       />
     </>
   );
+  if (routeId) {
+    return (
+      <>
+        {definitions.isFetching && !selected && (
+          <p role="status" className="muted">
+            Loading smart playlist.
+          </p>
+        )}
+        {!definitions.isFetching && definitions.isSuccess && !selected && (
+          <div className="status">
+            <h1 className="status-title">This smart playlist no longer exists.</h1>
+            <p className="muted">It may have been deleted. Your other playlists are in Library.</p>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => navigation.replace({ name: "library" })}
+            >
+              Go to Library
+            </button>
+          </div>
+        )}
+        {selected && definitions.isSuccess && (
+          <>
+            <header className="detail-head smart-detail-head" ref={resultRegion} tabIndex={-1}>
+              <PlaylistCover
+                covers={[]}
+                songs={results?.tracks.length ?? 0}
+                seed={selected.id}
+                size={208}
+                radius={10}
+              />
+              <div className="detail-text">
+                <span className="detail-kind smart-badge">Smart playlist</span>
+                <h1 className="detail-title playlist-title smart-detail-title">
+                  {selected.name}
+                  <span className="smart-name-indicator" aria-hidden="true">
+                    &#10022;
+                  </span>
+                </h1>
+                <p className="muted">{ruleSummary(selected.rule)}</p>
+              </div>
+            </header>
+            <div className="list-actions smart-page-actions">
+              <button
+                type="button"
+                className="chip-btn"
+                disabled={!confirmedId || !results || results.pending || busy}
+                onClick={() => void loadPage(selected.id)}
+              >
+                <RetryIcon /> Refresh
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                disabled={!confirmedId || busy}
+                aria-label={`Edit ${selected.name}`}
+                onClick={(event) => {
+                  trigger.current = event.currentTarget;
+                  edit(selected);
+                }}
+              >
+                Edit rule
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                disabled={!confirmedId || busy}
+                aria-label={`Delete ${selected.name}`}
+                onClick={() => setDecision({ kind: "delete", playlist: selected })}
+              >
+                Delete
+              </button>
+            </div>
+          </>
+        )}
+        {panel}
+      </>
+    );
+  }
   return (
     <>
-      {render({ items: definitions.data ?? [], choose, open, panel })}
+      {render?.({ items: definitions.data ?? [], choose, open, panel })}
       <dialog
         ref={choiceDialog}
         className="dialog smart-choice"
@@ -538,7 +598,7 @@ export function SmartPlaylists({
           className="smart-choice-option"
           onClick={() => {
             cancelChoice();
-            normal();
+            normal?.();
           }}
         >
           <PlusIcon />

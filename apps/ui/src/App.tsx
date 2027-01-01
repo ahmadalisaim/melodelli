@@ -42,6 +42,7 @@ import { RadioScreen } from "./screens/Radio";
 import { type FocusRequest, SearchScreen } from "./screens/Search";
 import { ServerScreen } from "./screens/Server";
 import { SettingsScreen } from "./screens/Settings";
+import { SmartPlaylists } from "./screens/SmartPlaylists";
 import { StatsScreen } from "./screens/Stats";
 import { StudioScreen } from "./screens/Studio";
 import { FirstTaste, TasteScreen } from "./screens/Taste";
@@ -467,6 +468,8 @@ export function App() {
         return <DownloadedScreen player={player} nowPlaying={nowPlaying} />;
       case "local":
         return <LocalFilesScreen player={player} nowPlaying={nowPlaying} notify={notify} />;
+      case "smart-playlist":
+        return <SmartPlaylists key={route.id} id={route.id} player={player} notify={notify} />;
       case "playlist":
         return (
           <PlaylistScreen

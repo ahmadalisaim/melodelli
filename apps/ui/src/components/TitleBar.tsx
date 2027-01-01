@@ -1,6 +1,7 @@
 import type { Track } from "@melodelli/core";
 import { artistNames } from "../format";
 import { inDesktopApp } from "../platform";
+import { BrandMark } from "./Icons";
 
 const invoke = (cmd: string) =>
   window.__TAURI_INTERNALS__?.invoke(cmd, { label: "main" }).catch(() => {});
@@ -57,38 +58,7 @@ export function TitleBar({ track }: { track: Track | null }) {
           pointerEvents: "none",
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <linearGradient id="tb-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FF557D" />
-              <stop offset="52%" stopColor="#D61F9E" />
-              <stop offset="100%" stopColor="#7613A6" />
-            </linearGradient>
-          </defs>
-          <rect width="100" height="100" rx="24" fill="url(#tb-bg)" />
-          <ellipse
-            cx="24"
-            cy="67"
-            rx="10.5"
-            ry="7.8"
-            transform="rotate(-22 24 67)"
-            fill="#FFFFFF"
-          />
-          <path
-            d="M32 64 L32 28 C32 22, 39 20, 43 25 L54 44 L67 25 C71 20, 78 22, 78 28 L78 58"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="11"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <g stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round">
-            <line x1="45" y1="63" x2="45" y2="68" />
-            <line x1="51" y1="58" x2="51" y2="73" />
-            <line x1="57" y1="61" x2="57" y2="70" />
-            <line x1="63" y1="63" x2="63" y2="68" />
-          </g>
-        </svg>
+        <BrandMark size={16} />
         <span
           style={{
             fontWeight: 600,

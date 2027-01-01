@@ -16,8 +16,8 @@ import {
 } from "@melodelli/ui/components/Icons";
 import favicon from "@melodelli/ui/favicon.svg?url";
 import Analytics from "@vercel/analytics/astro";
-import homeDesktop from "../../../../docs/screenshots/home-desktop.png";
 import homeMobile from "../../../../docs/screenshots/home-mobile.png";
+import homeDesktop from "../../../../docs/screenshots/melodelli-home-desktop.png";
 import playlistMobile from "../../../../docs/screenshots/playlist-mobile.png";
 import { GitHubIcon } from "../components/GitHubIcon";
 import { PlatformIcon } from "../components/PlatformIcon";
@@ -141,10 +141,12 @@ const WAVE = Array.from(
     <header class="band hero" id="top">
       <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
       <svg class="loop-mark" viewBox="0 0 100 100" aria-hidden="true">
-        <path
-          pathLength="1"
-          d="M24 74 C 42 70, 64 52, 66 34 C 67.5 21, 56 16, 50 25 C 43 36, 42 62, 52 74 C 58 81, 68 80, 76 72"
-        />
+        <rect width="100" height="100" rx="25" fill="#0D0B18" />
+        <path pathLength="1" d="M12 62 H18 C24 62 27 52 32 40 C34.5 31.7 36.2 29.5 39.2 40 L47.6 65 Q50 70.7 52.4 65 L60.8 40 C63.8 29.5 65.5 31.7 68 40 C73 52 76 62 82 62 H88" />
+        <g stroke="#A19BF5" stroke-width="7.5" stroke-linecap="round">
+          <line x1="12" y1="62" x2="17.5" y2="62" />
+          <line x1="82.5" y1="62" x2="88" y2="62" />
+        </g>
       </svg>
       <h1 aria-label={TITLE.join(" ")}>
         {
