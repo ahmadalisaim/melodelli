@@ -5,6 +5,7 @@ import { BackIcon } from "./components/Icons";
 import { PhoneDock } from "./components/PhoneDock";
 import { PlayerBar } from "./components/PlayerBar";
 import { QueuePanel } from "./components/QueuePanel";
+import { ResizableSidePane } from "./components/ResizableSidePane";
 import { Sidebar } from "./components/Sidebar";
 import { Spotlight } from "./components/Spotlight";
 import { TitleBar } from "./components/TitleBar";
@@ -104,6 +105,7 @@ export function App() {
     [playingId, paused],
   );
   const [queueOpen, setQueueOpen] = useState(true);
+  const [queueWidth, setQueueWidth] = useState(320);
   const [sideTab, setSideTab] = useState<"queue" | "lyrics">("queue");
   const [npRightTab, setNpRightTab] = useState<"lyrics" | "queue">("lyrics");
   const [npMobileTab, setNpMobileTab] = useState<"song" | "lyrics" | "queue">("song");
@@ -551,7 +553,7 @@ export function App() {
                         )}
                       </main>
                       {queueOpen && (
-                        <aside className="side-pane panel">
+                        <ResizableSidePane width={queueWidth} onResize={setQueueWidth}>
                           <div
                             style={{
                               display: "flex",
@@ -596,7 +598,7 @@ export function App() {
                               <SideLyricsPanel trackId={playingId} audio={player.audio} />
                             )}
                           </div>
-                        </aside>
+                        </ResizableSidePane>
                       )}
                     </div>
                     {showNowPlaying && (

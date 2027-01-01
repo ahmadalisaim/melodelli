@@ -204,6 +204,20 @@ p {
   padding: 0 12px 20px;
 }
 
+/* Keep the brand and footer pinned; only navigation and playlists scroll. */
+.sidebar > .scroll {
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+}
+
+.sidebar > .scroll > * {
+  flex-shrink: 0;
+}
+
+.sidebar > .scroll > button:focus-visible {
+  outline-offset: -2px;
+}
+
 /* The logo goes Home, as in most apps. */
 .sidebar-logo > button {
   display: block;
@@ -333,10 +347,53 @@ p {
   flex-shrink: 0;
 }
 
+.side-pane-layout {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  display: flex;
+}
+
 .side-pane {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.side-pane-resize {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 -8px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.side-pane-resize:focus-visible {
+  outline: none;
+}
+
+.side-pane-resize::after {
+  content: "";
+  width: 3px;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--text-3);
+  opacity: 0.6;
+}
+
+.side-pane-resize:hover::after,
+.side-pane-resize:focus-visible::after,
+.side-pane-resize:active::after {
+  width: 4px;
+  opacity: 1;
+  background: var(--text);
 }
 
 .queue {
@@ -3678,6 +3735,7 @@ p {
 @media (max-width: 900px) {
   .sidebar,
   .sidebar.sidebar-collapsed,
+  .side-pane-layout,
   .side-pane,
   .queue,
   .volume {
