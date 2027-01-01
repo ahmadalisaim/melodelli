@@ -30,6 +30,7 @@ export type Route =
 export type SettingsSection =
   | "general"
   | "sound"
+  | "car"
   | "karaoke"
   | "downloads"
   | "network"
@@ -40,6 +41,7 @@ export type SettingsSection =
 const SETTINGS_SECTIONS: readonly string[] = [
   "general",
   "sound",
+  "car",
   "karaoke",
   "downloads",
   "network",

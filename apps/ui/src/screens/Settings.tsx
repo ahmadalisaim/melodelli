@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { saveAppSettings } from "../api";
 import {
+  CarIcon,
   DownloadIcon,
   InfoIcon,
   KaraokeIcon,
@@ -33,6 +34,7 @@ import {
 import { applyAccent, applyFont, applyTheme } from "../theme";
 import { AboutSettings } from "./AboutSettings";
 import { BackupSettings } from "./BackupSettings";
+import { CarSettings } from "./CarSettings";
 import { DownloadsSettings } from "./DownloadsSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
 import { NetworkSettings } from "./NetworkSettings";
@@ -44,6 +46,7 @@ type Section = { id: SettingsSection; name: string; icon: ReactNode };
 const ALL_SECTIONS: Section[] = [
   { id: "general", name: "General", icon: <SettingsIcon /> },
   { id: "sound", name: "Sound", icon: <SoundIcon /> },
+  { id: "car", name: "In the car", icon: <CarIcon /> },
   { id: "karaoke", name: "Karaoke", icon: <KaraokeIcon /> },
   { id: "downloads", name: "Downloads", icon: <DownloadIcon /> },
   { id: "network", name: "Network", icon: <ServerIcon /> },
@@ -104,6 +107,7 @@ export function SettingsScreen({ section, player }: Props) {
             </>
           )}
           {shown === "sound" && <SoundSettings />}
+          {shown === "car" && <CarSettings />}
           {shown === "karaoke" && <KaraokeSettings />}
           {shown === "downloads" && <DownloadsSettings />}
           {shown === "network" && <NetworkSettings />}

@@ -1,5 +1,5 @@
 import { current } from "@melodelli/core";
-import { useEffect, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { artistNames } from "../format";
 import { useCast } from "../player/castStore";
 import { useAudioState } from "../player/useAudioState";
@@ -40,12 +40,27 @@ type Props = {
   onOpenNowPlaying: () => void;
 };
 
+const DOCK_TABS = ["home", "explore", "search", "library"] as const;
+type DockTab = (typeof DOCK_TABS)[number];
+
 /**
  * At phone width, in place of the sidebar and the player bar: the song playing, docked above four
  * tabs at the bottom, inside thumb reach. Hidden on wider screens by CSS.
  */
 export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props) {
   const [folded, setFolded] = useState(false);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const indRef = useRef<HTMLSpanElement>(null);
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    pointerId: number;
+    startX: number;
+    offsetX: number;
+    slotWidth: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
 
   // Unfold whenever the user navigates to a new screen.
   // biome-ignore lint/correctness/useExhaustiveDependencies: route.name intentionally triggers unfold
@@ -95,17 +110,132 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
     return () => main.removeEventListener("scroll", onScroll);
   }, []);
 
-  const tab = (name: "home" | "explore" | "search" | "library") =>
-    (name === "library" ? IN_LIBRARY.has(route.name) : route.name === name) ? "page" : undefined;
+  const activeTab: DockTab = IN_LIBRARY.has(route.name)
+    ? "library"
+    : route.name === "explore" || route.name === "search"
+      ? route.name
+      : "home";
+  const activeIdx = DOCK_TABS.indexOf(activeTab);
+
+  // Keep the indicator aligned whenever activeIdx changes or drag ends.
+  useEffect(() => {
+    const ind = indRef.current;
+    if (!ind || dragRef.current?.moved) return;
+    ind.style.transition = "";
+    ind.style.transform = `translateX(${activeIdx * 100}%)`;
+  }, [activeIdx]);
+
+  const onNavPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!nav || !ind) return;
+    const rect = nav.getBoundingClientRect();
+    const innerWidth = Math.max(1, rect.width - 8);
+    const slotWidth = innerWidth / DOCK_TABS.length;
+    const currentLeft = activeIdx * slotWidth;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      offsetX: currentLeft,
+      slotWidth,
+    };
+    suppressClickRef.current = false;
+  };
+
+  const onNavPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!drag || !drag.active || e.pointerId !== drag.pointerId || !nav || !ind) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 6) return;
+      drag.moved = true;
+      suppressClickRef.current = true;
+      nav.setPointerCapture(e.pointerId);
+      // Anchor indicator under the finger if user started away from the active tab.
+      const rect = nav.getBoundingClientRect();
+      const pointerInTrack = e.clientX - rect.left - 4;
+      drag.offsetX = Math.max(
+        0,
+        Math.min(drag.slotWidth * (DOCK_TABS.length - 1), pointerInTrack - drag.slotWidth / 2),
+      );
+      drag.startX = e.clientX;
+      nav.classList.add("dock-dragging");
+      ind.style.transition = "none";
+    }
+    const nextDx = e.clientX - drag.startX;
+    const maxLeft = drag.slotWidth * (DOCK_TABS.length - 1);
+    const x = Math.max(0, Math.min(maxLeft, drag.offsetX + nextDx));
+    ind.style.transform = `translateX(${x}px)`;
+    const idx = Math.max(0, Math.min(DOCK_TABS.length - 1, Math.round(x / drag.slotWidth)));
+    setHoverIdx((prev) => (prev === idx ? prev : idx));
+  };
+
+  const finishDrag = (e: ReactPointerEvent<HTMLElement>, commit: boolean) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!drag || !drag.active || e.pointerId !== drag.pointerId) return;
+    const moved = drag.moved;
+    const dx = e.clientX - drag.startX;
+    const maxLeft = drag.slotWidth * (DOCK_TABS.length - 1);
+    const x = Math.max(0, Math.min(maxLeft, drag.offsetX + dx));
+    const targetIdx = Math.max(0, Math.min(DOCK_TABS.length - 1, Math.round(x / drag.slotWidth)));
+    dragRef.current = null;
+    if (nav) {
+      nav.classList.remove("dock-dragging");
+      if (moved && nav.hasPointerCapture(e.pointerId)) nav.releasePointerCapture(e.pointerId);
+    }
+    setHoverIdx(null);
+    if (ind) {
+      ind.style.transition = "";
+      ind.style.transform = `translateX(${(commit && moved ? targetIdx : activeIdx) * 100}%)`;
+    }
+    if (commit && moved) {
+      const targetTab = DOCK_TABS[targetIdx];
+      if (targetTab && targetTab !== activeTab) onNavigate({ name: targetTab });
+    }
+  };
+
+  const tab = (name: DockTab) => (activeTab === name ? "page" : undefined);
+  const clickTab = (name: DockTab) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    onNavigate({ name });
+  };
+  const lit = (idx: number, name: DockTab) =>
+    hoverIdx !== null ? hoverIdx === idx : activeTab === name;
+
   return (
     <div className={`dock${folded ? " dock-folded" : ""}`}>
       <MiniBar player={player} onOpen={onOpenNowPlaying} />
-      <nav className="dock-tabs" aria-label="Main">
+      <nav
+        ref={navRef}
+        className="dock-tabs"
+        aria-label="Main"
+        onPointerDown={onNavPointerDown}
+        onPointerMove={onNavPointerMove}
+        onPointerUp={(e) => finishDrag(e, true)}
+        onPointerCancel={(e) => finishDrag(e, false)}
+      >
+        <span
+          ref={indRef}
+          className="dock-indicator"
+          aria-hidden="true"
+          style={{ transform: `translateX(${activeIdx * 100}%)` }}
+        />
         <button
           type="button"
           className="dock-tab"
           aria-current={tab("home")}
-          onClick={() => onNavigate({ name: "home" })}
+          data-lit={lit(0, "home") || undefined}
+          onClick={() => clickTab("home")}
         >
           <HomeIcon />
           Home
@@ -114,7 +244,8 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
           type="button"
           className="dock-tab"
           aria-current={tab("explore")}
-          onClick={() => onNavigate({ name: "explore" })}
+          data-lit={lit(1, "explore") || undefined}
+          onClick={() => clickTab("explore")}
         >
           <ExploreIcon />
           Explore
@@ -123,7 +254,8 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
           type="button"
           className="dock-tab"
           aria-current={tab("search")}
-          onClick={() => onNavigate({ name: "search" })}
+          data-lit={lit(2, "search") || undefined}
+          onClick={() => clickTab("search")}
         >
           <SearchIcon />
           Search
@@ -132,7 +264,8 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
           type="button"
           className="dock-tab"
           aria-current={tab("library")}
-          onClick={() => onNavigate({ name: "library" })}
+          data-lit={lit(3, "library") || undefined}
+          onClick={() => clickTab("library")}
         >
           <LibraryIcon />
           Library

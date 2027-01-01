@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { resolveDoh } from "../api";
+import { useNavigation } from "../route";
 
 type DnsProvider = "system" | "cloudflare" | "google";
 
@@ -30,6 +31,7 @@ function loadProxy(): string {
 }
 
 export function NetworkSettings() {
+  const navigation = useNavigation();
   const [dns, setDns] = useState<DnsProvider>(loadDns);
   const [proxy, setProxy] = useState<string>(loadProxy);
   const [dohMsg, setDohMsg] = useState<string | null>(null);
@@ -132,6 +134,24 @@ export function NetworkSettings() {
           </button>
         </div>
         {proxyMsg && <p className="hint">{proxyMsg}</p>}
+      </section>
+
+      <section className="sound-section" aria-labelledby="server-title">
+        <div className="settings-row" style={{ borderTop: 0, padding: 0 }}>
+          <span className="track-text">
+            <h3 id="server-title" className="sound-label">
+              Personal server
+            </h3>
+            <span className="hint">Connect Navidrome or any Subsonic server for lossless play</span>
+          </span>
+          <button
+            type="button"
+            className="setting-btn"
+            onClick={() => navigation.open({ name: "server" })}
+          >
+            Configure
+          </button>
+        </div>
       </section>
     </>
   );

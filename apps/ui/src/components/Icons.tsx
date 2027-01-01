@@ -356,6 +356,14 @@ export const ServerIcon = () => (
   </Stroke>
 );
 
+export const CarIcon = () => (
+  <Stroke>
+    <path d="M5 17H3v-5l2-5h14l2 5v5h-2" />
+    <path d="M5 17a2 2 0 1 0 4 0m6 0a2 2 0 1 0 4 0" />
+    <path d="M9 17h6M3 12h18" />
+  </Stroke>
+);
+
 export const StudioIcon = () => (
   <Stroke>
     <line x1="4" y1="6" x2="20" y2="6" />

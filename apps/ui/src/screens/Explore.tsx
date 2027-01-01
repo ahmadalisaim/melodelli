@@ -48,8 +48,10 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
       <section
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(135px, 100%), 1fr))",
           gap: 10,
+          width: "100%",
+          minWidth: 0,
         }}
       >
         {[
@@ -74,11 +76,6 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
             sub: "EQ, AutoEq & DSP moods",
             action: () => onNavigate({ name: "studio" }),
           },
-          {
-            title: "Personal server",
-            sub: "Subsonic / Navidrome",
-            action: () => onNavigate({ name: "server" }),
-          },
         ].map((card) => (
           <button
             key={card.title}
@@ -94,6 +91,7 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
               cursor: "pointer",
               display: "grid",
               gap: 4,
+              minWidth: 0,
             }}
           >
             <span style={{ fontWeight: 650, fontSize: 15 }}>{card.title}</span>
@@ -164,13 +162,15 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
           )}
 
           {explore.data.newReleases.length > 0 && (
-            <section style={{ display: "grid", gap: 12 }}>
+            <section style={{ display: "grid", gap: 12, minWidth: 0 }}>
               <h2 style={{ margin: 0, fontSize: 20 }}>New albums &amp; singles</h2>
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(130px, 45%), 1fr))",
                   gap: 14,
+                  width: "100%",
+                  minWidth: 0,
                 }}
               >
                 {explore.data.newReleases.slice(0, 12).map((a) => (
@@ -187,6 +187,7 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
                       cursor: "pointer",
                       display: "grid",
                       gap: 6,
+                      minWidth: 0,
                     }}
                   >
                     {a.artworkUrl && (
@@ -210,13 +211,18 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
           )}
 
           {explore.data.moods.map((section) => (
-            <section key={section.title || "moods"} style={{ display: "grid", gap: 12 }}>
+            <section
+              key={section.title || "moods"}
+              style={{ display: "grid", gap: 12, minWidth: 0 }}
+            >
               <h2 style={{ margin: 0, fontSize: 20 }}>{section.title || "Moods & genres"}</h2>
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(130px, 45%), 1fr))",
                   gap: 10,
+                  width: "100%",
+                  minWidth: 0,
                 }}
               >
                 {section.items.map((item) => (
@@ -242,6 +248,10 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
                       fontSize: 13.5,
                       textAlign: "left",
                       cursor: "pointer",
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {item.title}
@@ -252,13 +262,15 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
           ))}
 
           {explore.data.shelves.map((shelf) => (
-            <section key={shelf.title} style={{ display: "grid", gap: 12 }}>
+            <section key={shelf.title} style={{ display: "grid", gap: 12, minWidth: 0 }}>
               <h2 style={{ margin: 0, fontSize: 20 }}>{shelf.title}</h2>
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(130px, 45%), 1fr))",
                   gap: 14,
+                  width: "100%",
+                  minWidth: 0,
                 }}
               >
                 {shelf.items.slice(0, 12).map((card) => (
@@ -275,6 +287,7 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
                       cursor: "pointer",
                       display: "grid",
                       gap: 6,
+                      minWidth: 0,
                     }}
                   >
                     {card.artworkUrl && (
