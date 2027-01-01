@@ -447,7 +447,12 @@ export function App() {
                             Back
                           </button>
                         )}
-                        {screen()}
+                        <div
+                          key={`${route.name}:${"id" in route ? route.id : ""}`}
+                          className="screen-enter"
+                        >
+                          {screen()}
+                        </div>
                       </main>
                       {queueOpen && (
                         <aside className="side-pane panel">

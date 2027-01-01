@@ -362,6 +362,17 @@ export class Output extends EventTarget {
     update();
     const unsubscribe = subscribe(update);
     const unsubscribeKaraoke = subscribeKaraoke(() => this.applyKaraoke());
+    const onVis = () => {
+      if (
+        document.visibilityState === "visible" &&
+        !this.paused &&
+        this.graph &&
+        this.graph.ctx.state === "suspended"
+      ) {
+        this.graph.ctx.resume().catch(() => {});
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     followSpot(() => ({
       seconds: this.currentTime,
       playing: !this.paused,
@@ -370,6 +381,7 @@ export class Output extends EventTarget {
     return () => {
       unsubscribe();
       unsubscribeKaraoke();
+      document.removeEventListener("visibilitychange", onVis);
       this.applySleep({ kind: "off" });
     };
   }
@@ -378,7 +390,9 @@ export class Output extends EventTarget {
 
   private build(): Graph {
     if (this.graph) return this.graph;
-    const ctx = new AudioContext();
+    // Use "playback" latency hint so Android/desktop WebView allocates a larger audio buffer
+    // that survives app switching and screen lock/unlock without underrun stutters or hiss.
+    const ctx = new AudioContext({ latencyHint: "playback" });
     const gain = () => ctx.createGain();
     const eq = BANDS.map((hz, i) => {
       const filter = ctx.createBiquadFilter();

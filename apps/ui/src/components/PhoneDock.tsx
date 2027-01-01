@@ -47,12 +47,20 @@ type Props = {
 export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props) {
   const [folded, setFolded] = useState(false);
 
+  // Unfold whenever the user navigates to a new screen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: route.name intentionally triggers unfold
+  useEffect(() => {
+    setFolded(false);
+  }, [route.name]);
+
   useEffect(() => {
     const main = document.querySelector<HTMLElement>(".main");
     if (!main) return;
     let lastY = main.scrollTop;
     let accum = 0;
+    let lockUntil = 0;
     const onScroll = () => {
+      const now = performance.now();
       const y = main.scrollTop;
       const dy = y - lastY;
       lastY = y;
@@ -61,10 +69,27 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
         setFolded(false);
         return;
       }
+      // Ignore overscroll/bounce at the very bottom so fast flings can never oscillate the pill.
+      const maxScroll = Math.max(0, main.scrollHeight - main.clientHeight);
+      if (maxScroll > 0 && y >= maxScroll - 28) {
+        accum = 0;
+        return;
+      }
+      if (now < lockUntil) {
+        accum = 0;
+        return;
+      }
       if (Math.sign(dy) !== Math.sign(accum)) accum = 0;
       accum += dy;
-      if (accum > 28) setFolded(true);
-      else if (accum < -18) setFolded(false);
+      if (accum > 32) {
+        accum = 0;
+        lockUntil = now + 320;
+        setFolded(true);
+      } else if (accum < -22) {
+        accum = 0;
+        lockUntil = now + 320;
+        setFolded(false);
+      }
     };
     main.addEventListener("scroll", onScroll, { passive: true });
     return () => main.removeEventListener("scroll", onScroll);

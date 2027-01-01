@@ -27,6 +27,17 @@
   border-top: 0;
 }
 
+@keyframes np-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .np {
   --np-tint: 0 8%;
   /* Dark in both themes: its background is a dark shade of the cover's colour. styles.css declares
@@ -40,6 +51,7 @@
   flex-direction: column;
   overflow: hidden;
   background: transparent;
+  animation: np-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Named with .np to win over .icon-btn, whose position kept the button in the page's flow. */

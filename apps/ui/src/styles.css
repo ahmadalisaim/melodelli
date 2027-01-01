@@ -217,6 +217,62 @@ p {
   font-weight: 700;
 }
 
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.screen-enter {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  min-width: 0;
+  animation: screen-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile press feedback across interactive surfaces for native-feeling responsiveness. */
+.tile-wrap,
+.made-song,
+.card,
+.artist-tile,
+.track-row,
+.dock-tab,
+.dock-player,
+.ctrl-tile,
+.cast-row,
+.pill-btn,
+.np-chip,
+.np-nav-tab {
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.tile-wrap:active,
+.made-song:active,
+.card:active,
+.artist-tile:active,
+.track-row:active,
+.ctrl-tile:active,
+.cast-row:active {
+  transform: scale(0.98);
+}
+
+.dock-tab:active,
+.pill-btn:active,
+.np-chip:active,
+.np-nav-tab:active {
+  transform: scale(0.94);
+}
+
 .main {
   flex: 999 1 560px;
   min-width: 0;
@@ -3536,29 +3592,39 @@ p {
     display: none;
   }
 
+  .main {
+    padding-bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+
+  /* Fixed overlay dock so folding/unfolding NEVER resizes .main (prevents bottom-scroll loop). */
   .dock {
     display: block;
-    position: relative;
-    flex: none;
-    height: calc(128px + env(safe-area-inset-bottom));
-    background: linear-gradient(to top, var(--bg) 30%, transparent 100%);
-    transition: height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    height: calc(134px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg) 28%, transparent 100%);
   }
 
   .dock.dock-folded {
-    height: calc(70px + env(safe-area-inset-bottom));
+    height: calc(134px + env(safe-area-inset-bottom));
   }
 
   /* Smooth absolute-positioned transition so both pills glide continuously without snapping. */
   .dock-player,
   .dock-tabs {
     position: absolute;
+    pointer-events: auto;
+    will-change: bottom, left, width;
     transition:
-      bottom 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      left 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      width 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      height 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      padding 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      bottom 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      left 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dock-tabs {
