@@ -32,7 +32,7 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
   };
 
   return (
-    <div className="screen" style={{ padding: "24px 28px 40px", display: "grid", gap: 28 }}>
+    <div className="screen" style={{ padding: "4px 0 32px", display: "grid", gap: 24, minWidth: 0 }}>
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Explore</h1>
@@ -45,8 +45,8 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
       <section
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-          gap: 12,
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))",
+          gap: 10,
         }}
       >
         {[
