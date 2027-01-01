@@ -23,7 +23,7 @@ export function LikedScreen({ player, nowPlaying }: Props) {
 
   return (
     <>
-      <header className="detail-head">
+      <header className="detail-head liked-head">
         <LikedCover size={208} radius={10} />
         <div className="detail-text">
           <span className="detail-kind">Playlist</span>
@@ -32,7 +32,7 @@ export function LikedScreen({ player, nowPlaying }: Props) {
         </div>
       </header>
 
-      <div className="list-actions">
+      <div className="list-actions liked-actions">
         <ListPlayButton player={player} tracks={tracks} name={LIKED_NAME} loop />
         <ShufflePlayButton player={player} tracks={tracks} name={LIKED_NAME} />
         <ListDownloadButton tracks={tracks} name={LIKED_NAME} />

@@ -3745,9 +3745,9 @@ p {
   /* Edge to edge: a phone has no room for gaps between panels. The small viewport height keeps
      the dock above the browser's own toolbar. */
   .shell {
-    height: 100dvh;
+    height: var(--mobile-visual-height, 100dvh);
     min-height: 0;
-    padding: env(safe-area-inset-top) 0 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     gap: 0;
   }
 
@@ -3767,15 +3767,17 @@ p {
   }
 
   .main {
-    padding-bottom: calc(144px + env(safe-area-inset-bottom));
+    /* Reserve room for the original expanded dock even when it folds. */
+    padding-bottom: calc(154px + env(safe-area-inset-bottom));
+    scroll-padding-block-end: calc(154px + env(safe-area-inset-bottom));
   }
 
   /* Fixed overlay dock so folding/unfolding NEVER resizes .main (prevents bottom-scroll loop). */
   .dock {
     display: block;
     position: fixed;
-    left: 0;
-    right: 0;
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
     bottom: 0;
     z-index: 40;
     height: calc(134px + env(safe-area-inset-bottom));
@@ -3937,6 +3939,86 @@ p {
   .playlist-title,
   .fresh-name {
     font-size: 30px;
+  }
+}
+
+/* The compact liked-song header is specific to phones; desktop and other detail screens stay as they are. */
+@media (max-width: 600px) {
+  .detail-head.liked-head {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .liked-head > .pl-cover-liked {
+    width: 72px !important;
+    height: 72px !important;
+    flex: none;
+  }
+
+  .liked-head > .pl-cover-liked svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .liked-head .detail-text {
+    gap: 4px;
+  }
+
+  .liked-head .detail-title {
+    font-size: 24px;
+  }
+
+  .liked-actions {
+    gap: 8px;
+  }
+
+  .liked-actions > .grow {
+    display: none;
+  }
+
+  .liked-actions > .find-box {
+    flex: 1 0 100%;
+  }
+
+  .liked-actions .find-input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .liked-actions > .list-dl {
+    min-width: 44px;
+    max-width: calc(100% - 156px);
+    justify-content: center;
+  }
+
+  .liked-actions .list-dl > svg {
+    flex: none;
+  }
+
+  .liked-actions .list-dl > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .main:has(.liked-head) .screen-enter {
+    gap: 24px;
+  }
+}
+
+/* Free vertical space when the phone's text keyboard is active. The main view is
+   sized against the visual viewport if the browser leaves its layout viewport unresized. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .shell:has(.main :is(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]):focus) .dock {
+    display: none;
+  }
+
+  .main:has(:is(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]):focus) {
+    padding-bottom: 20px;
+    scroll-padding-block-end: 20px;
   }
 }
 

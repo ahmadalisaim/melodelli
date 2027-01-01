@@ -110,6 +110,37 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
     return () => main.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Chromium can resize the layout viewport for the keyboard. In browsers that only
+  // resize the visual viewport, use its height while editing instead. Ignore pinch zoom.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const shell = document.querySelector<HTMLElement>(".shell");
+    if (!viewport || !shell) return;
+    const update = () => {
+      const editing = document.activeElement?.matches(
+        'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]',
+      );
+      if (
+        editing &&
+        viewport.scale === 1 &&
+        viewport.height < window.innerHeight - 80
+      ) {
+        shell.style.setProperty("--mobile-visual-height", `${Math.round(viewport.height)}px`);
+      } else {
+        shell.style.removeProperty("--mobile-visual-height");
+      }
+    };
+    viewport.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      shell.style.removeProperty("--mobile-visual-height");
+    };
+  }, []);
+
   const activeTab: DockTab = IN_LIBRARY.has(route.name)
     ? "library"
     : route.name === "explore" || route.name === "search"
