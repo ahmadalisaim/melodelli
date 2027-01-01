@@ -1,146 +1,123 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CarIcon } from "../components/Icons";
 import { inAndroidApp } from "../platform";
-
-const CAR_BLUETOOTH_KEY = "melodelli.car.bluetooth";
-const CAR_MANUAL_KEY = "melodelli.car.manual";
-const CAR_RESUME_KEY = "melodelli.car.resume";
-const CAR_SOUND_KEY = "melodelli.car.sound";
+import { type CarConnection, parseCarConnection } from "./carConnection";
+import "./carSettings.css";
 
 const SOUND_PROFILES = ["Same as usual", "Warm & Full", "Vocal Boost", "Bass Lift", "Flat"];
 
-function loadBool(key: string, fallback: boolean): boolean {
+function readCarConnection(): CarConnection {
+  if (!inAndroidApp) return { state: "unavailable" };
   try {
-    const val = localStorage.getItem(key);
-    return val === null ? fallback : val === "1";
+    const bridge: unknown = window.LooptoneAndroid;
+    if (
+      typeof bridge === "object" &&
+      bridge !== null &&
+      "carStatus" in bridge &&
+      typeof bridge.carStatus === "function"
+    ) {
+      return parseCarConnection(bridge.carStatus());
+    }
   } catch {
-    return fallback;
+    // Older Android builds and unavailable bridge calls are not car connections.
   }
+  return { state: "unavailable" };
 }
 
-function saveBool(key: string, value: boolean) {
-  try {
-    localStorage.setItem(key, value ? "1" : "0");
-  } catch {
-    // ignore storage errors
-  }
+function useCarConnection(): CarConnection {
+  const [connection, setConnection] = useState<CarConnection>({ state: "checking" });
+  useEffect(() => {
+    if (!inAndroidApp) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const stop = () => {
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+    };
+    const refresh = () => setConnection(readCarConnection());
+    const updateVisibility = () => {
+      stop();
+      if (document.visibilityState === "hidden") return;
+      refresh();
+      timer = setInterval(refresh, 2000);
+    };
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, []);
+  return connection;
 }
 
-function loadSound(): string {
-  try {
-    return localStorage.getItem(CAR_SOUND_KEY) ?? "Same as usual";
-  } catch {
-    return "Same as usual";
-  }
-}
-
-function saveSound(value: string) {
-  try {
-    localStorage.setItem(CAR_SOUND_KEY, value);
-  } catch {
-    // ignore storage errors
-  }
-}
-
+/** Android car capabilities are reported by the native bridge, not by stored UI toggles. */
 export function CarSettings() {
-  const [bluetoothCar, setBluetoothCar] = useState(() => loadBool(CAR_BLUETOOTH_KEY, true));
-  const [manualCar, setManualCar] = useState(() => loadBool(CAR_MANUAL_KEY, false));
-  const [resumePlayback, setResumePlayback] = useState(() => loadBool(CAR_RESUME_KEY, true));
-  const [carSound, setCarSound] = useState(loadSound);
-
-  const toggleBluetooth = () => {
-    const next = !bluetoothCar;
-    setBluetoothCar(next);
-    saveBool(CAR_BLUETOOTH_KEY, next);
-  };
-
-  const toggleManual = () => {
-    const next = !manualCar;
-    setManualCar(next);
-    saveBool(CAR_MANUAL_KEY, next);
-  };
-
-  const toggleResume = () => {
-    const next = !resumePlayback;
-    setResumePlayback(next);
-    saveBool(CAR_RESUME_KEY, next);
-  };
-
-  const pickSound = (profile: string) => {
-    setCarSound(profile);
-    saveSound(profile);
-  };
+  const connection = useCarConnection();
+  if (!inAndroidApp) return null;
+  const available = connection.state === "available";
+  const connected = available && connection.connected === true;
+  const status =
+    connection.state === "checking"
+      ? "Checking Android Auto…"
+      : !available
+        ? "Android Auto unavailable"
+        : connected
+          ? "Android Auto connected"
+          : connection.connected === false
+            ? "Android Auto not connected"
+            : "Android Auto local-file support (preview)";
+  const explanation =
+    connection.state === "checking"
+      ? "Waiting for the Android app to report its car capabilities."
+      : !available
+        ? "This Android build does not report a working car integration."
+        : connection.connected === null
+          ? "Android Auto media service detected. This build cannot reliably report whether a car is connected."
+          : "Status reported by the Android app. Only indexed local library items are supported.";
 
   return (
-    <>
+    <div className="car-settings">
       <section className="sound-section" aria-labelledby="car-mode-title">
         <h3 id="car-mode-title" className="sound-label">
           Car mode
         </h3>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            padding: "14px 16px",
-            borderRadius: 12,
-            background: "var(--surface)",
-            border: "1px solid var(--line)",
-            marginTop: 8,
-          }}
-        >
-          <span
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: "50%",
-              display: "grid",
-              placeItems: "center",
-              background: manualCar
-                ? "color-mix(in srgb, var(--pink) 22%, transparent)"
-                : "var(--hover)",
-              color: manualCar ? "var(--pink)" : "var(--text)",
-              flexShrink: 0,
-            }}
-          >
+        <div className="car-status" role="status">
+          <span className="car-status-icon" data-connected={connected || undefined}>
             <CarIcon />
           </span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 650, fontSize: 15 }}>
-              {manualCar ? "Manual car mode active" : "No car detected"}
-            </div>
-            <div className="hint" style={{ marginTop: 2 }}>
-              Android Auto connects automatically.
-            </div>
+          <div className="car-status-text">
+            <div className="car-status-title">{status}</div>
+            <p className="hint">{explanation}</p>
+            {available && connection.ready !== null && (
+              <p className="hint">
+                {connection.ready
+                  ? "The phone app’s player is ready."
+                  : "Open Melodelli on your phone to make the player ready."}
+              </p>
+            )}
+            {available && connection.localTracks !== null && (
+              <p className="hint">
+                {connection.localTracks === 0
+                  ? "No indexed files loaded by the car browser yet."
+                  : `${connection.localTracks} indexed local ${connection.localTracks === 1 ? "track" : "tracks"}.`}
+              </p>
+            )}
           </div>
         </div>
 
-        {inAndroidApp && (
-          <button
-            type="button"
-            className="autoplay-toggle settings-toggle"
-            aria-pressed={bluetoothCar}
-            onClick={toggleBluetooth}
-          >
-            <span className="track-text">
-              <span className="track-title">Detect Bluetooth car audio</span>
-              <span className="hint">
-                Only devices identified as car kits. Nearby devices access may be required.
-              </span>
+        <button type="button" className="autoplay-toggle settings-toggle" disabled>
+          <span className="track-text">
+            <span className="track-title">Detect Bluetooth car audio</span>
+            <span className="hint">
+              Automatic Bluetooth car detection is not supported in this build.
             </span>
-            <span className="switch" aria-hidden="true" />
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="autoplay-toggle settings-toggle"
-          aria-pressed={manualCar}
-          onClick={toggleManual}
-        >
+          </span>
+          <span className="switch" aria-hidden="true" />
+        </button>
+        <button type="button" className="autoplay-toggle settings-toggle" disabled>
           <span className="track-text">
             <span className="track-title">Manual car mode</span>
-            <span className="hint">Use car settings until switched off or the app restarts.</span>
+            <span className="hint">Manual car mode is not supported in this build.</span>
           </span>
           <span className="switch" aria-hidden="true" />
         </button>
@@ -150,37 +127,26 @@ export function CarSettings() {
         <h3 id="car-playback-title" className="sound-label">
           Playback
         </h3>
-        <div style={{ marginTop: 8 }}>
-          <div className="track-title" style={{ fontSize: 14, marginBottom: 4 }}>
-            Sound in the car
-          </div>
-          <p className="hint" style={{ marginBottom: 10 }}>
-            Switches with the car, and back when you leave.
+        <div className="car-profile">
+          <div className="track-title">Sound in the car</div>
+          <p className="hint">
+            Automatic car sound profiles and restoring your usual sound are not supported in this
+            build.
           </p>
-          <fieldset className="sound-chips" aria-label="Sound in the car">
+          <fieldset className="sound-chips" aria-label="Sound in the car" disabled>
             {SOUND_PROFILES.map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={carSound === name}
-                onClick={() => pickSound(name)}
-              >
+              <button key={name} type="button">
                 {name}
               </button>
             ))}
           </fieldset>
         </div>
-
-        <button
-          type="button"
-          className="autoplay-toggle settings-toggle"
-          aria-pressed={resumePlayback}
-          onClick={toggleResume}
-          style={{ marginTop: 12 }}
-        >
+        <button type="button" className="autoplay-toggle settings-toggle" disabled>
           <span className="track-text">
             <span className="track-title">Resume playback in the car</span>
-            <span className="hint">Starts the last song when the car connects.</span>
+            <span className="hint">
+              Automatic resume on car connection is not supported in this build.
+            </span>
           </span>
           <span className="switch" aria-hidden="true" />
         </button>
@@ -190,11 +156,12 @@ export function CarSettings() {
         <h3 id="android-auto-title" className="sound-label">
           Android Auto
         </h3>
-        <p className="hint" style={{ marginTop: 6, lineHeight: 1.55 }}>
-          While parked, open Android Auto settings on your phone. Choose Customise launcher and
-          select Melodelli. If your car only supports audio, use Bluetooth or manual car mode.
+        <p className="hint car-auto-help">
+          {available
+            ? "While parked, check the Android Auto launcher on your phone. Melodelli must be open and its player ready for supported local-library controls to work. A car or official head-unit simulator is needed to verify the connection."
+            : "Android Auto launcher and playback support are unavailable. Car settings alone do not enable Android Auto."}
         </p>
       </section>
-    </>
+    </div>
   );
 }

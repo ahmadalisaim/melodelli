@@ -1,6 +1,6 @@
 import { type AudioQuality, REGIONS } from "@melodelli/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { saveAppSettings } from "../api";
 import {
   CarIcon,
@@ -34,7 +34,6 @@ import {
 import { applyAccent, applyFont, applyTheme } from "../theme";
 import { AboutSettings } from "./AboutSettings";
 import { BackupSettings } from "./BackupSettings";
-import { CarSettings } from "./CarSettings";
 import { DownloadsSettings } from "./DownloadsSettings";
 import { IntegrationsSettings } from "./IntegrationsSettings";
 import { NetworkSettings } from "./NetworkSettings";
@@ -54,7 +53,12 @@ const ALL_SECTIONS: Section[] = [
   { id: "updates", name: "Updates", icon: <UpdateIcon /> },
   { id: "about", name: "About", icon: <InfoIcon /> },
 ];
-const SECTIONS = ALL_SECTIONS.filter((s) => !(inAndroidApp && s.id === "karaoke"));
+const SECTIONS = ALL_SECTIONS.filter(
+  (s) => !(inAndroidApp && s.id === "karaoke") && (inAndroidApp || s.id !== "car"),
+);
+const CarSettings = lazy(() =>
+  import("./CarSettings").then(({ CarSettings }) => ({ default: CarSettings })),
+);
 
 /** Matches the phone layout in styles.css: one column, the dock at the bottom. */
 const PHONE = "(max-width: 900px)";
@@ -67,7 +71,12 @@ type Props = { section: SettingsSection | undefined; player: Player };
  */
 export function SettingsScreen({ section, player }: Props) {
   const navigation = useNavigation();
-  const shown = section ?? SECTIONS[0]?.id ?? "general";
+  const carUnavailable = section === "car" && !inAndroidApp;
+  const availableSection = carUnavailable ? undefined : section;
+  const shown = availableSection ?? SECTIONS[0]?.id ?? "general";
+  useEffect(() => {
+    if (carUnavailable) navigation.replace({ name: "settings" });
+  }, [carUnavailable, navigation]);
   const name = SECTIONS.find((s) => s.id === shown)?.name;
 
   const open = (id: SettingsSection) => {
@@ -76,7 +85,7 @@ export function SettingsScreen({ section, player }: Props) {
   };
 
   return (
-    <div className="settings" data-open={section ? "section" : "list"}>
+    <div className="settings" data-open={availableSection ? "section" : "list"}>
       <nav className="settings-list" aria-label="Settings">
         <h1 className="library-title">Settings</h1>
         {SECTIONS.map((s) => (
@@ -107,7 +116,17 @@ export function SettingsScreen({ section, player }: Props) {
             </>
           )}
           {shown === "sound" && <SoundSettings />}
-          {shown === "car" && <CarSettings />}
+          {inAndroidApp && shown === "car" && (
+            <Suspense
+              fallback={
+                <p role="status" className="hint">
+                  Loading car settings…
+                </p>
+              }
+            >
+              <CarSettings />
+            </Suspense>
+          )}
           {shown === "karaoke" && <KaraokeSettings />}
           {shown === "downloads" && <DownloadsSettings />}
           {shown === "network" && <NetworkSettings />}
