@@ -14,9 +14,16 @@ import { AddToPlaylist } from "../components/AddToPlaylist";
 import { CastButton, ControlsButton } from "../components/ControlsPopover";
 import { Cover } from "../components/Cover";
 import { DownloadButton, DownloadItem } from "../components/DownloadButton";
-import { CheckIcon, ChevronDownIcon } from "../components/Icons";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  HomeIcon,
+  NoteIcon,
+  QueueIcon,
+} from "../components/Icons";
 import { KaraokeButton } from "../components/Karaoke";
 import { LikeButton } from "../components/LikeButton";
+import { QueuePanel } from "../components/QueuePanel";
 import { artistNames, formatDuration } from "../format";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
@@ -25,10 +32,23 @@ import { LyricsPanel, LyricsStrip } from "./LyricsPanel";
 import { SongVideo } from "./SongVideo";
 import "./nowPlaying.css";
 
-type Props = { player: Player; onClose: () => void };
+type Props = {
+  player: Player;
+  onClose: () => void;
+  /** Desktop side tab sync: when the user toggles Queue in PlayerBar while Now Playing is open. */
+  rightTab?: "lyrics" | "queue";
+  onRightTab?: (tab: "lyrics" | "queue") => void;
+};
 
-/** The full-window view of the song that plays: big cover, its upload, and its lyrics. */
-export function NowPlaying({ player, onClose }: Props) {
+const LyricsTabIcon = () => (
+  <svg className="ic" viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+    <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+    <path d="M7.5 9h9M7.5 12.5h5" />
+  </svg>
+);
+
+/** The full-window view of the song that plays: big cover, its upload, its lyrics, and its queue. */
+export function NowPlaying({ player, onClose, rightTab = "lyrics", onRightTab }: Props) {
   const track = current(player.state.queue);
   const now = useAudioState(player.audio);
   const tint = useCoverTint(track?.artworkUrl ?? "");
@@ -85,8 +105,17 @@ export function NowPlaying({ player, onClose }: Props) {
     return () => cancelAnimationFrame(raf);
   }, [stage, player.audio]);
 
-  /** On a phone, the lyrics fill the screen in place of the song. Wider screens show both. */
-  const [lyricsFull, setLyricsFull] = useState(false);
+  /** On a phone: Song, Lyrics, or Up next. */
+  const [mobileTab, setMobileTab] = useState<"song" | "lyrics" | "queue">("song");
+  const lyricsFull = mobileTab === "lyrics";
+  const queueFull = mobileTab === "queue";
+  const setLyricsFull = (on: boolean) => setMobileTab(on ? "lyrics" : "song");
+  const [ownRightTab, setOwnRightTab] = useState<"lyrics" | "queue">(rightTab);
+  const activeRightTab = onRightTab ? rightTab : ownRightTab;
+  const setActiveRightTab = (t: "lyrics" | "queue") => {
+    if (onRightTab) onRightTab(t);
+    else setOwnRightTab(t);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -109,7 +138,13 @@ export function NowPlaying({ player, onClose }: Props) {
     });
   return (
     <section
-      className={lyricsFull ? "np np-lyrics-full" : "np"}
+      className={
+        lyricsFull
+          ? "np np-lyrics-full"
+          : queueFull
+            ? "np np-queue-full"
+            : "np"
+      }
       aria-label="Now playing"
       style={tint ? ({ "--np-tint": tint } as CSSProperties) : undefined}
     >
@@ -259,17 +294,78 @@ export function NowPlaying({ player, onClose }: Props) {
             onOpen={() => setLyricsFull(true)}
           />
         </div>
-        <section className="np-lyrics" aria-label="Lyrics">
-          <LyricsPanel
-            key={track.id}
-            trackId={track.id}
-            positionMs={now.currentMs}
-            onSeek={(ms) => {
-              player.audio.currentTime = ms / 1000;
-            }}
-          />
+        <section className="np-lyrics" aria-label={activeRightTab === "queue" ? "Up next" : "Lyrics"}>
+          <div className="np-right-tabs" role="tablist" aria-label="Now playing panel">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRightTab === "lyrics"}
+              className={`np-right-tab${activeRightTab === "lyrics" ? " active" : ""}`}
+              onClick={() => setActiveRightTab("lyrics")}
+            >
+              Lyrics
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeRightTab === "queue"}
+              className={`np-right-tab${activeRightTab === "queue" ? " active" : ""}`}
+              onClick={() => setActiveRightTab("queue")}
+            >
+              Up next
+            </button>
+          </div>
+          {activeRightTab === "queue" ? (
+            <QueuePanel player={player} onClose={() => setActiveRightTab("lyrics")} />
+          ) : (
+            <LyricsPanel
+              key={track.id}
+              trackId={track.id}
+              positionMs={now.currentMs}
+              onSeek={(ms) => {
+                player.audio.currentTime = ms / 1000;
+              }}
+            />
+          )}
         </section>
+        {queueFull && (
+          <section className="np-mobile-queue" aria-label="Up next">
+            <QueuePanel player={player} onClose={() => setMobileTab("song")} />
+          </section>
+        )}
       </div>
+      <nav className="np-bottom-nav" aria-label="Now playing views">
+        <button type="button" className="np-nav-tab" aria-label="Home" onClick={onClose}>
+          <HomeIcon />
+        </button>
+        <button
+          type="button"
+          className={`np-nav-tab${mobileTab === "song" ? " active" : ""}`}
+          aria-label="Song"
+          aria-current={mobileTab === "song" ? "page" : undefined}
+          onClick={() => setMobileTab("song")}
+        >
+          <NoteIcon />
+        </button>
+        <button
+          type="button"
+          className={`np-nav-tab${mobileTab === "lyrics" ? " active" : ""}`}
+          aria-label="Lyrics"
+          aria-current={mobileTab === "lyrics" ? "page" : undefined}
+          onClick={() => setMobileTab("lyrics")}
+        >
+          <LyricsTabIcon />
+        </button>
+        <button
+          type="button"
+          className={`np-nav-tab${mobileTab === "queue" ? " active" : ""}`}
+          aria-label="Up next"
+          aria-current={mobileTab === "queue" ? "page" : undefined}
+          onClick={() => setMobileTab("queue")}
+        >
+          <QueueIcon />
+        </button>
+      </nav>
     </section>
   );
 }

@@ -1,6 +1,6 @@
-//! Google Cast v2 streaming client (TLS + 4-byte length-prefixed 6-field protobuf frames).
-//! Connects to a Cast receiver's Default Media Receiver (`CC1AD845`) on port 8009 and forwards
-//! play, pause, seek, volume, load, and stop commands.
+//! Google Cast v2 streaming client (TLS + 4-byte length-prefixed 6-field protobuf frames)
+//! with a built-in ephemeral LAN HTTP proxy so receivers (like Samsung G70D / Chromecasts) can
+//! fetch YouTube / radio / archive audio streams cleanly with CORS and Range support.
 
 use std::collections::HashMap;
 use std::io;
@@ -9,15 +9,22 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
 use std::time::Duration;
 
+use axum::body::Body;
+use axum::extract::{Path, State};
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::Router;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio_rustls::TlsConnector;
+use uuid::Uuid;
 
 const NS_CONN: &str = "urn:x-cast:com.google.cast.tp.connection";
 const NS_BEAT: &str = "urn:x-cast:com.google.cast.tp.heartbeat";
@@ -147,12 +154,12 @@ impl CastMsg {
     fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(64 + self.text.len());
         write_varint(&mut out, 1 << 3);
-        write_varint(&mut out, 0); // CASTV2_1_0
+        write_varint(&mut out, 0);
         write_str(&mut out, 2, &self.from);
         write_str(&mut out, 3, &self.to);
         write_str(&mut out, 4, &self.ns);
         write_varint(&mut out, 5 << 3);
-        write_varint(&mut out, 0); // STRING
+        write_varint(&mut out, 0);
         write_str(&mut out, 6, &self.text);
         out
     }
@@ -227,9 +234,116 @@ fn read_varint(buf: &[u8], at: &mut usize) -> io::Result<u64> {
     }
 }
 
+#[derive(Clone)]
+struct RelayItem {
+    url: String,
+    content_type: String,
+}
+
+#[derive(Clone)]
+struct RelayState {
+    http: reqwest::Client,
+    items: Arc<StdMutex<HashMap<String, RelayItem>>>,
+}
+
+async fn relay_handler(
+    State(state): State<RelayState>,
+    Path(token): Path<String>,
+    req_headers: HeaderMap,
+) -> Response {
+    let item = state
+        .items
+        .lock()
+        .ok()
+        .and_then(|map| map.get(&token).cloned());
+    let Some(item) = item else {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    };
+
+    let mut req = state.http.get(&item.url);
+    if let Some(range) = req_headers.get(header::RANGE) {
+        req = req.header(header::RANGE, range);
+    }
+    let upstream = match req.send().await {
+        Ok(r) => r,
+        Err(_) => return (StatusCode::BAD_GATEWAY, "Upstream error").into_response(),
+    };
+    if !upstream.status().is_success() && upstream.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+        return (StatusCode::BAD_GATEWAY, "Upstream rejected").into_response();
+    }
+
+    let status = StatusCode::from_u16(upstream.status().as_u16()).unwrap_or(StatusCode::OK);
+    let mut builder = Response::builder()
+        .status(status)
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+        .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::CACHE_CONTROL, "no-store");
+
+    let ct = upstream
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&item.content_type);
+    builder = builder.header(header::CONTENT_TYPE, ct);
+
+    if let Some(cl) = upstream.headers().get(header::CONTENT_LENGTH) {
+        builder = builder.header(header::CONTENT_LENGTH, cl);
+    }
+    if let Some(cr) = upstream.headers().get(header::CONTENT_RANGE) {
+        builder = builder.header(header::CONTENT_RANGE, cr);
+    }
+
+    let stream = upstream.bytes_stream();
+    builder
+        .body(Body::from_stream(stream))
+        .unwrap_or_else(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Relay error").into_response())
+}
+
+struct RelayServer {
+    base_url: String,
+    items: Arc<StdMutex<HashMap<String, RelayItem>>>,
+    _abort: tokio::task::AbortHandle,
+}
+
+impl RelayServer {
+    async fn start(local_ip: &str, http: reqwest::Client) -> Result<Self, String> {
+        let bind_addr = format!("{local_ip}:0");
+        let listener = TcpListener::bind(&bind_addr)
+            .await
+            .map_err(|e| format!("Could not start Cast stream relay: {e}"))?;
+        let port = listener
+            .local_addr()
+            .map_err(|e| format!("Could not read relay port: {e}"))?
+            .port();
+        let items = Arc::new(StdMutex::new(HashMap::new()));
+        let state = RelayState { http, items: items.clone() };
+        let app = Router::new()
+            .route("/cast/{token}", get(relay_handler))
+            .with_state(state);
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        Ok(Self {
+            base_url: format!("http://{local_ip}:{port}"),
+            items,
+            _abort: task.abort_handle(),
+        })
+    }
+
+    fn register(&self, url: String, content_type: String) -> String {
+        let token = Uuid::new_v4().simple().to_string();
+        if let Ok(mut map) = self.items.lock() {
+            map.clear();
+            map.insert(token.clone(), RelayItem { url, content_type });
+        }
+        format!("{}/cast/{token}", self.base_url)
+    }
+}
+
 struct Session {
     device: CastTarget,
-    local_ip: String,
+    relay: Arc<RelayServer>,
     transport_id: String,
     session_id: String,
     media_session_id: Option<i64>,
@@ -294,11 +408,7 @@ impl CastManager {
         }
     }
 
-    pub async fn local_ip_for_session(&self) -> Option<String> {
-        self.session.lock().await.as_ref().map(|s| s.local_ip.clone())
-    }
-
-    pub async fn connect(&self, target: CastTarget) -> Result<CastStatus, String> {
+    pub async fn connect(&self, target: CastTarget, http: reqwest::Client) -> Result<CastStatus, String> {
         self.disconnect().await;
 
         let addr: SocketAddr = format!("{}:{}", target.address, target.port)
@@ -314,7 +424,12 @@ impl CastManager {
             .map(|a| a.ip().to_string())
             .unwrap_or_else(|_| "127.0.0.1".to_string());
 
-        let config = ClientConfig::builder()
+        let relay = Arc::new(RelayServer::start(&local_ip, http).await?);
+
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = ClientConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .map_err(|e| format!("TLS config error: {e}"))?
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(LanCertVerifier))
             .with_no_client_auth();
@@ -339,7 +454,6 @@ impl CastManager {
             volume: 1.0,
         }));
 
-        // Writer task
         tokio::spawn(async move {
             while let Some(msg) = rx.recv().await {
                 let payload = msg.encode();
@@ -351,7 +465,6 @@ impl CastManager {
             }
         });
 
-        // Reader task
         let tx_pong = tx.clone();
         let pending_rd = pending.clone();
         let status_rd = status.clone();
@@ -386,8 +499,14 @@ impl CastManager {
                     }
                     continue;
                 }
-                if msg.ns == NS_MEDIA && val.get("type").and_then(|v| v.as_str()) == Some("MEDIA_STATUS") {
-                    if let Some(first) = val.get("status").and_then(|v| v.as_array()).and_then(|a| a.first()) {
+                if msg.ns == NS_MEDIA
+                    && val.get("type").and_then(|v| v.as_str()) == Some("MEDIA_STATUS")
+                {
+                    if let Some(first) = val
+                        .get("status")
+                        .and_then(|v| v.as_array())
+                        .and_then(|a| a.first())
+                    {
                         if let Ok(mut st) = status_rd.lock() {
                             if let Some(ps) = first.get("playerState").and_then(|v| v.as_str()) {
                                 st.state = ps.to_lowercase();
@@ -395,7 +514,11 @@ impl CastManager {
                             if let Some(ct) = first.get("currentTime").and_then(|v| v.as_f64()) {
                                 st.position_ms = (ct * 1000.0) as u64;
                             }
-                            if let Some(d) = first.get("media").and_then(|m| m.get("duration")).and_then(|v| v.as_f64()) {
+                            if let Some(d) = first
+                                .get("media")
+                                .and_then(|m| m.get("duration"))
+                                .and_then(|v| v.as_f64())
+                            {
                                 st.duration_ms = (d * 1000.0) as u64;
                             }
                         }
@@ -419,7 +542,7 @@ impl CastManager {
 
         let temp = Session {
             device: target.clone(),
-            local_ip,
+            relay: relay.clone(),
             transport_id: String::new(),
             session_id: String::new(),
             media_session_id: None,
@@ -429,7 +552,6 @@ impl CastManager {
             status: status.clone(),
         };
 
-        // Connect to receiver and launch Default Media Receiver.
         temp.send(NS_CONN, RECEIVER_ID, json!({ "type": "CONNECT", "origin": {} }));
         let launch_res = temp
             .ask(NS_RECV, RECEIVER_ID, json!({ "type": "LAUNCH", "appId": DEFAULT_MEDIA_APP }))
@@ -456,7 +578,7 @@ impl CastManager {
 
         let session = Arc::new(Session {
             device: temp.device,
-            local_ip: temp.local_ip,
+            relay,
             transport_id,
             session_id,
             media_session_id: None,
@@ -474,6 +596,9 @@ impl CastManager {
         let mut guard = self.session.lock().await;
         let current = guard.as_ref().ok_or("Not connected to a Cast device")?.clone();
 
+        // Proxy the audio through our LAN relay so IP/header-bound YouTube streams play instantly.
+        let proxied_url = current.relay.register(req.url, req.content_type.clone());
+
         let images = if req.artwork_url.is_empty() {
             json!([])
         } else {
@@ -484,7 +609,7 @@ impl CastManager {
             "autoplay": true,
             "currentTime": (req.position_ms as f64) / 1000.0,
             "media": {
-                "contentId": req.url,
+                "contentId": proxied_url,
                 "streamType": "BUFFERED",
                 "contentType": req.content_type,
                 "metadata": {
@@ -507,7 +632,7 @@ impl CastManager {
         if let Some(msid) = media_session_id {
             let updated = Arc::new(Session {
                 device: current.device.clone(),
-                local_ip: current.local_ip.clone(),
+                relay: current.relay.clone(),
                 transport_id: current.transport_id.clone(),
                 session_id: current.session_id.clone(),
                 media_session_id: Some(msid),
@@ -533,25 +658,35 @@ impl CastManager {
         match req.action.as_str() {
             "play" => {
                 s.send(NS_MEDIA, &s.transport_id, json!({ "type": "PLAY", "mediaSessionId": msid, "requestId": s.next_id() }));
-                if let Ok(mut st) = s.status.lock() { st.state = "playing".into(); }
+                if let Ok(mut st) = s.status.lock() {
+                    st.state = "playing".into();
+                }
             }
             "pause" => {
                 s.send(NS_MEDIA, &s.transport_id, json!({ "type": "PAUSE", "mediaSessionId": msid, "requestId": s.next_id() }));
-                if let Ok(mut st) = s.status.lock() { st.state = "paused".into(); }
+                if let Ok(mut st) = s.status.lock() {
+                    st.state = "paused".into();
+                }
             }
             "seek" => {
                 let ms = req.position_ms.unwrap_or(0);
                 s.send(NS_MEDIA, &s.transport_id, json!({ "type": "SEEK", "mediaSessionId": msid, "currentTime": (ms as f64) / 1000.0, "requestId": s.next_id() }));
-                if let Ok(mut st) = s.status.lock() { st.position_ms = ms; }
+                if let Ok(mut st) = s.status.lock() {
+                    st.position_ms = ms;
+                }
             }
             "volume" => {
                 let v = req.volume.unwrap_or(1.0).clamp(0.0, 1.0);
                 s.send(NS_RECV, RECEIVER_ID, json!({ "type": "SET_VOLUME", "volume": { "level": v }, "requestId": s.next_id() }));
-                if let Ok(mut st) = s.status.lock() { st.volume = v; }
+                if let Ok(mut st) = s.status.lock() {
+                    st.volume = v;
+                }
             }
             "stop" => {
                 s.send(NS_MEDIA, &s.transport_id, json!({ "type": "STOP", "mediaSessionId": msid, "requestId": s.next_id() }));
-                if let Ok(mut st) = s.status.lock() { st.state = "idle".into(); }
+                if let Ok(mut st) = s.status.lock() {
+                    st.state = "idle".into();
+                }
             }
             other => return Err(format!("Unknown cast action: {other}")),
         }

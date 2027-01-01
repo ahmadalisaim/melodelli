@@ -386,6 +386,16 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
                       <VolumeIcon muted={volPct === 0} />
                       <span>{volPct}%</span>
                     </span>
+                    <input
+                      type="range"
+                      className="ctrl-vol-range"
+                      aria-label="Volume"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={volPct}
+                      onChange={(e) => setVol(Number(e.target.value) / 100)}
+                    />
                   </div>
                   <button
                     type="button"

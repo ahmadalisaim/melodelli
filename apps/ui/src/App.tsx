@@ -77,6 +77,7 @@ export function App() {
   );
   const [queueOpen, setQueueOpen] = useState(true);
   const [sideTab, setSideTab] = useState<"queue" | "lyrics">("queue");
+  const [npRightTab, setNpRightTab] = useState<"lyrics" | "queue">("lyrics");
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const audioNow = useAudioState(player.audio);
   /** Now Playing covers the screens until it is closed or the user goes to another screen. */
@@ -505,7 +506,14 @@ export function App() {
                         </aside>
                       )}
                     </div>
-                    {showNowPlaying && <NowPlaying player={player} onClose={closeNowPlaying} />}
+                    {showNowPlaying && (
+                      <NowPlaying
+                        player={player}
+                        onClose={closeNowPlaying}
+                        rightTab={npRightTab}
+                        onRightTab={setNpRightTab}
+                      />
+                    )}
                   </div>
                   {!showNowPlaying && (
                     <PhoneDock
@@ -517,8 +525,14 @@ export function App() {
                   )}
                   <PlayerBar
                     player={player}
-                    queueOpen={queueOpen}
-                    onToggleQueue={() => setQueueOpen((open) => !open)}
+                    queueOpen={showNowPlaying ? npRightTab === "queue" : queueOpen}
+                    onToggleQueue={() => {
+                      if (showNowPlaying) {
+                        setNpRightTab((t) => (t === "queue" ? "lyrics" : "queue"));
+                      } else {
+                        setQueueOpen((open) => !open);
+                      }
+                    }}
                     lyricsOpen={showNowPlaying}
                     onToggleLyrics={() => setLyricsOpen((open) => !open)}
                     mini={mini.control}

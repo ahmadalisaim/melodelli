@@ -981,7 +981,11 @@ async fn cast_connect(
     State(app): AppState,
     Json(target): Json<CastTarget>,
 ) -> Answer<CastStatus> {
-    app.cast.connect(target).await.map(Json).map_err(Error::failed)
+    app.cast
+        .connect(target, app.http.clone())
+        .await
+        .map(Json)
+        .map_err(Error::failed)
 }
 
 #[derive(Deserialize)]
