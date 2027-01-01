@@ -41,6 +41,7 @@ export function ResizableSidePane({
 
   return (
     <div className="side-pane-layout" ref={panel} style={{ width: actual }}>
+      {/* biome-ignore lint/a11y/useSemanticElements: This is a focusable, adjustable ARIA window splitter, not a thematic break. */}
       <div
         className="side-pane-resize"
         role="separator"

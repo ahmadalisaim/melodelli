@@ -120,11 +120,7 @@ export function PhoneDock({ player, route, onNavigate, onOpenNowPlaying }: Props
       const editing = document.activeElement?.matches(
         'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]',
       );
-      if (
-        editing &&
-        viewport.scale === 1 &&
-        viewport.height < window.innerHeight - 80
-      ) {
+      if (editing && viewport.scale === 1 && viewport.height < window.innerHeight - 80) {
         shell.style.setProperty("--mobile-visual-height", `${Math.round(viewport.height)}px`);
       } else {
         shell.style.removeProperty("--mobile-visual-height");

@@ -4012,11 +4012,37 @@ p {
 /* Free vertical space when the phone's text keyboard is active. The main view is
    sized against the visual viewport if the browser leaves its layout viewport unresized. */
 @media (max-width: 900px) and (pointer: coarse) {
-  .shell:has(.main :is(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]):focus) .dock {
+  .shell:has(
+      .main
+        :is(
+          input:not([type]),
+          input[type="text"],
+          input[type="search"],
+          input[type="email"],
+          input[type="password"],
+          input[type="url"],
+          input[type="tel"],
+          textarea,
+          [contenteditable="true"]
+        ):focus
+    )
+    .dock {
     display: none;
   }
 
-  .main:has(:is(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]):focus) {
+  .main:has(
+    :is(
+      input:not([type]),
+      input[type="text"],
+      input[type="search"],
+      input[type="email"],
+      input[type="password"],
+      input[type="url"],
+      input[type="tel"],
+      textarea,
+      [contenteditable="true"]
+    ):focus
+  ) {
     padding-bottom: 20px;
     scroll-padding-block-end: 20px;
   }
