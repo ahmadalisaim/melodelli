@@ -11,11 +11,11 @@
       html,
       body {
         margin: 0;
-        background: var(--startup-bg, #100e18);
+        background: var(--startup-bg, #0d0c0f);
         color: #f4f4f5;
       }
       html[data-background-tint="true"] {
-        --startup-bg: color-mix(in srgb, #100e18, var(--tint-accent, #ffffff) 4%);
+        --startup-bg: color-mix(in srgb, #0c0c0c, var(--tint-hue, #808080) 1.2%);
       }
       html[data-background-tint="true"][data-background-tint-style="classic"] {
         --startup-bg: #0f0c0c;
@@ -89,7 +89,13 @@
         const tint = JSON.parse(localStorage.getItem("melodelli.backgroundTint")) === true;
         root.dataset.backgroundTint = String(tint);
         root.dataset.backgroundTintStyle = JSON.parse(localStorage.getItem("melodelli.backgroundTintStyle")) === "classic" ? "classic" : "accent";
-        root.style.setProperty("--tint-accent", Object.hasOwn(colors, accent) ? colors[accent] : colors.mono);
+        // Same hue normalization as theme.ts, before the app module loads.
+        const color = Object.hasOwn(colors, accent) ? colors[accent] : colors.mono;
+        const rgb = [1, 3, 5].map(offset => Number.parseInt(color.slice(offset, offset + 2), 16));
+        const min = Math.min(...rgb);
+        const max = Math.max(...rgb);
+        const hue = max === min ? "#808080" : `rgb(${rgb.map(v => Math.round(((v - min) * 255) / (max - min))).join(" ")})`;
+        root.style.setProperty("--tint-hue", hue);
       } catch {}
     </script>
   </head>

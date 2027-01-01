@@ -33,10 +33,21 @@ export function applyTheme(theme: Theme): void {
   }
 }
 
+/** Keep the accent's hue but remove its brightness/saturation from background tint strength.
+ * The tiny tint percentage in CSS is then consistent for every chromatic accent. */
+export function normalizeTintHue(color: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return "#808080";
+  const rgb = [1, 3, 5].map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16));
+  const min = Math.min(...rgb);
+  const max = Math.max(...rgb);
+  if (max === min) return "#808080";
+  return `rgb(${rgb.map((v) => Math.round(((v - min) * 255) / (max - min))).join(" ")})`;
+}
+
 export function applyAccent(accentId: string): void {
   const found = ACCENTS.find((a) => a.id === accentId) ?? ACCENTS[0];
   document.documentElement.dataset.accent = found.id;
-  document.documentElement.style.setProperty("--tint-accent", found.color);
+  document.documentElement.style.setProperty("--tint-hue", normalizeTintHue(found.color));
   if (found.id === "mono") {
     document.documentElement.style.removeProperty("--accent");
     document.documentElement.style.setProperty("--pink", "light-dark(#18181b, #f4f4f5)");

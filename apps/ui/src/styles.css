@@ -7,17 +7,17 @@
 /* Default dark surfaces use a quiet purple-black palette. The tint strength is
    zero unless enabled; it is only consumed by Dark or a dark system theme. */
 :root {
-  --tint-accent: #ffffff;
+  --tint-hue: #808080;
   --tint-base: 0%;
   --tint-panel: 0%;
   --tint-surface: 0%;
   --tint-hover: 0%;
   --tint-line: 0%;
-  --purple-bg: color-mix(in srgb, #100e18, var(--tint-accent) var(--tint-base));
-  --purple-panel: color-mix(in srgb, #191622, var(--tint-accent) var(--tint-panel));
-  --purple-surface: color-mix(in srgb, #211e2c, var(--tint-accent) var(--tint-surface));
-  --purple-hover: color-mix(in srgb, #2a2636, var(--tint-accent) var(--tint-hover));
-  --purple-line: color-mix(in srgb, #3c374a, var(--tint-accent) var(--tint-line));
+  --purple-bg: #0d0c0f;
+  --purple-panel: #171419;
+  --purple-surface: #211d23;
+  --purple-hover: #29252c;
+  --purple-line: #37323a;
   /* Keep the established dark colors for Now Playing in Light and AMOLED. */
   --dark-bg: #0f0c0c;
   --dark-panel: #191414;
@@ -31,11 +31,18 @@
 }
 
 :root[data-background-tint="true"] {
-  --tint-base: 4%;
-  --tint-panel: 6%;
-  --tint-surface: 8%;
-  --tint-hover: 8%;
-  --tint-line: 10%;
+  /* Mix only hue into neutral charcoal. The layer spread stays around 3–8
+     channels, like Classic warm, even with bright/saturated accents. */
+  --tint-base: 1.2%;
+  --tint-panel: 2%;
+  --tint-surface: 2.4%;
+  --tint-hover: 2.8%;
+  --tint-line: 3.2%;
+  --purple-bg: color-mix(in srgb, #0c0c0c, var(--tint-hue) var(--tint-base));
+  --purple-panel: color-mix(in srgb, #141414, var(--tint-hue) var(--tint-panel));
+  --purple-surface: color-mix(in srgb, #1e1e1e, var(--tint-hue) var(--tint-surface));
+  --purple-hover: color-mix(in srgb, #262626, var(--tint-hue) var(--tint-hover));
+  --purple-line: color-mix(in srgb, #343434, var(--tint-hue) var(--tint-line));
 }
 
 /* The optional Classic preset restores the exact former warm dark layers.
