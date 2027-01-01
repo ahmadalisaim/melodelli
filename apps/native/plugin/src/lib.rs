@@ -159,6 +159,31 @@ pub async fn install_update(app: &AppHandle, version: String) -> Result<(), Stri
     Ok(())
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AndroidCastDevice {
+    pub id: String,
+    pub name: String,
+    pub model: String,
+    pub address: String,
+    pub port: u16,
+    pub screen: bool,
+}
+
+#[derive(Deserialize)]
+struct CastDevicesAnswer {
+    devices: Vec<AndroidCastDevice>,
+}
+
+pub async fn cast_devices(app: &AppHandle) -> Result<Vec<AndroidCastDevice>, String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    let ans: CastDevicesAnswer = kotlin
+        .run_mobile_plugin_async("castDevices", ())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(ans.devices)
+}
+
 pub fn plugin() -> TauriPlugin<Wry> {
     Builder::new("looptone")
         .setup(|app, api| {

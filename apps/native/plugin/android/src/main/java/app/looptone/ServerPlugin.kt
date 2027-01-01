@@ -24,6 +24,7 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         super.load(webView)
         MediaBridge.attach(webView)
         Splash.cover(webView)
+        CastFinder.start(context)
         // Android drops incoming mDNS multicast packets unless a MulticastLock is held.
         runCatching {
             val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -53,6 +54,13 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(NewPipeArgs::class.java)
         val id = args.id ?: throw IllegalArgumentException("missing id")
         NewPipeResolver.resolve(id, args.kind ?: "audio")
+    }
+
+    /** List Chromecast / Cast devices found via Android NsdManager. */
+    @Command
+    fun castDevices(invoke: Invoke) = answer(invoke) {
+        CastFinder.start(context)
+        CastFinder.list()
     }
 
     /** Check GitHub Releases for a newer Android APK. */

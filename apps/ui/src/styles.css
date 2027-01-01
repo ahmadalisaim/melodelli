@@ -3601,7 +3601,11 @@ p {
 
   /* Now Playing shows the song itself: its bar keeps only the controls and the seek bar. */
   .shell.np-open {
-    background: linear-gradient(180deg, var(--bg) 0%, #141010 100%);
+    background: linear-gradient(
+      180deg,
+      hsl(var(--np-tint, 0 8%) 17%) 0%,
+      hsl(var(--np-tint, 0 8%) 8%) 100%
+    );
   }
 
   .shell.np-open .player {

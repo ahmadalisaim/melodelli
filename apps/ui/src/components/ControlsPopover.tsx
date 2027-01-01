@@ -453,10 +453,28 @@ export function CastButton({
   const scan = useCallback(async () => {
     setScanning(true);
     setStatus(null);
+    const merged = new Map<string, CastDevice>();
     try {
-      const res = await fetch("/api/cast/devices");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const list = (await res.json()) as CastDevice[];
+      const tauri = (
+        window as unknown as {
+          __TAURI_INTERNALS__?: {
+            invoke: (cmd: string, args?: object) => Promise<CastDevice[]>;
+          };
+        }
+      ).__TAURI_INTERNALS__;
+      const [httpRes, androidList] = await Promise.allSettled([
+        fetch("/api/cast/devices").then((r) => (r.ok ? (r.json() as Promise<CastDevice[]>) : [])),
+        tauri ? tauri.invoke("android_cast_devices") : Promise.resolve([]),
+      ]);
+      if (httpRes.status === "fulfilled") {
+        for (const d of httpRes.value) merged.set(d.id, d);
+      }
+      if (androidList.status === "fulfilled" && Array.isArray(androidList.value)) {
+        for (const d of androidList.value) merged.set(d.id, d);
+      }
+      const list = [...merged.values()].sort((a, b) =>
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      );
       setDevices(list);
       if (list.length === 0) {
         setStatus("No nearby Cast devices answered yet. Make sure they are on the same Wi-Fi.");

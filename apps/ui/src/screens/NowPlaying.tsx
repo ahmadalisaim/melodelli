@@ -102,6 +102,15 @@ export function NowPlaying({
   const track = current(player.state.queue);
   const now = useAudioState(player.audio);
   const tint = useCoverTint(track?.artworkUrl ?? "");
+  // Share the album cover tint with .shell so the bottom controls and 4-tab bar blend seamlessly.
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".shell");
+    if (!shell) return;
+    if (tint) shell.style.setProperty("--np-tint", tint);
+    return () => {
+      shell.style.removeProperty("--np-tint");
+    };
+  }, [tint]);
   /** The video shows in place of the cover, for every song until it is turned off. */
   const [videoOn, setVideoOn] = useState(false);
   /** Visual stage modes: Cover, spinning Vinyl disc, or Orbit 64-band FFT spectrum. */

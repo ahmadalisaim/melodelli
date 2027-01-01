@@ -76,7 +76,8 @@ pub fn run() {
         android_download_github_update,
         android_install_github_update,
         android_update_progress,
-        android_set_update_prefs
+        android_set_update_prefs,
+        android_cast_devices
     ]);
     builder
         .setup(|app| {
@@ -465,6 +466,14 @@ fn print_to(log: File) {
     use std::os::fd::AsRawFd;
     // SAFETY: a plain system call on two open files.
     unsafe { libc::dup2(log.as_raw_fd(), libc::STDERR_FILENO) };
+}
+
+#[cfg(mobile)]
+#[tauri::command]
+async fn android_cast_devices(
+    app: AppHandle,
+) -> Result<Vec<tauri_plugin_looptone::AndroidCastDevice>, String> {
+    tauri_plugin_looptone::cast_devices(&app).await
 }
 
 #[cfg(mobile)]
