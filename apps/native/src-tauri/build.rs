@@ -12,6 +12,7 @@ fn main() {
             "install_github_update",
             "update_progress",
             "set_update_prefs",
+            "android_cast_devices",
             "pick_folder",
             "resize_mini_player",
             "set_minimize_to_tray",

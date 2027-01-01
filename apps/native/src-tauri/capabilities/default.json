@@ -13,6 +13,7 @@
     "allow-install-github-update",
     "allow-update-progress",
     "allow-set-update-prefs",
+    "allow-android-cast-devices",
     "allow-pick-folder",
     "allow-resize-mini-player",
     "allow-set-minimize-to-tray",

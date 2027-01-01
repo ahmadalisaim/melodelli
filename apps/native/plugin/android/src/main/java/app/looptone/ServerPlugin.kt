@@ -14,7 +14,7 @@ import app.tauri.plugin.Plugin
 import java.io.File
 
 @TauriPlugin
-class ServerPlugin(activity: Activity) : Plugin(activity) {
+class ServerPlugin(private val activity: Activity) : Plugin(activity) {
     private val context: Context = activity.applicationContext
 
     /** The webview exists, before its first page: let the pages reach the media controls. */
@@ -45,9 +45,19 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
-    /** List Chromecast / Cast devices found via Android NsdManager (no raw multicast lock needed). */
+    /** List Chromecast / Cast devices found via Android NsdManager. */
     @Command
     fun castDevices(invoke: Invoke) = answer(invoke) {
+        if (android.os.Build.VERSION.SDK_INT >= 36 &&
+            context.checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            activity.runOnUiThread {
+                runCatching {
+                    activity.requestPermissions(arrayOf("android.permission.ACCESS_LOCAL_NETWORK"), 4011)
+                }
+            }
+        }
         CastFinder.start(context)
         CastFinder.list()
     }
