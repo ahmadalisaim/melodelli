@@ -1880,6 +1880,68 @@ p {
   border-bottom-color: var(--pink);
 }
 
+/* Clean, glassy QueuePanel styling both inside Now Playing and in the desktop sidebar. */
+.np-lyrics .queue {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  height: auto;
+  max-height: 64vh;
+  overflow-y: auto;
+}
+
+.np-lyrics .queue-head {
+  display: none;
+}
+
+.queue .qrow {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+}
+
+.queue .qrow:hover {
+  background: color-mix(in srgb, var(--hover) 80%, transparent);
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.queue .qrow.qrow-now {
+  border-color: var(--pink);
+  background: color-mix(in srgb, var(--pink) 16%, var(--surface));
+}
+
+.queue .qrow.qrow-dragging {
+  opacity: 0.45;
+}
+
+.queue .qrow.qrow-drop-before {
+  box-shadow: 0 -2px 0 0 var(--pink);
+}
+
+.queue .qrow.qrow-drop-after {
+  box-shadow: 0 2px 0 0 var(--pink);
+}
+
+.qrow-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  color: var(--text-3);
+  cursor: grab;
+}
+
+.qrow-grip:active {
+  cursor: grabbing;
+}
+
 .np-mobile-queue,
 .np-bottom-nav {
   display: none;
@@ -1890,15 +1952,35 @@ p {
     display: none;
   }
 
+  .np.np-queue-full .np-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 52px 12px 12px;
+    gap: 0;
+  }
+
   .np.np-queue-full .np-song,
   .np.np-queue-full .np-lyrics {
     display: none;
   }
 
   .np-mobile-queue {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     width: 100%;
-    padding: 40px 12px 12px;
+    min-height: 0;
+  }
+
+  .np-mobile-queue .queue {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    background: transparent;
+    border: 0;
+    padding: 0 2px 8px;
     overflow-y: auto;
   }
 
@@ -2023,6 +2105,68 @@ p {
   border-bottom-color: var(--pink);
 }
 
+/* Clean, glassy QueuePanel styling both inside Now Playing and in the desktop sidebar. */
+.np-lyrics .queue {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  height: auto;
+  max-height: 64vh;
+  overflow-y: auto;
+}
+
+.np-lyrics .queue-head {
+  display: none;
+}
+
+.queue .qrow {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+}
+
+.queue .qrow:hover {
+  background: color-mix(in srgb, var(--hover) 80%, transparent);
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.queue .qrow.qrow-now {
+  border-color: var(--pink);
+  background: color-mix(in srgb, var(--pink) 16%, var(--surface));
+}
+
+.queue .qrow.qrow-dragging {
+  opacity: 0.45;
+}
+
+.queue .qrow.qrow-drop-before {
+  box-shadow: 0 -2px 0 0 var(--pink);
+}
+
+.queue .qrow.qrow-drop-after {
+  box-shadow: 0 2px 0 0 var(--pink);
+}
+
+.qrow-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  color: var(--text-3);
+  cursor: grab;
+}
+
+.qrow-grip:active {
+  cursor: grabbing;
+}
+
 .np-mobile-queue,
 .np-bottom-nav {
   display: none;
@@ -2033,15 +2177,35 @@ p {
     display: none;
   }
 
+  .np.np-queue-full .np-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 52px 12px 12px;
+    gap: 0;
+  }
+
   .np.np-queue-full .np-song,
   .np.np-queue-full .np-lyrics {
     display: none;
   }
 
   .np-mobile-queue {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     width: 100%;
-    padding: 40px 12px 12px;
+    min-height: 0;
+  }
+
+  .np-mobile-queue .queue {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    background: transparent;
+    border: 0;
+    padding: 0 2px 8px;
     overflow-y: auto;
   }
 

@@ -69,6 +69,7 @@ export type PlayerAction =
   | { type: "ended" }
   | { type: "jumpTo"; index: number }
   | { type: "remove"; index: number }
+  | { type: "move"; from: number; to: number }
   /** Play `track` in place of the current one, from `fromMs`. */
   | { type: "replaceCurrent"; track: Track; fromMs: number }
   | { type: "shuffle"; on: boolean }
@@ -137,6 +138,8 @@ export function playerReducer(s: PlayerState, a: PlayerAction): PlayerState {
       return step(s, jumpTo(s.queue, a.index));
     case "remove":
       return withQueue(s, remove(s.queue, a.index));
+    case "move":
+      return withQueue(s, move(s.queue, a.from, a.to));
     case "replaceCurrent":
       return start({ ...s, queue: replaceCurrent(s.queue, a.track), failures: 0 }, a.fromMs);
     case "shuffle":

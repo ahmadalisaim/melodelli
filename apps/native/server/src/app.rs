@@ -1009,6 +1009,7 @@ async fn cast_load(
     Json(req): Json<CastLoadByTrack>,
 ) -> Answer<CastStatus> {
     // Resolve direct stream URL for external sources (radio/archive/server) or YouTube.
+    let raw_id = req.track_id.strip_prefix("yt:").unwrap_or(&req.track_id);
     let (url, content_type) = if let Some((direct_url, mime)) =
         get_source_url(&app.db, &req.track_id).ok().flatten()
     {
@@ -1018,8 +1019,7 @@ async fn cast_load(
             mime
         };
         (direct_url, ct)
-    } else if let Some(vid_str) = req.track_id.strip_prefix("yt:") {
-        let vid = VideoId::parse(vid_str).ok_or_else(|| Error::bad("video id"))?;
+    } else if let Some(vid) = VideoId::parse(raw_id) {
         let url = app.streams.link(&vid, StreamKind::Audio).await?;
         let ct = if url.contains("mime=audio%2Fmp4") || url.contains("mime=audio/mp4") {
             "audio/mp4".to_string()

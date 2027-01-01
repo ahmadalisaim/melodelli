@@ -18,7 +18,9 @@
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: linear-gradient(180deg, hsl(var(--np-tint) 17%) 0%, hsl(var(--np-tint) 8%) 100%);
 }
 
@@ -27,11 +29,13 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  z-index: 1;
+  z-index: 2;
 }
 
 .np-body {
-  min-height: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

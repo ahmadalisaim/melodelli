@@ -1,18 +1,18 @@
 import type { Track } from "@melodelli/core";
-import { type ReactNode, useRef } from "react";
+import { type DragEvent, type ReactNode, useRef, useState } from "react";
 import { artistNames } from "../format";
 import { type QueueEntry, queueView } from "../player/player";
 import type { Player } from "../player/usePlayer";
 import { Cover } from "./Cover";
 import { useDrawnRows } from "./drawnRows";
-import { CloseIcon, NotForMeIcon } from "./Icons";
+import { CloseIcon, GripIcon, NotForMeIcon } from "./Icons";
 import "./suggestions.css";
 
 type Props = { player: Player; onClose: () => void };
 
 /** A row of .queue-rows in styles.css, and the space between two. */
 const ROW_HEIGHT = 60;
-const ROW_SPACE = 4;
+const ROW_SPACE = 6;
 
 export function QueuePanel({ player, onClose }: Props) {
   const { state, dispatch } = player;
@@ -20,12 +20,61 @@ export function QueuePanel({ player, onClose }: Props) {
   const autoplay = state.queue.autoplay;
   const rows = useRef<HTMLDivElement>(null);
   const pieces = useDrawnRows(rows, fromYou.length, ROW_HEIGHT + ROW_SPACE);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [dropAfter, setDropAfter] = useState(false);
+
   const play = (entry: QueueEntry) => () => dispatch({ type: "jumpTo", index: entry.index });
+
+  const onDragStart = (index: number) => (e: DragEvent<HTMLDivElement>) => {
+    setDragIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(index));
+  };
+
+  const onDragOver = (index: number) => (e: DragEvent<HTMLDivElement>) => {
+    if (dragIndex === null) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const r = e.currentTarget.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    if (overIndex !== index || dropAfter !== after) {
+      setOverIndex(index);
+      setDropAfter(after);
+    }
+  };
+
+  const onDrop = (targetIndex: number) => (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (dragIndex !== null && dragIndex !== targetIndex) {
+      let to = targetIndex;
+      if (dropAfter && dragIndex > targetIndex) to = targetIndex + 1;
+      else if (!dropAfter && dragIndex < targetIndex) to = targetIndex - 1;
+      if (to !== dragIndex) {
+        dispatch({ type: "move", from: dragIndex, to });
+      }
+    }
+    setDragIndex(null);
+    setOverIndex(null);
+  };
+
+  const onDragEnd = () => {
+    setDragIndex(null);
+    setOverIndex(null);
+  };
+
+  const rowClass = (index: number) => {
+    if (dragIndex === index) return "qrow qrow-dragging";
+    if (overIndex === index && dragIndex !== null && dragIndex !== index) {
+      return dropAfter ? "qrow qrow-drop-after" : "qrow qrow-drop-before";
+    }
+    return "qrow";
+  };
 
   return (
     <aside className="queue panel scroll" aria-labelledby="queue-heading">
       <div className="queue-head">
-        <h2 id="queue-heading">Queue</h2>
+        <h2 id="queue-heading">Up next</h2>
         <button type="button" className="icon-btn" aria-label="Close queue" onClick={onClose}>
           <CloseIcon />
         </button>
@@ -34,7 +83,7 @@ export function QueuePanel({ player, onClose }: Props) {
       {now ? (
         <>
           <h3 className="queue-label">Now playing</h3>
-          <div className="qrow" aria-current="true">
+          <div className="qrow qrow-now" aria-current="true">
             <span className="qrow-main">
               <TrackText track={now} active />
             </span>
@@ -58,7 +107,17 @@ export function QueuePanel({ player, onClose }: Props) {
               }
               const entry = fromYou[piece.row] as QueueEntry;
               return (
-                <Row key={entry.index} at={piece.row} entry={entry} onPlay={play(entry)}>
+                <Row
+                  key={entry.index}
+                  at={piece.row}
+                  entry={entry}
+                  className={rowClass(entry.index)}
+                  onPlay={play(entry)}
+                  onDragStart={onDragStart(entry.index)}
+                  onDragOver={onDragOver(entry.index)}
+                  onDrop={onDrop(entry.index)}
+                  onDragEnd={onDragEnd}
+                >
                   <button
                     type="button"
                     className="icon-btn row-action"
@@ -67,6 +126,9 @@ export function QueuePanel({ player, onClose }: Props) {
                   >
                     <CloseIcon />
                   </button>
+                  <span className="qrow-grip" aria-hidden="true" title="Drag to reorder">
+                    <GripIcon />
+                  </span>
                 </Row>
               );
             })}
@@ -88,7 +150,16 @@ export function QueuePanel({ player, onClose }: Props) {
       </button>
       {autoplay &&
         suggested.map((entry) => (
-          <Row key={entry.index} entry={entry} onPlay={play(entry)}>
+          <Row
+            key={entry.index}
+            entry={entry}
+            className={rowClass(entry.index)}
+            onPlay={play(entry)}
+            onDragStart={onDragStart(entry.index)}
+            onDragOver={onDragOver(entry.index)}
+            onDrop={onDrop(entry.index)}
+            onDragEnd={onDragEnd}
+          >
             <button
               type="button"
               className="icon-btn row-action"
@@ -98,6 +169,9 @@ export function QueuePanel({ player, onClose }: Props) {
             >
               <NotForMeIcon />
             </button>
+            <span className="qrow-grip" aria-hidden="true" title="Drag to reorder">
+              <GripIcon />
+            </span>
           </Row>
         ))}
     </aside>
@@ -107,18 +181,35 @@ export function QueuePanel({ player, onClose }: Props) {
 function Row({
   entry,
   at,
+  className,
   onPlay,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
   children,
 }: {
   entry: QueueEntry;
-  /** Its place among the rows that draw as they scroll into view. */
   at?: number;
+  className: string;
   onPlay: () => void;
+  onDragStart: (e: DragEvent<HTMLDivElement>) => void;
+  onDragOver: (e: DragEvent<HTMLDivElement>) => void;
+  onDrop: (e: DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
   children?: ReactNode;
 }) {
   const { track } = entry;
   return (
-    <div className="qrow" data-row={at}>
+    <div
+      className={className}
+      data-row={at}
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+    >
       <button
         type="button"
         className="qrow-main"
@@ -137,7 +228,7 @@ type TextProps = { track: Track; active?: boolean; why?: string };
 function TrackText({ track, active = false, why = "" }: TextProps) {
   return (
     <>
-      <Cover src={track.artworkUrl} seed={track.id} size={44} />
+      <Cover src={track.artworkUrl} seed={track.id} size={44} radius={8} />
       <span className="track-text">
         <span className={`track-title ellipsis${active ? " active" : ""}`}>{track.title}</span>
         <span className="track-artist ellipsis">{artistNames(track)}</span>
