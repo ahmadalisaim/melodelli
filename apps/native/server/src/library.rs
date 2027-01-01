@@ -504,6 +504,51 @@ pub fn history(c: &Connection, limit: usize, before: i64) -> Result<HistoryPage>
 
 /// Different songs, the most recently played first.
 pub fn recent(c: &Connection, limit: usize) -> Result<Vec<Track>> {
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
+    if i64::try_from(limit).is_err() {
+        return recent_grouped(c, limit);
+    }
+    // Recent distinct songs usually occur in the first few rows of the existing
+    // played_at index. Allow a longer run of repeated plays (without allocating
+    // a TrackId per duplicate), but bound the work before the grouped fallback.
+    const MAX_SCAN: usize = 16_384;
+    {
+        let mut stmt =
+            c.prepare_cached("SELECT track_id, played_at FROM plays ORDER BY played_at DESC")?;
+        let mut rows = stmt.query([])?;
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut ids = Vec::new();
+        let mut last_new_at = None;
+        for _ in 0..MAX_SCAN {
+            let Some(row) = rows.next()? else {
+                return tracks(c, &ids);
+            };
+            let Ok(at) = row.get::<_, i64>(1) else { break };
+            // Read past the distinct cutoff to detect ties, but stop as soon
+            // as an older timestamp proves that no other track can tie it.
+            if ids.len() == limit && last_new_at.is_some_and(|last| at < last) {
+                return tracks(c, &ids);
+            }
+            let value = row.get_ref(0)?;
+            let Ok(key) = value.as_str() else { break };
+            if seen.contains(key) {
+                continue;
+            }
+            if last_new_at == Some(at) {
+                // SQL's existing tie ordering is intentionally unchanged.
+                break;
+            }
+            seen.insert(key.to_owned());
+            ids.push(TrackId::stored(key));
+            last_new_at = Some(at);
+        }
+    }
+    recent_grouped(c, limit)
+}
+
+fn recent_grouped(c: &Connection, limit: usize) -> Result<Vec<Track>> {
     let sql = "SELECT track_id FROM plays GROUP BY track_id ORDER BY max(played_at) DESC LIMIT ?1";
     let ids: Vec<TrackId> = all(c, sql, [limit], |r| r.get(0))?;
     tracks(c, &ids)
@@ -548,6 +593,136 @@ mod tests {
         match e {
             Error::Refused(status, _) => status.as_u16(),
             other => panic!("{other:?}"),
+        }
+    }
+
+    // Synthetic songs and plays only. There are no media files, URLs, or external requests.
+    fn recent_seed(c: &Connection, plays: usize, distinct: usize) -> Result<()> {
+        c.execute_batch(&format!(
+            "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<{distinct})
+             INSERT INTO tracks (track_id,title,album_id,duration_ms,artwork_url,kind)
+             SELECT printf('%011d',i),'Synthetic song '||i,NULL,180000,'','official-audio' FROM seq;
+             INSERT INTO track_artists (track_id,position,artist_id,name)
+             SELECT track_id,0,NULL,'Synthetic artist '||CAST(track_id AS INTEGER)%100 FROM tracks;
+             WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<{plays})
+             INSERT INTO plays (id,track_id,played_at,ms_listened,position_ms,ended)
+             SELECT printf('play-%d',i),printf('%011d',1+(i-1)%{distinct}),i*180000,180000,180000,1
+             FROM seq;"
+        ))?;
+        Ok(())
+    }
+
+    fn assert_recent_parity(c: &Connection) -> Result<()> {
+        for limit in [0, 1, 6, 20, 200] {
+            let expected = recent_grouped(c, limit)?;
+            let found = recent(c, limit)?;
+            assert_eq!(found, expected, "recent limit {limit}");
+            assert_eq!(serde_json::to_vec(&found).unwrap(), serde_json::to_vec(&expected).unwrap());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn recent_matches_grouped_with_varied_repeated_and_tied_history() {
+        let cases = [
+            ("varied", ""),
+            ("tie at six", "UPDATE plays SET played_at = (SELECT played_at FROM plays WHERE rowid=19995) WHERE rowid=19994"),
+            ("tie at twenty", "UPDATE plays SET played_at = (SELECT played_at FROM plays WHERE rowid=19981) WHERE rowid=19980"),
+            ("tie at two hundred", "UPDATE plays SET played_at = (SELECT played_at FROM plays WHERE rowid=19801) WHERE rowid=19800"),
+            ("many ties", "UPDATE plays SET played_at=10000000000 WHERE rowid>19700"),
+            ("duplicates same timestamp", "UPDATE plays SET track_id='00000000001',played_at=10000000000 WHERE rowid>10000"),
+            ("ten thousand repeat", "UPDATE plays SET track_id='00000000001' WHERE rowid>10000"),
+            ("bounded fallback", "UPDATE plays SET track_id='00000000001' WHERE rowid>1000"),
+            ("interleaved repeats", "UPDATE plays SET track_id='00000000001' WHERE rowid%2=0"),
+            ("single", "UPDATE plays SET track_id='00000000001'"),
+            ("small", "DELETE FROM plays WHERE rowid>1000"),
+            ("exhausted", "DELETE FROM plays WHERE rowid>12"),
+            ("empty", "DELETE FROM plays"),
+        ];
+        for (case, sql) in cases {
+            let db = Db::in_memory();
+            db.write(|c| {
+                recent_seed(c, 20_000, 2_000)?;
+                c.execute_batch(sql)?;
+                assert_recent_parity(c).unwrap_or_else(|error| panic!("{case}: {error:?}"));
+                Ok(())
+            })
+            .unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore = "manual release benchmark with 500,000 synthetic plays"]
+    fn recent_release_benchmark() {
+        use std::time::Instant;
+
+        fn compare(db: &Db, case: &str, limit: usize, parallel: usize) {
+            type Lookup = fn(&Connection, usize) -> Result<Vec<Track>>;
+            let variants: [Lookup; 2] = [recent_grouped, recent];
+            let expected = db.read(|c| recent_grouped(c, limit)).unwrap();
+            let measure = |lookup: Lookup| {
+                let start = Instant::now();
+                let outputs = if parallel == 1 {
+                    vec![db.read(|c| lookup(c, limit)).unwrap()]
+                } else {
+                    std::thread::scope(|scope| {
+                        let handles: Vec<_> = (0..parallel)
+                            .map(|_| scope.spawn(|| db.read(|c| lookup(c, limit)).unwrap()))
+                            .collect();
+                        handles.into_iter().map(|handle| handle.join().unwrap()).collect()
+                    })
+                };
+                let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+                for output in outputs {
+                    assert_eq!(
+                        serde_json::to_vec(&output).unwrap(),
+                        serde_json::to_vec(&expected).unwrap()
+                    );
+                }
+                elapsed
+            };
+            for lookup in variants {
+                measure(lookup);
+                measure(lookup);
+            }
+            let mut timings = [Vec::new(), Vec::new()];
+            for trial in 0..11 {
+                for index in [trial % 2, 1 - trial % 2] {
+                    timings[index].push(measure(variants[index]));
+                }
+            }
+            for samples in &mut timings {
+                samples.sort_by(f64::total_cmp);
+            }
+            println!("{case} limit={limit} parallel={parallel} ms baseline={:.3} candidate={:.3} samples={timings:?}", timings[0][5], timings[1][5]);
+        }
+
+        let db = Db::in_memory();
+        db.write(|c| recent_seed(c, 500_000, 50_000)).unwrap();
+        for case in ["varied", "repeat 10k", "repeat 100k", "timestamp ties"] {
+            db.read(assert_recent_parity).unwrap();
+            for limit in [6, 20, 200] {
+                compare(&db, case, limit, 1);
+            }
+            if case == "varied" {
+                compare(&db, case, 6, 8);
+                db.write(|c| {
+                    c.execute_batch("UPDATE plays SET track_id='00000000001' WHERE rowid>490000")?;
+                    Ok(())
+                })
+                .unwrap();
+            } else if case == "repeat 10k" {
+                db.write(|c| {
+                    c.execute_batch("UPDATE plays SET track_id='00000000001' WHERE rowid>400000")?;
+                    Ok(())
+                })
+                .unwrap();
+            } else if case == "repeat 100k" {
+                db.write(|c| {
+                    c.execute_batch("UPDATE plays SET track_id=printf('%011d',1+(rowid-1)%50000),played_at=9999999999999 WHERE rowid>499700")?;
+                    Ok(())
+                }).unwrap();
+            }
         }
     }
 

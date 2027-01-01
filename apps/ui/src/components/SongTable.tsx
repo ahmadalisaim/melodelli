@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -64,9 +65,13 @@ export function SongTable(props: Props) {
   const keysHint = useId();
   const now = Date.now();
   const movable = onMove !== undefined && query === "";
-  const shown = rows
-    .map((row, index) => ({ row, index }))
-    .filter(({ row }) => query === "" || matchesSong(row.track, query));
+  const shown = useMemo(
+    () =>
+      rows
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) => query === "" || matchesSong(row.track, query)),
+    [rows, query],
+  );
 
   const rowOf = (id: TrackId | null | undefined) =>
     id ? rows.findIndex((row) => row.track.id === id) : -1;
