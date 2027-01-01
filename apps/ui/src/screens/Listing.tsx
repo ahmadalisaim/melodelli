@@ -49,7 +49,37 @@ export function ListingScreen({ id, params, title, onPlay, onNavigate }: Props) 
   return (
     <div className="listing-screen">
       <h1 className="listing-title">{title || listing.data?.title || "Browse"}</h1>
-      {listing.isPending && <p className="explore-note">Loading…</p>}
+      {listing.isPending && (
+        <div className="listing-skeleton" role="status" aria-busy="true" aria-label="Loading">
+          <div className="skel-line skel-heading" />
+          <div className="listing-song-rail">
+            {["sk-g1", "sk-g2"].map((gk) => (
+              <div key={gk} className="listing-song-group">
+                {["sk-1", "sk-2", "sk-3", "sk-4"].map((rk) => (
+                  <div key={`${gk}-${rk}`} className="listing-song-row">
+                    <span className="skel-block skel-art-sm" />
+                    <span className="listing-song-meta" style={{ gap: 6 }}>
+                      <span className="skel-line skel-w-70" />
+                      <span className="skel-line skel-w-45" />
+                    </span>
+                    <span className="skel-block skel-play" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="skel-line skel-heading" style={{ width: 170 }} />
+          <div className="listing-card-rail">
+            {["sk-c1", "sk-c2", "sk-c3"].map((ck) => (
+              <div key={ck} className="listing-card">
+                <span className="listing-card-art skel-block" />
+                <span className="skel-line skel-w-80" />
+                <span className="skel-line skel-w-55" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {listing.isError && <p className="explore-note explore-error">Could not load this page.</p>}
 
       {listing.data?.shelves.map((shelf) => {

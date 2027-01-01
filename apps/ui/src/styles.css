@@ -4720,7 +4720,7 @@ p {
 
 .listing-card-rail {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -4745,6 +4745,14 @@ p {
   overflow: hidden;
 }
 
+.listing-card .explore-card-title {
+  min-height: calc(1.3em * 2);
+}
+
+.listing-card .explore-card-sub {
+  margin-top: auto;
+}
+
 .listing-card-art {
   width: 100%;
   aspect-ratio: 1;
@@ -4759,6 +4767,70 @@ p {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+@keyframes skel-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.listing-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.skel-block,
+.skel-line {
+  display: block;
+  background: linear-gradient(90deg, var(--surface) 25%, var(--hover) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: skel-shimmer 1.35s ease-in-out infinite;
+}
+
+.skel-line {
+  height: 12px;
+  border-radius: 999px;
+}
+
+.skel-heading {
+  height: 20px;
+  width: 110px;
+}
+
+.skel-art-sm {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.skel-play {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.skel-w-80 {
+  width: 80%;
+}
+
+.skel-w-70 {
+  width: 70%;
+}
+
+.skel-w-55 {
+  width: 55%;
+}
+
+.skel-w-45 {
+  width: 45%;
 }
 
 /* Radio screen */
