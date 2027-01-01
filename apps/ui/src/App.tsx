@@ -34,7 +34,7 @@ import { LikedScreen } from "./screens/Liked";
 import { ListingScreen } from "./screens/Listing";
 import { LocalFilesScreen } from "./screens/LocalFiles";
 import { LyricsPanel } from "./screens/LyricsPanel";
-import { NowPlaying } from "./screens/NowPlaying";
+import { NowPlaying, NowPlayingBottomNav } from "./screens/NowPlaying";
 import { PlaylistScreen } from "./screens/Playlist";
 import { RadioScreen } from "./screens/Radio";
 import { type FocusRequest, SearchScreen } from "./screens/Search";
@@ -78,6 +78,7 @@ export function App() {
   const [queueOpen, setQueueOpen] = useState(true);
   const [sideTab, setSideTab] = useState<"queue" | "lyrics">("queue");
   const [npRightTab, setNpRightTab] = useState<"lyrics" | "queue">("lyrics");
+  const [npMobileTab, setNpMobileTab] = useState<"song" | "lyrics" | "queue">("song");
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const audioNow = useAudioState(player.audio);
   /** Now Playing covers the screens until it is closed or the user goes to another screen. */
@@ -512,6 +513,8 @@ export function App() {
                         onClose={closeNowPlaying}
                         rightTab={npRightTab}
                         onRightTab={setNpRightTab}
+                        mobileTab={npMobileTab}
+                        onMobileTab={setNpMobileTab}
                       />
                     )}
                   </div>
@@ -537,6 +540,13 @@ export function App() {
                     onToggleLyrics={() => setLyricsOpen((open) => !open)}
                     mini={mini.control}
                   />
+                  {showNowPlaying && (
+                    <NowPlayingBottomNav
+                      tab={npMobileTab}
+                      onTab={setNpMobileTab}
+                      onHome={closeNowPlaying}
+                    />
+                  )}
                   <Spotlight
                     open={spotlightOpen}
                     onClose={() => setSpotlightOpen(false)}

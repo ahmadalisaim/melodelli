@@ -38,6 +38,9 @@ type Props = {
   /** Desktop side tab sync: when the user toggles Queue in PlayerBar while Now Playing is open. */
   rightTab?: "lyrics" | "queue";
   onRightTab?: (tab: "lyrics" | "queue") => void;
+  /** Mobile bottom-nav tab (rendered below PlayerBar in App.tsx). */
+  mobileTab?: "song" | "lyrics" | "queue";
+  onMobileTab?: (tab: "song" | "lyrics" | "queue") => void;
 };
 
 const LyricsTabIcon = () => (
@@ -47,8 +50,61 @@ const LyricsTabIcon = () => (
   </svg>
 );
 
+/** The mobile 4-tab bar shown below the transport controls when Now Playing is open. */
+export function NowPlayingBottomNav({
+  tab,
+  onTab,
+  onHome,
+}: {
+  tab: "song" | "lyrics" | "queue";
+  onTab: (tab: "song" | "lyrics" | "queue") => void;
+  onHome: () => void;
+}) {
+  return (
+    <nav className="np-bottom-nav" aria-label="Now playing views">
+      <button type="button" className="np-nav-tab" aria-label="Home" onClick={onHome}>
+        <HomeIcon />
+      </button>
+      <button
+        type="button"
+        className={`np-nav-tab${tab === "song" ? " active" : ""}`}
+        aria-label="Song"
+        aria-current={tab === "song" ? "page" : undefined}
+        onClick={() => onTab("song")}
+      >
+        <NoteIcon />
+      </button>
+      <button
+        type="button"
+        className={`np-nav-tab${tab === "lyrics" ? " active" : ""}`}
+        aria-label="Lyrics"
+        aria-current={tab === "lyrics" ? "page" : undefined}
+        onClick={() => onTab("lyrics")}
+      >
+        <LyricsTabIcon />
+      </button>
+      <button
+        type="button"
+        className={`np-nav-tab${tab === "queue" ? " active" : ""}`}
+        aria-label="Up next"
+        aria-current={tab === "queue" ? "page" : undefined}
+        onClick={() => onTab("queue")}
+      >
+        <QueueIcon />
+      </button>
+    </nav>
+  );
+}
+
 /** The full-window view of the song that plays: big cover, its upload, its lyrics, and its queue. */
-export function NowPlaying({ player, onClose, rightTab = "lyrics", onRightTab }: Props) {
+export function NowPlaying({
+  player,
+  onClose,
+  rightTab = "lyrics",
+  onRightTab,
+  mobileTab: propMobileTab,
+  onMobileTab,
+}: Props) {
   const track = current(player.state.queue);
   const now = useAudioState(player.audio);
   const tint = useCoverTint(track?.artworkUrl ?? "");
@@ -106,7 +162,9 @@ export function NowPlaying({ player, onClose, rightTab = "lyrics", onRightTab }:
   }, [stage, player.audio]);
 
   /** On a phone: Song, Lyrics, or Up next. */
-  const [mobileTab, setMobileTab] = useState<"song" | "lyrics" | "queue">("song");
+  const [ownMobileTab, setOwnMobileTab] = useState<"song" | "lyrics" | "queue">("song");
+  const mobileTab = propMobileTab ?? ownMobileTab;
+  const setMobileTab = onMobileTab ?? setOwnMobileTab;
   const lyricsFull = mobileTab === "lyrics";
   const queueFull = mobileTab === "queue";
   const setLyricsFull = (on: boolean) => setMobileTab(on ? "lyrics" : "song");
@@ -334,38 +392,9 @@ export function NowPlaying({ player, onClose, rightTab = "lyrics", onRightTab }:
           </section>
         )}
       </div>
-      <nav className="np-bottom-nav" aria-label="Now playing views">
-        <button type="button" className="np-nav-tab" aria-label="Home" onClick={onClose}>
-          <HomeIcon />
-        </button>
-        <button
-          type="button"
-          className={`np-nav-tab${mobileTab === "song" ? " active" : ""}`}
-          aria-label="Song"
-          aria-current={mobileTab === "song" ? "page" : undefined}
-          onClick={() => setMobileTab("song")}
-        >
-          <NoteIcon />
-        </button>
-        <button
-          type="button"
-          className={`np-nav-tab${mobileTab === "lyrics" ? " active" : ""}`}
-          aria-label="Lyrics"
-          aria-current={mobileTab === "lyrics" ? "page" : undefined}
-          onClick={() => setMobileTab("lyrics")}
-        >
-          <LyricsTabIcon />
-        </button>
-        <button
-          type="button"
-          className={`np-nav-tab${mobileTab === "queue" ? " active" : ""}`}
-          aria-label="Up next"
-          aria-current={mobileTab === "queue" ? "page" : undefined}
-          onClick={() => setMobileTab("queue")}
-        >
-          <QueueIcon />
-        </button>
-      </nav>
+      {!onMobileTab && (
+        <NowPlayingBottomNav tab={mobileTab} onTab={setMobileTab} onHome={onClose} />
+      )}
     </section>
   );
 }
