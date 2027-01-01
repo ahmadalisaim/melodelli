@@ -24,6 +24,7 @@ mod pages;
 mod rank;
 mod recommend;
 mod reveal;
+mod smart_playlists;
 mod song_order;
 mod sources;
 mod stats;

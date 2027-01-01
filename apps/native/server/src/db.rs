@@ -46,7 +46,7 @@ pub fn now_ms() -> i64 {
 
 /// One entry per schema version: entry N moves a database from version N to N + 1.
 /// Append new entries; never edit one that has shipped.
-const MIGRATIONS: [&str; 10] = [
+const MIGRATIONS: [&str; 11] = [
     "
   CREATE TABLE artists (
     id TEXT PRIMARY KEY,
@@ -246,6 +246,21 @@ const MIGRATIONS: [&str; 10] = [
     updated_at INTEGER NOT NULL
   ) WITHOUT ROWID;
   ",
+    // Smart playlists store rules, never materialized track snapshots. These extra timestamp indexes
+    // support the local recent-additions rule without changing the existing list schema.
+    "
+  CREATE TABLE smart_playlists (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('mostPlayed', 'recentlyAdded', 'forgottenFavorites')),
+    days INTEGER NOT NULL CHECK (days IN (7, 30, 90, 365)),
+    track_limit INTEGER NOT NULL CHECK (track_limit BETWEEN 25 AND 200),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  CREATE INDEX playlist_tracks_added_at ON playlist_tracks (added_at);
+  CREATE INDEX downloads_saved_at ON downloads (saved_at) WHERE path IS NOT NULL;
+  ",
 ];
 
 pub struct Db(Mutex<Connection>);
@@ -374,6 +389,97 @@ mod tests {
             )
             .unwrap();
         assert_eq!(kept, ("a.webm".into(), 9));
+    }
+
+    #[test]
+    #[ignore = "opt-in synthetic disk migration benchmark"]
+    fn schema_ten_smart_playlist_migration_benchmark() {
+        use std::time::Instant;
+        let folder = crate::testing::TempFolder::new();
+        let mut first = Vec::new();
+        let mut reopen = Vec::new();
+        for run in 0..3 {
+            let path = folder.path(&format!("migration-{run}.sqlite"));
+            {
+                let mut conn = Connection::open(&path).unwrap();
+                conn.execute_batch(
+                    "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;",
+                )
+                .unwrap();
+                for (i, sql) in MIGRATIONS[..10].iter().enumerate() {
+                    let tx = conn.transaction().unwrap();
+                    tx.execute_batch(sql).unwrap();
+                    tx.execute_batch(&format!("PRAGMA user_version = {}", i + 1)).unwrap();
+                    tx.commit().unwrap();
+                }
+                let tx = conn.transaction().unwrap();
+                tx.execute_batch(
+                    "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<50000)
+                     INSERT INTO tracks(track_id,title,album_id,duration_ms,artwork_url,kind)
+                     SELECT printf('%011d',i),'Synthetic song',NULL,180000,'','official-audio' FROM seq;
+                     INSERT INTO playlists(id,name,created_at,updated_at) VALUES('synthetic','Synthetic ordinary playlist',1,1);
+                     INSERT INTO playlist_tracks(playlist_id,position,track_id,added_at)
+                     SELECT 'synthetic',CAST(track_id AS INTEGER),track_id,CAST(track_id AS INTEGER) FROM tracks;
+                     INSERT INTO downloads(track_id,requested_at,path,bytes,saved_at)
+                     SELECT track_id,CAST(track_id AS INTEGER),'synthetic-'||track_id,1,CAST(track_id AS INTEGER) FROM tracks;
+                     INSERT INTO feedback(kind,track_id,at)
+                     SELECT 'like',track_id,CAST(track_id AS INTEGER) FROM tracks;
+                     WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<500000)
+                     INSERT INTO plays(id,track_id,played_at,ms_listened,position_ms,ended)
+                     SELECT printf('synthetic-%d',i),printf('%011d',1+(i-1)%50000),i,180000,180000,1 FROM seq;"
+                ).unwrap();
+                tx.commit().unwrap();
+            }
+            let t = Instant::now();
+            let db = Db::open(&path).unwrap();
+            first.push(t.elapsed().as_secs_f64() * 1000.0);
+            db.read(|c| {
+                assert_eq!(schema_version(c)?, 11);
+                assert!(crate::smart_playlists::definitions(c)?.is_empty());
+                assert_eq!(
+                    c.query_row("SELECT count(*) FROM plays", [], |r| r.get::<_, usize>(0))?,
+                    500_000
+                );
+                assert_eq!(
+                    c.query_row("SELECT count(*) FROM playlist_tracks", [], |r| r
+                        .get::<_, usize>(0))?,
+                    50_000
+                );
+                Ok(())
+            })
+            .unwrap();
+            drop(db);
+            let t = Instant::now();
+            let db = Db::open(&path).unwrap();
+            reopen.push(t.elapsed().as_secs_f64() * 1000.0);
+            drop(db);
+        }
+        first.sort_by(f64::total_cmp);
+        reopen.sort_by(f64::total_cmp);
+        println!("migration v10→v11 median {:.3}ms samples {first:?}; ordinary reopen median {:.3}ms samples {reopen:?}",first[1],reopen[1]);
+    }
+
+    #[test]
+    fn schema_ten_keeps_existing_library_and_adds_empty_smart_definitions() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for (i, sql) in MIGRATIONS[..10].iter().enumerate() {
+            conn.execute_batch(sql).unwrap();
+            conn.execute_batch(&format!("PRAGMA user_version = {}", i + 1)).unwrap();
+        }
+        let ordinary = crate::library::create_playlist(
+            &conn,
+            Some("Before migration"),
+            &[crate::testing::song(1, "A")],
+            None,
+            123,
+        )
+        .unwrap();
+        crate::library::like(&conn, &crate::testing::song(1, "A"), Some(123)).unwrap();
+        migrate(&mut conn).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 11);
+        assert!(crate::smart_playlists::definitions(&conn).unwrap().is_empty());
+        assert_eq!(crate::library::playlist(&conn, &ordinary.summary.id).unwrap().tracks.len(), 1);
+        assert_eq!(crate::library::likes(&conn).unwrap().len(), 1);
     }
 
     #[test]

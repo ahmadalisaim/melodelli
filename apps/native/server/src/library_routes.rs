@@ -32,6 +32,7 @@ const MAX_PAGE: usize = 200;
 
 pub fn routes() -> Router<Shared> {
     Router::new()
+        .merge(crate::smart_playlists::routes())
         .route("/likes", get(likes))
         .route("/likes/{id}", put(like).delete(unlike))
         .route("/lists/{list}/{id}", patch(move_in_list))
@@ -435,6 +436,7 @@ async fn export_backup(State(app): AppState) -> Answer<Value> {
         }
     }
     let radio = app.radio.saved()?;
+    let smart_playlists = app.db.read(crate::smart_playlists::definitions)?;
     let raw_settings = app.db.read(|c| library::setting(c, APP_SETTINGS_KEY))?;
     let settings: AppSettings =
         raw_settings.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
@@ -443,6 +445,7 @@ async fn export_backup(State(app): AppState) -> Answer<Value> {
         "exportedAt": now_ms(),
         "likes": likes,
         "playlists": playlists,
+        "smartPlaylists": smart_playlists,
         "radioStations": radio,
         "settings": settings,
     })))
@@ -494,6 +497,12 @@ async fn restore_backup(State(app): AppState, body: Bytes) -> Answer<Value> {
         }
     }
 
+    let smart_playlists_added = if let Some(arr) = v["smartPlaylists"].as_array() {
+        app.db.write(|c| crate::smart_playlists::restore(c, arr))?
+    } else {
+        0
+    };
+
     // Saved radio stations.
     if let Some(arr) = v["radioStations"].as_array().or_else(|| v["stations"].as_array()) {
         for item in arr {
@@ -518,6 +527,7 @@ async fn restore_backup(State(app): AppState, body: Bytes) -> Answer<Value> {
     Ok(Json(serde_json::json!({
         "likesAdded": likes_added,
         "playlistsAdded": playlists_added,
+        "smartPlaylistsAdded": smart_playlists_added,
         "radioAdded": radio_added,
     })))
 }

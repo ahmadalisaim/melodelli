@@ -24,18 +24,21 @@ import {
   SORT_LABEL,
   shelfName,
 } from "../library/arrange";
+import { matchesName } from "../library/find";
+import { ruleSummary, type SmartPlaylist } from "../library/smartPlaylists";
 import { useLibrary } from "../library/useLibrary";
 import { inAndroidApp } from "../platform";
 import { usePaused } from "../player/nowPlaying";
 import type { Notify, Player } from "../player/usePlayer";
 import { useNavigation } from "../route";
 import { type LibraryView, loadLibraryView, saveLibraryView } from "../storage";
+import { type SmartLibraryControls, SmartPlaylists } from "./SmartPlaylists";
 import "./library.css";
 
-type Props = { player: Player; notify: Notify };
+type Props = { player: Player; notify: Notify; active: boolean };
 
 /** Liked songs and every playlist, as cards or as a list. */
-export function LibraryScreen({ player, notify }: Props) {
+export function LibraryScreen({ player, notify, active }: Props) {
   const library = useLibrary();
   const navigation = useNavigation();
   const { state } = library;
@@ -54,7 +57,7 @@ export function LibraryScreen({ player, notify }: Props) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<LibrarySort>("recent");
   const [view, setView] = useState<LibraryView>(loadLibraryView);
-  const shelves = arrangeLibrary(state.playlists, state.likes, sort, query);
+  const regularShelves = arrangeLibrary(state.playlists, state.likes, sort, query);
   const now = Date.now();
 
   const changeView = (next: LibraryView) => {
@@ -107,151 +110,243 @@ export function LibraryScreen({ player, notify }: Props) {
       />
     );
 
-  return (
-    <>
-      <div className="library-head">
-        <h1 className="library-title">Library</h1>
-        <button type="button" className="white-pill" onClick={newPlaylist}>
-          <PlusIcon />
-          New playlist
-        </button>
-      </div>
+  type Entry = Shelf | { kind: "smart"; playlist: SmartPlaylist };
+  const renderLibrary = (smart?: SmartLibraryControls) => {
+    const shelves: Entry[] = [
+      ...regularShelves,
+      ...(smart?.items ?? [])
+        .filter((p) => matchesName(p.name, query))
+        .map((playlist): Entry => ({ kind: "smart", playlist })),
+    ];
+    shelves.sort((a, b) => {
+      if (a.kind === "liked") return -1;
+      if (b.kind === "liked") return 1;
+      return sort === "name"
+        ? a.playlist.name.localeCompare(b.playlist.name, undefined, {
+            sensitivity: "base",
+            numeric: true,
+          })
+        : b.playlist.updatedAt - a.playlist.updatedAt;
+    });
+    const newChoice = (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (smart) smart.choose(event.currentTarget);
+      else void newPlaylist();
+    };
+    return (
+      <>
+        <div className="library-head">
+          <h1 className="library-title">Library</h1>
+          <button type="button" className="white-pill" onClick={newChoice}>
+            <PlusIcon />
+            New playlist
+          </button>
+        </div>
 
-      {/* At phone width the sidebar is hidden: what only it led to is here. */}
-      <nav className="library-more" aria-label="More in your library">
-        <button
-          type="button"
-          className="chip-btn"
-          onClick={() => navigation.open({ name: "downloaded" })}
-        >
-          <DownloadIcon />
-          Downloaded
-        </button>
-        {!inAndroidApp && (
+        {/* At phone width the sidebar is hidden: what only it led to is here. */}
+        <nav className="library-more" aria-label="More in your library">
           <button
             type="button"
             className="chip-btn"
-            onClick={() => navigation.open({ name: "local" })}
+            onClick={() => navigation.open({ name: "downloaded" })}
           >
-            <FolderIcon />
-            Local files
+            <DownloadIcon />
+            Downloaded
           </button>
-        )}
-        <button
-          type="button"
-          className="chip-btn"
-          onClick={() => navigation.open({ name: "settings" })}
-        >
-          <SettingsIcon />
-          Settings
-        </button>
-      </nav>
-
-      <div className="library-tools">
-        <FindBox id="find-in-library" label="Find in library" value={query} onChange={setQuery} />
-        <span className="grow" />
-        <button
-          type="button"
-          className="chip-btn"
-          aria-label={`Sort by ${SORT_LABEL[sort]}. Change sort`}
-          onClick={() => setSort(NEXT_SORT[sort])}
-        >
-          <SortIcon />
-          {SORT_LABEL[sort]}
-        </button>
-        <fieldset className="view-toggle" aria-label="View">
-          <button
-            type="button"
-            aria-label="Grid view"
-            aria-pressed={view === "grid"}
-            onClick={() => changeView("grid")}
-          >
-            <GridIcon />
-          </button>
-          <button
-            type="button"
-            aria-label="List view"
-            aria-pressed={view === "list"}
-            onClick={() => changeView("list")}
-          >
-            <ListIcon />
-          </button>
-        </fieldset>
-      </div>
-
-      {state.status === "loading" && <Loading />}
-      {state.status === "error" && <LoadError what="your library" onRetry={library.reload} />}
-      {state.status === "ready" && shelves.length === 0 && (
-        <div className="status">
-          <p className="status-title">Nothing in your library matches "{query.trim()}"</p>
-          <p className="muted">Check the spelling, or make a new playlist.</p>
-        </div>
-      )}
-
-      {state.status === "ready" && shelves.length > 0 && view === "grid" && (
-        <div className="card-grid">
-          {query.trim() === "" && (
-            <button type="button" className="lib-new" onClick={newPlaylist}>
-              <PlusIcon size={32} />
-              New playlist
+          {!inAndroidApp && (
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => navigation.open({ name: "local" })}
+            >
+              <FolderIcon />
+              Local files
             </button>
           )}
-          {shelves.map((shelf) => {
-            const name = shelfName(shelf);
-            const count = songs(shelf);
-            const playing = queued(shelf) && !paused;
-            return (
-              <div key={shelf.kind === "liked" ? "liked" : shelf.playlist.id} className="lib-card">
-                <button type="button" className="card lib-open" onClick={() => open(shelf)}>
-                  {cover(shelf)}
-                  <span className="card-title ellipsis">{name}</span>
-                  <span className="card-sub ellipsis">Playlist · {songCount(count)}</span>
-                </button>
-                {count > 0 && (
-                  <button
-                    type="button"
-                    className="lib-play"
-                    aria-label={playing ? `Pause ${name}` : `Play ${name}`}
-                    data-playing={playing || undefined}
-                    onClick={() => play(shelf)}
-                  >
-                    {playing ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => navigation.open({ name: "settings" })}
+          >
+            <SettingsIcon />
+            Settings
+          </button>
+        </nav>
 
-      {state.status === "ready" && shelves.length > 0 && view === "list" && (
-        <div className="lib-table">
-          <div className="lib-grid lib-head" aria-hidden="true">
-            <span>Name</span>
-            <span className="lib-meta">Type</span>
-            <span className="lib-meta">Songs</span>
-            <span className="lib-meta">Updated</span>
+        <div className="library-tools">
+          <FindBox id="find-in-library" label="Find in library" value={query} onChange={setQuery} />
+          <span className="grow" />
+          <button
+            type="button"
+            className="chip-btn"
+            aria-label={`Sort by ${SORT_LABEL[sort]}. Change sort`}
+            onClick={() => setSort(NEXT_SORT[sort])}
+          >
+            <SortIcon />
+            {SORT_LABEL[sort]}
+          </button>
+          <fieldset className="view-toggle" aria-label="View">
+            <button
+              type="button"
+              aria-label="Grid view"
+              aria-pressed={view === "grid"}
+              onClick={() => changeView("grid")}
+            >
+              <GridIcon />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={view === "list"}
+              onClick={() => changeView("list")}
+            >
+              <ListIcon />
+            </button>
+          </fieldset>
+        </div>
+
+        {smart?.panel}
+
+        {state.status === "loading" && <Loading />}
+        {state.status === "error" && <LoadError what="your library" onRetry={library.reload} />}
+        {state.status === "ready" && shelves.length === 0 && (
+          <div className="status">
+            <p className="status-title">Nothing in your library matches "{query.trim()}"</p>
+            <p className="muted">Check the spelling, or make a new playlist.</p>
           </div>
-          <ul className="lib-list">
+        )}
+
+        {state.status === "ready" && shelves.length > 0 && view === "grid" && (
+          <div className="card-grid">
+            {query.trim() === "" && (
+              <button type="button" className="lib-new" onClick={newChoice}>
+                <PlusIcon size={32} />
+                New playlist
+              </button>
+            )}
             {shelves.map((shelf) => {
-              const at = updated(shelf);
+              if (shelf.kind === "smart") {
+                const entry = shelf.playlist;
+                return (
+                  <div key={`smart-${entry.id}`} className="lib-card smart-library-card">
+                    <button
+                      type="button"
+                      className="card lib-open"
+                      aria-label={`Open ${entry.name}`}
+                      onClick={(event) => smart?.open(entry.id, event.currentTarget)}
+                    >
+                      <span className="smart-shelf-cover cover-fill" aria-hidden="true">
+                        ✦
+                      </span>
+                      <span className="card-title ellipsis">{entry.name}</span>
+                      <span
+                        className="card-sub smart-shelf-summary"
+                        title={ruleSummary(entry.rule)}
+                      >
+                        <strong className="smart-badge">Smart</strong> {ruleSummary(entry.rule)}
+                      </span>
+                    </button>
+                  </div>
+                );
+              }
+              const name = shelfName(shelf);
+              const count = songs(shelf);
+              const playing = queued(shelf) && !paused;
               return (
-                <li key={shelf.kind === "liked" ? "liked" : shelf.playlist.id}>
-                  <button type="button" className="lib-grid lib-row" onClick={() => open(shelf)}>
-                    <span className="song-title">
-                      {cover(shelf, 44)}
-                      <span className="track-title ellipsis">{shelfName(shelf)}</span>
-                    </span>
-                    <span className="lib-meta">Playlist</span>
-                    <span className="lib-meta">{songCount(songs(shelf))}</span>
-                    <span className="lib-meta">{at === null ? "" : formatAgo(at, now)}</span>
+                <div
+                  key={shelf.kind === "liked" ? "liked" : shelf.playlist.id}
+                  className="lib-card"
+                >
+                  <button type="button" className="card lib-open" onClick={() => open(shelf)}>
+                    {cover(shelf)}
+                    <span className="card-title ellipsis">{name}</span>
+                    <span className="card-sub ellipsis">Playlist · {songCount(count)}</span>
                   </button>
-                </li>
+                  {count > 0 && (
+                    <button
+                      type="button"
+                      className="lib-play"
+                      aria-label={playing ? `Pause ${name}` : `Play ${name}`}
+                      data-playing={playing || undefined}
+                      onClick={() => play(shelf)}
+                    >
+                      {playing ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
+                    </button>
+                  )}
+                </div>
               );
             })}
-          </ul>
-        </div>
-      )}
-    </>
+          </div>
+        )}
+
+        {state.status === "ready" && shelves.length > 0 && view === "list" && (
+          <div className="lib-table">
+            <div className="lib-grid lib-head" aria-hidden="true">
+              <span>Name</span>
+              <span className="lib-meta">Type</span>
+              <span className="lib-meta">Songs</span>
+              <span className="lib-meta">Updated</span>
+            </div>
+            <ul className="lib-list">
+              {shelves.map((shelf) => {
+                if (shelf.kind === "smart") {
+                  const entry = shelf.playlist;
+                  return (
+                    <li key={`smart-${entry.id}`} className="smart-library-row">
+                      <button
+                        type="button"
+                        className="lib-grid lib-row"
+                        aria-label={`Open ${entry.name}`}
+                        onClick={(event) => smart?.open(entry.id, event.currentTarget)}
+                      >
+                        <span className="song-title">
+                          <span className="smart-shelf-cover smart-shelf-small" aria-hidden="true">
+                            ✦
+                          </span>
+                          <span className="smart-row-text">
+                            <span className="track-title ellipsis">{entry.name}</span>
+                            <span className="card-sub ellipsis" title={ruleSummary(entry.rule)}>
+                              {ruleSummary(entry.rule)}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="lib-meta">
+                          <strong className="smart-badge">Smart</strong>
+                        </span>
+                        <span className="lib-meta">Up to {entry.rule.limit}</span>
+                        <span className="lib-meta">{formatAgo(entry.updatedAt, now)}</span>
+                      </button>
+                    </li>
+                  );
+                }
+                const at = updated(shelf);
+                return (
+                  <li key={shelf.kind === "liked" ? "liked" : shelf.playlist.id}>
+                    <button type="button" className="lib-grid lib-row" onClick={() => open(shelf)}>
+                      <span className="song-title">
+                        {cover(shelf, 44)}
+                        <span className="track-title ellipsis">{shelfName(shelf)}</span>
+                      </span>
+                      <span className="lib-meta">Playlist</span>
+                      <span className="lib-meta">{songCount(songs(shelf))}</span>
+                      <span className="lib-meta">{at === null ? "" : formatAgo(at, now)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </>
+    );
+  };
+  return active ? (
+    <SmartPlaylists
+      player={player}
+      notify={notify}
+      normal={() => void newPlaylist()}
+      render={renderLibrary}
+    />
+  ) : (
+    renderLibrary()
   );
 }

@@ -1,0 +1,277 @@
+.smart-playlists {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+.smart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.smart-head h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.smart-head h3,
+.smart-editor h3 {
+  font-size: 18px;
+  font-weight: 800;
+}
+.smart-head p {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.smart-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.smart-new,
+.smart-actions .chip-btn,
+.smart-load,
+.smart-status .chip-btn {
+  min-height: 44px;
+}
+.smart-playlists button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.smart-list,
+.smart-tracks {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+.smart-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.smart-open {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  min-height: 64px;
+  border-radius: 8px;
+}
+.smart-open:hover,
+.smart-open[aria-expanded="true"] {
+  background: var(--hover);
+}
+.smart-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--pink);
+  background: var(--panel);
+  font-size: 24px;
+}
+.smart-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.smart-info strong {
+  font-weight: 750;
+}
+.smart-info .muted {
+  font-size: 12px;
+}
+.smart-editor,
+.smart-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+.smart-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 650;
+  font-size: 13px;
+  min-width: 0;
+}
+.smart-editor input,
+.smart-editor select {
+  width: 100%;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.smart-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.smart-rule-help,
+.smart-empty,
+.smart-error {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.smart-error {
+  color: var(--pink);
+}
+.smart-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.smart-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  padding: 8px;
+  border-radius: 8px;
+  min-width: 0;
+}
+.smart-duration {
+  font-size: 12px;
+  flex: none;
+}
+.smart-load {
+  align-self: center;
+}
+@media (max-width: 600px) {
+  .smart-playlists {
+    padding: 12px;
+  }
+  .smart-item {
+    flex-wrap: wrap;
+  }
+  .smart-open {
+    flex-basis: 100%;
+  }
+  .smart-item .smart-actions {
+    padding-inline-start: 8px;
+  }
+  .smart-head .smart-new {
+    max-width: 100%;
+  }
+}
+
+/* Same entry surfaces as regular Library cards, with a distinct locally drawn cover. */
+.smart-shelf-cover {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, #442948, #29202e);
+  color: #eab8f5;
+  border-radius: 8px;
+  font-size: clamp(36px, 5vw, 60px);
+  flex: none;
+}
+.smart-shelf-small {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  border-radius: 6px;
+}
+.smart-badge {
+  color: #eab8f5;
+  font-weight: 750;
+}
+.smart-shelf-summary {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.smart-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.smart-choice-option {
+  min-height: 64px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.smart-choice-option > span:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.smart-choice-option:hover {
+  background: var(--hover);
+}
+.smart-choice-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.smart-choice-star {
+  color: #eab8f5;
+  font-size: 24px;
+  width: 24px;
+  text-align: center;
+  flex: none;
+}
+.smart-choice p {
+  margin-top: 8px;
+}
+.smart-choice strong {
+  font-size: 15px;
+}
+.smart-choice small {
+  font-size: 13px;
+}
+.smart-editor,
+.smart-results {
+  margin-bottom: 12px;
+}
+@media (max-width: 600px) {
+  .smart-choice {
+    padding: 18px;
+  }
+  .smart-library-row .smart-row-text .card-sub::before {
+    content: "Smart · ";
+  }
+}

@@ -180,7 +180,27 @@ export function App() {
   }, []);
   const back = useCallback(() => window.history.back(), []);
   /** Start a new history from the sidebar or the phone dock: the app's Back hides. */
-  const startOver = useCallback((to: Route) => go(to, 0), [go]);
+  const startOver = useCallback(
+    (to: Route) => {
+      if (
+        to.name === "home" &&
+        routeNow.current.name === "home" &&
+        !showNowPlaying &&
+        main.current
+      ) {
+        tabScroll.current.home = 0;
+        main.current.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+        return;
+      }
+      go(to, 0);
+    },
+    [go, showNowPlaying],
+  );
   const navigation = useMemo<Navigation>(
     () => ({
       open: (to) => go(to, depthOf(window.history.state) + 1),
@@ -562,7 +582,11 @@ export function App() {
                             }
                             aria-hidden={route.name !== "library"}
                           >
-                            <LibraryScreen player={player} notify={notify} />
+                            <LibraryScreen
+                              player={player}
+                              notify={notify}
+                              active={route.name === "library"}
+                            />
                           </div>
                         )}
                         {!isPrimaryTab(route.name) && (
