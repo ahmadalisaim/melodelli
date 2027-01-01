@@ -186,6 +186,7 @@ export class Output extends EventTarget {
   private sleep: Sleep = { kind: "off" };
   private sleepTimers: number[] = [];
   private sleepFading = false;
+  private idleTimer: number | null = null;
   private karaoke: Karaoke | null = null;
   /** Loads karaoke's player into the audio engine, once. */
   private playerCode: Promise<void> | null = null;
@@ -279,6 +280,10 @@ export class Output extends EventTarget {
   }
 
   play(): Promise<void> {
+    if (this.idleTimer !== null) {
+      window.clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
     const { ctx } = this.build();
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     return this.active.el.play();
@@ -287,6 +292,22 @@ export class Output extends EventTarget {
   pause(): void {
     this.endCrossfade();
     this.active.el.pause();
+    this.scheduleSuspend();
+  }
+
+  /**
+   * Suspend the Web Audio graph when nothing is playing so the speaker amplifier powers down
+   * instead of idling with low-level hiss/static in the background.
+   */
+  private scheduleSuspend(): void {
+    if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(() => {
+      this.idleTimer = null;
+      const g = this.graph;
+      if (g && this.paused && !this.fading && g.ctx.state === "running") {
+        g.ctx.suspend().catch(() => {});
+      }
+    }, 800);
   }
 
   // What the player asks of it.
