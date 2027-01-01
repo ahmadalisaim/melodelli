@@ -2087,9 +2087,9 @@ p {
   }
 
   .np-bottom-nav {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 4px;
     margin: 4px 14px calc(12px + env(safe-area-inset-bottom));
     padding: 4px;
     border-radius: 999px;
@@ -2098,9 +2098,34 @@ p {
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     flex: none;
+    touch-action: none;
+  }
+
+  .np-nav-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 16%);
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .np-bottom-nav.np-nav-dragging .np-nav-indicator {
+    background: rgb(255 255 255 / 24%);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 32%);
   }
 
   .np-nav-tab {
+    position: relative;
+    z-index: 1;
     flex: 1;
     height: 44px;
     display: grid;
@@ -2108,12 +2133,11 @@ p {
     border-radius: 999px;
     color: rgb(255 255 255 / 72%);
     transition:
-      background 0.15s,
-      color 0.15s;
+      color 160ms ease,
+      transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .np-nav-tab.active {
-    background: rgb(255 255 255 / 15%);
     color: #fff;
   }
 }
@@ -2346,9 +2370,9 @@ p {
   }
 
   .np-bottom-nav {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 4px;
     margin: 4px 14px calc(12px + env(safe-area-inset-bottom));
     padding: 4px;
     border-radius: 999px;
@@ -2357,9 +2381,34 @@ p {
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     flex: none;
+    touch-action: none;
+  }
+
+  .np-nav-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 16%);
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .np-bottom-nav.np-nav-dragging .np-nav-indicator {
+    background: rgb(255 255 255 / 24%);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 32%);
   }
 
   .np-nav-tab {
+    position: relative;
+    z-index: 1;
     flex: 1;
     height: 44px;
     display: grid;
@@ -2367,12 +2416,11 @@ p {
     border-radius: 999px;
     color: rgb(255 255 255 / 72%);
     transition:
-      background 0.15s,
-      color 0.15s;
+      color 160ms ease,
+      transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .np-nav-tab.active {
-    background: rgb(255 255 255 / 15%);
     color: #fff;
   }
 }
@@ -4672,6 +4720,7 @@ p {
 
 .listing-card-rail {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -4683,16 +4732,33 @@ p {
 }
 
 .listing-card {
-  flex: 0 0 154px;
+  flex: 0 0 156px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 10px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
   text-align: left;
+  overflow: hidden;
+}
+
+.listing-card-art {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  display: block;
+  flex: none;
+}
+
+.listing-card-art .cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* Radio screen */

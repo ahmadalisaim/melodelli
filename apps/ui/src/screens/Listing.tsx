@@ -110,11 +110,16 @@ export function ListingScreen({ id, params, title, onPlay, onNavigate }: Props) 
                   className="listing-card"
                   onClick={() => void openCard(card)}
                 >
-                  <Cover
-                    src={card.artworkUrl}
-                    seed={card.id || card.title}
-                    radius={card.kind === "artist" ? "50%" : 12}
-                  />
+                  <span
+                    className="listing-card-art"
+                    style={card.kind === "artist" ? { borderRadius: "50%" } : undefined}
+                  >
+                    <Cover
+                      src={card.artworkUrl}
+                      seed={card.id || card.title}
+                      radius={card.kind === "artist" ? "50%" : 12}
+                    />
+                  </span>
                   <span className="explore-card-title">{card.title}</span>
                   <span className="explore-card-sub">{card.subtitle}</span>
                 </button>

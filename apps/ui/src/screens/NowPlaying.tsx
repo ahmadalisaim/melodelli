@@ -9,7 +9,13 @@ import {
   videoIdOf,
 } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AddToPlaylist } from "../components/AddToPlaylist";
 import { CastButton, ControlsButton } from "../components/ControlsPopover";
 import { Cover } from "../components/Cover";
@@ -54,6 +60,9 @@ const LyricsTabIcon = () => (
 );
 
 /** The mobile 4-tab bar shown below the transport controls when Now Playing is open. */
+const NP_TABS = ["home", "song", "lyrics", "queue"] as const;
+type NpTab = (typeof NP_TABS)[number];
+
 export function NowPlayingBottomNav({
   tab,
   onTab,
@@ -63,35 +72,165 @@ export function NowPlayingBottomNav({
   onTab: (tab: "song" | "lyrics" | "queue") => void;
   onHome: () => void;
 }) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const indRef = useRef<HTMLSpanElement>(null);
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    pointerId: number;
+    startX: number;
+    offsetX: number;
+    slotWidth: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const activeIdx = NP_TABS.indexOf(tab);
+
+  useEffect(() => {
+    const ind = indRef.current;
+    if (!ind || dragRef.current?.moved) return;
+    ind.style.transition = "";
+    ind.style.transform = `translateX(${activeIdx * 100}%)`;
+  }, [activeIdx]);
+
+  const navigate = (target: NpTab) => {
+    if (target === "home") onHome();
+    else onTab(target);
+  };
+
+  const onNavPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!nav || !ind) return;
+    const rect = nav.getBoundingClientRect();
+    const innerWidth = Math.max(1, rect.width - 8);
+    const slotWidth = innerWidth / NP_TABS.length;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      offsetX: activeIdx * slotWidth,
+      slotWidth,
+    };
+    suppressClickRef.current = false;
+  };
+
+  const onNavPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!drag || !drag.active || e.pointerId !== drag.pointerId || !nav || !ind) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 6) return;
+      drag.moved = true;
+      suppressClickRef.current = true;
+      nav.setPointerCapture(e.pointerId);
+      const rect = nav.getBoundingClientRect();
+      const pointerInTrack = e.clientX - rect.left - 4;
+      drag.offsetX = Math.max(
+        0,
+        Math.min(drag.slotWidth * (NP_TABS.length - 1), pointerInTrack - drag.slotWidth / 2),
+      );
+      drag.startX = e.clientX;
+      nav.classList.add("np-nav-dragging");
+      ind.style.transition = "none";
+    }
+    const nextDx = e.clientX - drag.startX;
+    const maxLeft = drag.slotWidth * (NP_TABS.length - 1);
+    const x = Math.max(0, Math.min(maxLeft, drag.offsetX + nextDx));
+    ind.style.transform = `translateX(${x}px)`;
+    const idx = Math.max(0, Math.min(NP_TABS.length - 1, Math.round(x / drag.slotWidth)));
+    setHoverIdx((prev) => (prev === idx ? prev : idx));
+  };
+
+  const finishDrag = (e: ReactPointerEvent<HTMLElement>, commit: boolean) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!drag || !drag.active || e.pointerId !== drag.pointerId) return;
+    const moved = drag.moved;
+    const dx = e.clientX - drag.startX;
+    const maxLeft = drag.slotWidth * (NP_TABS.length - 1);
+    const x = Math.max(0, Math.min(maxLeft, drag.offsetX + dx));
+    const targetIdx = Math.max(0, Math.min(NP_TABS.length - 1, Math.round(x / drag.slotWidth)));
+    dragRef.current = null;
+    if (nav) {
+      nav.classList.remove("np-nav-dragging");
+      if (moved && nav.hasPointerCapture(e.pointerId)) nav.releasePointerCapture(e.pointerId);
+    }
+    setHoverIdx(null);
+    if (ind) {
+      ind.style.transition = "";
+      ind.style.transform = `translateX(${(commit && moved ? targetIdx : activeIdx) * 100}%)`;
+    }
+    if (commit && moved) {
+      const target = NP_TABS[targetIdx];
+      if (target && target !== tab) navigate(target);
+    }
+  };
+
+  const clickTab = (target: NpTab) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    navigate(target);
+  };
+
+  const lit = (idx: number, name: NpTab) => (hoverIdx !== null ? hoverIdx === idx : tab === name);
+
   return (
-    <nav className="np-bottom-nav" aria-label="Now playing views">
-      <button type="button" className="np-nav-tab" aria-label="Home" onClick={onHome}>
+    <nav
+      ref={navRef}
+      className="np-bottom-nav"
+      aria-label="Now playing views"
+      onPointerDown={onNavPointerDown}
+      onPointerMove={onNavPointerMove}
+      onPointerUp={(e) => finishDrag(e, true)}
+      onPointerCancel={(e) => finishDrag(e, false)}
+    >
+      <span
+        ref={indRef}
+        className="np-nav-indicator"
+        aria-hidden="true"
+        style={{ transform: `translateX(${activeIdx * 100}%)` }}
+      />
+      <button
+        type="button"
+        className={`np-nav-tab${lit(0, "home") ? " active" : ""}`}
+        aria-label="Home"
+        onClick={() => clickTab("home")}
+      >
         <HomeIcon />
       </button>
       <button
         type="button"
-        className={`np-nav-tab${tab === "song" ? " active" : ""}`}
+        className={`np-nav-tab${lit(1, "song") ? " active" : ""}`}
         aria-label="Song"
         aria-current={tab === "song" ? "page" : undefined}
-        onClick={() => onTab("song")}
+        onClick={() => clickTab("song")}
       >
         <NoteIcon />
       </button>
       <button
         type="button"
-        className={`np-nav-tab${tab === "lyrics" ? " active" : ""}`}
+        className={`np-nav-tab${lit(2, "lyrics") ? " active" : ""}`}
         aria-label="Lyrics"
         aria-current={tab === "lyrics" ? "page" : undefined}
-        onClick={() => onTab("lyrics")}
+        onClick={() => clickTab("lyrics")}
       >
         <LyricsTabIcon />
       </button>
       <button
         type="button"
-        className={`np-nav-tab${tab === "queue" ? " active" : ""}`}
+        className={`np-nav-tab${lit(3, "queue") ? " active" : ""}`}
         aria-label="Up next"
         aria-current={tab === "queue" ? "page" : undefined}
-        onClick={() => onTab("queue")}
+        onClick={() => clickTab("queue")}
       >
         <QueueIcon />
       </button>

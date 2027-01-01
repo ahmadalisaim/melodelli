@@ -75,6 +75,7 @@ function useSheetSwipe(onClose: () => void, enabled: boolean) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (!enabled) return;
+    if ((e.target as HTMLElement).closest("button, a, input, [role='button']")) return;
     dragging.current = true;
     startY.current = e.clientY;
     startT.current = performance.now();
