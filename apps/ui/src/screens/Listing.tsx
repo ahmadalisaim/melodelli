@@ -1,6 +1,8 @@
 import type { FeedCard, Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
 import { getSong } from "../api";
+import { Cover } from "../components/Cover";
+import { PlayIcon } from "../components/Icons";
 import { queries } from "../queries";
 import type { Route } from "../route";
 
@@ -10,6 +12,20 @@ type Props = {
   title?: string | undefined;
   onPlay: (tracks: readonly Track[], start: number) => void;
   onNavigate: (to: Route) => void;
+};
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+const isSongShelf = (title: string, items: readonly FeedCard[]) => {
+  const t = title.toLowerCase();
+  if (t.includes("song") || t.includes("track") || t.includes("top")) return true;
+  if (items.length === 0) return false;
+  const songs = items.filter((c) => c.kind === "song" || c.kind === "video").length;
+  return songs / items.length >= 0.7;
 };
 
 export function ListingScreen({ id, params, title, onPlay, onNavigate }: Props) {
@@ -23,7 +39,7 @@ export function ListingScreen({ id, params, title, onPlay, onNavigate }: Props) 
         const song = await getSong(card.id);
         onPlay([song], 0);
       } catch {
-        // ignore
+        // ignore unplayable item
       }
     } else if (card.browseId) {
       onNavigate({ name: "listing", id: card.browseId, params: card.params, title: card.title });
@@ -31,93 +47,104 @@ export function ListingScreen({ id, params, title, onPlay, onNavigate }: Props) 
   };
 
   return (
-    <div className="screen" style={{ padding: "24px 28px 40px", display: "grid", gap: 24 }}>
-      <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>
-        {title || listing.data?.title || "Browse"}
-      </h1>
-      {listing.isPending && <p style={{ opacity: 0.65 }}>Loading…</p>}
-      {listing.isError && <p style={{ color: "#f87171" }}>Could not load this page.</p>}
-      {listing.data?.shelves.map((shelf) => (
-        <section key={shelf.title} style={{ display: "grid", gap: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>{shelf.title}</h2>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
-              gap: 14,
-            }}
-          >
-            {shelf.items.map((card) => (
+    <div className="listing-screen">
+      <h1 className="listing-title">{title || listing.data?.title || "Browse"}</h1>
+      {listing.isPending && <p className="explore-note">Loading…</p>}
+      {listing.isError && <p className="explore-note explore-error">Could not load this page.</p>}
+
+      {listing.data?.shelves.map((shelf) => {
+        if (isSongShelf(shelf.title, shelf.items)) {
+          const groups = chunk(shelf.items, 4);
+          return (
+            <section key={shelf.title} className="explore-section">
+              <h2>{shelf.title}</h2>
+              <div className="listing-song-rail">
+                {groups.map((group) => (
+                  <div
+                    key={group[0] ? `${shelf.title}-${group[0].id}-${group[0].title}` : shelf.title}
+                    className="listing-song-group"
+                  >
+                    {group.map((card) => (
+                      <div key={`${card.id}-${card.title}`} className="listing-song-row">
+                        <button
+                          type="button"
+                          className="listing-song-hit"
+                          onClick={() => void openCard(card)}
+                        >
+                          <Cover
+                            src={card.artworkUrl}
+                            seed={card.id || card.title}
+                            size={46}
+                            radius={10}
+                          />
+                          <span className="listing-song-meta">
+                            <span className="listing-song-title ellipsis">{card.title}</span>
+                            <span className="listing-song-sub ellipsis">{card.subtitle}</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="listing-song-play"
+                          aria-label={`Play ${card.title}`}
+                          onClick={() => void openCard(card)}
+                        >
+                          <PlayIcon size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+
+        return (
+          <section key={shelf.title} className="explore-section">
+            <h2>{shelf.title}</h2>
+            <div className="listing-card-rail">
+              {shelf.items.map((card) => (
+                <button
+                  key={`${card.id}-${card.title}`}
+                  type="button"
+                  className="listing-card"
+                  onClick={() => void openCard(card)}
+                >
+                  <Cover
+                    src={card.artworkUrl}
+                    seed={card.id || card.title}
+                    radius={card.kind === "artist" ? "50%" : 12}
+                  />
+                  <span className="explore-card-title">{card.title}</span>
+                  <span className="explore-card-sub">{card.subtitle}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+
+      {listing.data && listing.data.items.length > 0 && (
+        <section className="explore-section">
+          <div className="explore-cards">
+            {listing.data.items.map((card) => (
               <button
                 key={`${card.id}-${card.title}`}
                 type="button"
+                className="explore-card"
                 onClick={() => void openCard(card)}
-                style={{
-                  padding: 0,
-                  border: "none",
-                  background: "transparent",
-                  color: "inherit",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  display: "grid",
-                  gap: 6,
-                }}
               >
-                {card.artworkUrl && (
-                  <img
-                    src={card.artworkUrl}
-                    alt=""
-                    style={{
-                      width: "100%",
-                      aspectRatio: "1",
-                      borderRadius: card.kind === "artist" ? "50%" : 10,
-                      objectFit: "cover",
-                    }}
-                  />
-                )}
-                <span style={{ fontWeight: 600, fontSize: 13.5 }}>{card.title}</span>
-                <span style={{ opacity: 0.65, fontSize: 12 }}>{card.subtitle}</span>
+                <Cover
+                  src={card.artworkUrl}
+                  seed={card.id || card.title}
+                  radius={card.kind === "artist" ? "50%" : 10}
+                />
+                <span className="explore-card-title">{card.title}</span>
+                <span className="explore-card-sub">{card.subtitle}</span>
               </button>
             ))}
           </div>
         </section>
-      ))}
-      {listing.data && listing.data.items.length > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-            gap: 14,
-          }}
-        >
-          {listing.data.items.map((card) => (
-            <button
-              key={`${card.id}-${card.title}`}
-              type="button"
-              onClick={() => void openCard(card)}
-              style={{
-                padding: 0,
-                border: "none",
-                background: "transparent",
-                color: "inherit",
-                textAlign: "left",
-                cursor: "pointer",
-                display: "grid",
-                gap: 6,
-              }}
-            >
-              {card.artworkUrl && (
-                <img
-                  src={card.artworkUrl}
-                  alt=""
-                  style={{ width: "100%", aspectRatio: "1", borderRadius: 10, objectFit: "cover" }}
-                />
-              )}
-              <span style={{ fontWeight: 600, fontSize: 13.5 }}>{card.title}</span>
-              <span style={{ opacity: 0.65, fontSize: 12 }}>{card.subtitle}</span>
-            </button>
-          ))}
-        </div>
       )}
     </div>
   );
