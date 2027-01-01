@@ -94,10 +94,17 @@ object CastFinder {
         obj.put("address", host)
         obj.put("port", info.port)
         obj.put("screen", true)
+        android.util.Log.d("MelodelliCast", "found $name ($model) at $host:${info.port}")
         found[id] = obj
     }
 
-    fun list(): JSObject {
+    fun list(waitMs: Long = 1800L): JSObject {
+        if (found.isEmpty() && waitMs > 0L) {
+            val deadline = System.currentTimeMillis() + waitMs
+            while (found.isEmpty() && System.currentTimeMillis() < deadline) {
+                runCatching { Thread.sleep(120L) }
+            }
+        }
         val arr = JSArray()
         found.values
             .sortedBy { it.getString("name")?.lowercase().orEmpty() }
