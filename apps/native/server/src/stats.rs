@@ -482,8 +482,39 @@ pub fn day_stats(c: &Connection, day: NaiveDate) -> Result<DayStats> {
 /// Home's artists: the most played first, then the ones picked on the "Artists you like" screen. A
 /// picked artist's own photo beats the song cover a played artist would otherwise show.
 pub fn favourite_artists(c: &Connection, picked: Vec<ArtistSummary>) -> Result<Vec<ArtistSummary>> {
-    let listens = Listens::read(c)?;
-    let (_, top) = listens.top_artists(c, &listens.count(&listens.list))?;
+    // Home needs counted plays by song, not a row for each listen. Read in the same
+    // chronological order as Listens::read, preserving stable ties without a full history allocation.
+    let mut statement = c.prepare_cached(
+        "SELECT track_id, played_at FROM plays WHERE ended=1 OR ms_listened>=?1
+         ORDER BY played_at, rowid",
+    )?;
+    let mut rows = statement.query([SKIP_MS])?;
+    let mut listens = Listens { songs: Vec::new(), list: Vec::new() };
+    let mut songs: Vec<Counted> = Vec::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
+    while let Some(row) = rows.next()? {
+        let id = row.get_ref(0)?.as_str()?;
+        let at = row.get(1)?;
+        let place = match places.get(id) {
+            Some(&place) => place,
+            None => {
+                let place = songs.len();
+                places.insert(id.to_owned(), place);
+                listens.songs.push(TrackId::stored(id));
+                songs.push(Counted { song: place, plays: 0, first: at, last: at });
+                place
+            }
+        };
+        songs[place].plays += 1;
+        songs[place].last = at;
+    }
+    drop(rows);
+    drop(statement);
+    let (_, top) = listens.top_artists(c, &songs)?;
+    Ok(favourites_from_top(top, picked))
+}
+
+fn favourites_from_top(top: Vec<RankedArtist>, picked: Vec<ArtistSummary>) -> Vec<ArtistSummary> {
     let photo = |id: &str| {
         let known = picked.iter().find(|a| a.id == id).map(|a| a.artwork_url.clone());
         known.filter(|url| !url.is_empty())
@@ -501,7 +532,7 @@ pub fn favourite_artists(c: &Connection, picked: Vec<ArtistSummary>) -> Result<V
     let rest = picked.iter().filter(|a| !names.contains(&artist_key(&a.name))).cloned();
     let mut ids = HashSet::new();
     let everyone = played.into_iter().chain(rest).filter(|a| ids.insert(a.id.clone()));
-    Ok(everyone.take(FAVOURITE_ARTISTS).collect())
+    everyone.take(FAVOURITE_ARTISTS).collect()
 }
 
 #[cfg(test)]
@@ -511,6 +542,97 @@ mod tests {
     use crate::library::{like, record_play};
     use crate::testing::{id, song};
     use crate::types::{PlayReport, Track};
+
+    fn favourite_artists_baseline(
+        c: &Connection,
+        picked: Vec<ArtistSummary>,
+    ) -> Result<Vec<ArtistSummary>> {
+        let listens = Listens::read(c)?;
+        let (_, top) = listens.top_artists(c, &listens.count(&listens.list))?;
+        Ok(favourites_from_top(top, picked))
+    }
+
+    fn favourite_seed(c: &Connection, plays: usize, distinct: usize) -> Result<()> {
+        c.execute_batch(&format!(
+            "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<{distinct})
+             INSERT INTO tracks (track_id,title,album_id,duration_ms,artwork_url,kind)
+             SELECT printf('%011d',i),'Synthetic song '||i,NULL,180000,'','official-audio' FROM seq;
+             WITH RECURSIVE seq(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM seq WHERE i<99)
+             INSERT INTO artists (id,name) SELECT 'UCsynthetic'||i,'Synthetic Artist '||i FROM seq;
+             INSERT INTO track_artists (track_id,position,artist_id,name)
+             SELECT track_id,0,CASE WHEN CAST(track_id AS INTEGER)%17=0 THEN NULL ELSE 'UCsynthetic'||(CAST(track_id AS INTEGER)%100) END,
+                 'Synthetic Artist '||(CAST(track_id AS INTEGER)%100) FROM tracks WHERE CAST(track_id AS INTEGER)%19<>0;
+             WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<{plays})
+             INSERT INTO plays (id,track_id,played_at,ms_listened,position_ms,ended)
+             SELECT printf('play-%d',i),printf('%011d',1+(i-1)%{distinct}),(i/3)*180000,
+                 CASE WHEN i%4=0 THEN 5000 ELSE 180000 END,180000,CASE WHEN i%9=0 THEN 1 ELSE 0 END FROM seq;"
+        ))?;
+        Ok(())
+    }
+
+    #[test]
+    fn streamed_favourites_match_history_order_after_edits_and_skips() {
+        let db = Db::in_memory();
+        db.write(|c|{
+            favourite_seed(c,20_000,2_000)?;
+            let picked = vec![ArtistSummary{id:"UCsynthetic3".into(),name:"Synthetic Artist 3".into(),artwork_url:"synthetic cover".into()}];
+            let parity=|c:&Connection| -> Result<()> {
+                assert_eq!(
+                    serde_json::to_vec(&favourite_artists(c,picked.clone())?).unwrap(),
+                    serde_json::to_vec(&favourite_artists_baseline(c,picked.clone())?).unwrap()
+                );
+                Ok(())
+            };
+            parity(c)?;
+            c.execute_batch("UPDATE track_artists SET name='synthetic artist 3' WHERE track_id='00000000004'; UPDATE plays SET played_at=0 WHERE rowid<200; UPDATE plays SET ended=0,ms_listened=0 WHERE rowid%3=0;")?;
+            parity(c)?;
+            c.execute_batch("DELETE FROM plays WHERE rowid<10_000;")?;
+            parity(c)?;
+            c.execute_batch("DELETE FROM plays;")?;
+            parity(c)?;
+            Ok(())
+        }).unwrap();
+    }
+
+    #[test]
+    #[ignore = "manual release benchmark with 500,000 synthetic plays, no media"]
+    fn favourite_streamed_release_benchmark() {
+        use std::time::Instant;
+        let db = Db::in_memory();
+        db.write(|c| favourite_seed(c, 500_000, 50_000)).unwrap();
+        let expected = db
+            .read(|c| {
+                serde_json::to_vec(&favourite_artists_baseline(c, Vec::new())?).map_err(Into::into)
+            })
+            .unwrap();
+        type Lookup = fn(&Connection, Vec<ArtistSummary>) -> Result<Vec<ArtistSummary>>;
+        let variants: [Lookup; 2] = [favourite_artists_baseline, favourite_artists];
+        let mut timings = [Vec::new(), Vec::new()];
+        for trial in 0..14 {
+            for index in [trial % 2, 1 - trial % 2] {
+                let start = Instant::now();
+                let bytes = db
+                    .read(|c| {
+                        serde_json::to_vec(&variants[index](c, Vec::new())?).map_err(Into::into)
+                    })
+                    .unwrap();
+                let ms = start.elapsed().as_secs_f64() * 1000.0;
+                assert_eq!(bytes, expected);
+                if trial >= 3 {
+                    timings[index].push(ms);
+                }
+            }
+        }
+        for samples in &mut timings {
+            samples.sort_by(f64::total_cmp);
+        }
+        println!(
+            "favourites bytes={} baseline={:.3} candidate={:.3} samples={timings:?}",
+            expected.len(),
+            timings[0][5],
+            timings[1][5]
+        );
+    }
 
     const HOUR: i64 = 3_600_000;
 

@@ -1,5 +1,5 @@
 import type { Track } from "@melodelli/core";
-import { type DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { artistNames } from "../format";
 import { type QueueEntry, queueView } from "../player/player";
@@ -12,19 +12,23 @@ import "./queueWorkspace.css";
 
 type Props = { player: Player; onClose: () => void };
 
-/** A row of .queue-rows in styles.css, and the space between two. */
+/** Match the fixed row height, row margin and flex gap in styles.css. */
 const ROW_HEIGHT = 60;
-const ROW_SPACE = 6;
+const ROW_MARGIN = 6;
+const ROW_GAP = 4;
+const ROW_PITCH = ROW_HEIGHT + ROW_MARGIN + ROW_GAP;
 
 export function QueuePanel({ player, onClose }: Props) {
   const { state, dispatch } = player;
-  const { now, fromYou, suggested } = queueView(state);
+  const { now, fromYou, suggested } = useMemo(() => queueView(state), [state]);
   const autoplay = state.queue.autoplay;
   const rows = useRef<HTMLDivElement>(null);
-  const pieces = useDrawnRows(rows, fromYou.length, ROW_HEIGHT + ROW_SPACE);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [dropAfter, setDropAfter] = useState(false);
+  const draggingRow =
+    dragIndex === null ? -1 : fromYou.findIndex((entry) => entry.index === dragIndex);
+  const pieces = useDrawnRows(rows, fromYou.length, ROW_PITCH, [draggingRow]);
 
   const play = (entry: QueueEntry) => () => dispatch({ type: "jumpTo", index: entry.index });
 
@@ -104,7 +108,7 @@ export function QueuePanel({ player, onClose }: Props) {
           <div ref={rows} className="queue-rows">
             {pieces.map((piece) => {
               if ("gap" in piece) {
-                const height = piece.gap * (ROW_HEIGHT + ROW_SPACE) - ROW_SPACE;
+                const height = piece.gap * ROW_PITCH - ROW_GAP;
                 return <div key={`gap ${piece.before}`} style={{ height }} />;
               }
               const entry = fromYou[piece.row] as QueueEntry;

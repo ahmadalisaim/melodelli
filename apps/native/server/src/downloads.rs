@@ -96,6 +96,20 @@ fn forget(db: &Db, id: &TrackId) -> Result<Option<String>> {
     Ok(db.write(|c| first(c, sql, [id], |r| r.get(0)))?.flatten())
 }
 
+/// Delete exactly these ids in one transaction and return the committed file paths.
+fn forget_many(db: &Db, ids: &[TrackId]) -> Result<Vec<String>> {
+    db.write(|c| {
+        let sql = "DELETE FROM downloads WHERE track_id = ?1 RETURNING path";
+        let mut paths = Vec::new();
+        for id in ids {
+            if let Some(path) = first(c, sql, [id], |r| r.get::<_, Option<String>>(0))?.flatten() {
+                paths.push(path);
+            }
+        }
+        Ok(paths)
+    })
+}
+
 /// The percent in one of yt-dlp's progress lines. None for any other line.
 fn percent_in(line: &str) -> Option<u8> {
     let mut numbers =
@@ -213,11 +227,20 @@ impl Downloads {
 
     /// Stop a download, or delete a downloaded file.
     pub fn remove(&self, id: &TrackId) -> Result<()> {
-        let path = forget(&self.db, id)?;
-        if let Some(job) = lock(&self.active).get(id) {
-            job.stop();
+        self.remove_many(std::slice::from_ref(id))
+    }
+
+    /// Keep a batch's metadata deletion atomic. Cancelling jobs and deleting their files
+    /// happens only after the database commits; an already missing id is harmless.
+    pub fn remove_many(&self, ids: &[TrackId]) -> Result<()> {
+        let active = lock(&self.active);
+        let paths = forget_many(&self.db, ids)?;
+        for id in ids {
+            if let Some(job) = active.get(id) {
+                job.stop();
+            }
         }
-        if let Some(path) = path {
+        for path in paths {
             let _ = fs::remove_file(self.folder.join(path));
         }
         Ok(())
@@ -390,6 +413,89 @@ mod tests {
 
     fn done(downloads: &Downloads, n: usize) -> bool {
         matches!(status(downloads, n), Some(DownloadStatus::Done { .. }))
+    }
+
+    fn synthetic_rows(db: &Db, count: usize) {
+        db.write(|c| {
+            for n in 1..=count {
+                let track = song(n, "Synthetic");
+                save_track(c, &track)?;
+                c.execute(
+                    "INSERT INTO downloads(track_id, requested_at, path, bytes, saved_at)
+                    VALUES (?1, 0, ?2, 0, 0)",
+                    params![track.id, format!("mock-{n}.empty")],
+                )?;
+            }
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    fn remaining(db: &Db) -> i64 {
+        db.read(|c| Ok(c.query_row("SELECT COUNT(*) FROM downloads", [], |row| row.get(0))?))
+            .unwrap()
+    }
+
+    #[test]
+    fn download_batch_metadata_is_exact_idempotent_and_atomic() {
+        let db = Db::in_memory();
+        synthetic_rows(&db, 4);
+        db.write(|c| {
+            c.execute_batch(
+                "CREATE TRIGGER stop_delete BEFORE DELETE ON downloads
+                 WHEN OLD.track_id = 'video_00002' BEGIN
+                 SELECT RAISE(ABORT, 'synthetic rollback');
+                 END;",
+            )?;
+            Ok(())
+        })
+        .unwrap();
+        assert!(forget_many(&db, &[id(1), id(2)]).is_err());
+        assert_eq!(remaining(&db), 4);
+        db.write(|c| {
+            c.execute_batch("DROP TRIGGER stop_delete;")?;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(
+            forget_many(&db, &[id(1), id(3), id(1), id(99)]).unwrap(),
+            ["mock-1.empty", "mock-3.empty"]
+        );
+        assert_eq!(remaining(&db), 2);
+        assert!(forget_many(&db, &[id(1), id(3)]).unwrap().is_empty());
+        assert_eq!(remaining(&db), 2);
+    }
+
+    #[test]
+    #[ignore = "opt-in synthetic benchmark"]
+    fn download_batch_metadata_benchmark() {
+        let ids: Vec<_> = (1..=10000).map(id).collect();
+        let mut single = Vec::new();
+        let mut batch = Vec::new();
+        for _ in 0..3 {
+            let db = Db::in_memory();
+            synthetic_rows(&db, ids.len());
+            let start = std::time::Instant::now();
+            for track in &ids {
+                forget(&db, track).unwrap();
+            }
+            single.push(start.elapsed());
+            assert_eq!(remaining(&db), 0);
+            let db = Db::in_memory();
+            synthetic_rows(&db, ids.len());
+            let start = std::time::Instant::now();
+            for chunk in ids.chunks(1000) {
+                assert_eq!(forget_many(&db, chunk).unwrap().len(), chunk.len());
+            }
+            batch.push(start.elapsed());
+            assert_eq!(remaining(&db), 0);
+        }
+        single.sort();
+        batch.sort();
+        eprintln!(
+            "synthetic metadata deletion 10k: baseline median {:?}, batch median {:?} (3 runs)",
+            single[1], batch[1]
+        );
     }
 
     #[tokio::test]

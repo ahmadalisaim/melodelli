@@ -11,18 +11,20 @@ type Props = {
   tracks: readonly Track[];
   nowPlaying: CurrentSong | null;
   onPlay: (tracks: readonly Track[], start: number) => void;
+  notice?: string | undefined;
+  onRetry?: (() => void) | undefined;
 };
 
 const PER_CARD = 4;
 
 /** Groups tracks into rounded cards of 4, scrolled horizontally with touch/drag or desktop arrows. */
-export function MadeForYou({ tracks, nowPlaying, onPlay }: Props) {
+export function MadeForYou({ tracks, nowPlaying, onPlay, notice, onRetry }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const groups: Track[][] = [];
   for (let i = 0; i < tracks.length; i += PER_CARD) {
     groups.push(tracks.slice(i, i + PER_CARD));
   }
-  if (groups.length === 0) return null;
+  if (!groups.length && !notice) return null;
 
   const nudge = (dir: -1 | 1) => {
     const el = scroller.current;
@@ -59,6 +61,18 @@ export function MadeForYou({ tracks, nowPlaying, onPlay }: Props) {
           </div>
         )}
       </div>
+      {notice && (
+        <div className="section-row">
+          <p className="muted" role="status">
+            {notice}
+          </p>
+          {onRetry && (
+            <button type="button" className="pill-btn" onClick={onRetry}>
+              Retry mix
+            </button>
+          )}
+        </div>
+      )}
       <div ref={scroller} className="made-row">
         {groups.map((group, gi) => (
           <div key={group[0]?.id ?? gi} className="made-card">

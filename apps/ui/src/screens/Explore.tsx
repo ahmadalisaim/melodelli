@@ -5,6 +5,7 @@ import { ConcertsIcon, DiscIcon, RadioIcon, RetryIcon, StudioIcon } from "../com
 import type { CurrentSong } from "../player/nowPlaying";
 import { queries } from "../queries";
 import type { Route } from "../route";
+import { exploreReleaseSections } from "./exploreReleaseSections";
 
 type Props = {
   nowPlaying: CurrentSong | null;
@@ -14,6 +15,7 @@ type Props = {
 
 export function ExploreScreen({ onPlay, onNavigate }: Props) {
   const explore = useQuery(queries.explore());
+  const sections = explore.data && exploreReleaseSections(explore.data);
 
   const openCard = async (card: FeedCard) => {
     if (card.kind === "artist") {
@@ -92,7 +94,7 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
         </p>
       )}
 
-      {explore.data && (
+      {explore.data && sections && (
         <>
           {explore.data.trending.length > 0 && (
             <section className="explore-section">
@@ -127,23 +129,10 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
             </section>
           )}
 
-          {explore.data.newReleases.length > 0 && (
+          {sections.featured.length > 0 && (
             <section className="explore-section">
               <h2>New albums &amp; singles</h2>
-              <div className="explore-cards">
-                {explore.data.newReleases.slice(0, 12).map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className="explore-card"
-                    onClick={() => onNavigate({ name: "album", id: a.id })}
-                  >
-                    {a.artworkUrl && <img src={a.artworkUrl} alt="" className="explore-card-img" />}
-                    <span className="explore-card-title">{a.title}</span>
-                    <span className="explore-card-sub">{a.subtitle}</span>
-                  </button>
-                ))}
-              </div>
+              <ExploreCards cards={sections.featured} onOpen={openCard} />
             </section>
           )}
 
@@ -177,34 +166,46 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
             </section>
           ))}
 
-          {explore.data.shelves.map((shelf) => (
+          {sections.shelves.map((shelf) => (
             <section key={shelf.title} className="explore-section">
               <h2>{shelf.title}</h2>
-              <div className="explore-cards">
-                {shelf.items.slice(0, 12).map((card) => (
-                  <button
-                    key={`${card.id}-${card.title}`}
-                    type="button"
-                    className="explore-card"
-                    onClick={() => void openCard(card)}
-                  >
-                    {card.artworkUrl && (
-                      <img
-                        src={card.artworkUrl}
-                        alt=""
-                        className="explore-card-img"
-                        style={card.kind === "artist" ? { borderRadius: "50%" } : undefined}
-                      />
-                    )}
-                    <span className="explore-card-title">{card.title}</span>
-                    <span className="explore-card-sub">{card.subtitle}</span>
-                  </button>
-                ))}
-              </div>
+              <ExploreCards cards={shelf.items} onOpen={openCard} />
             </section>
           ))}
         </>
       )}
+    </div>
+  );
+}
+
+function ExploreCards({
+  cards,
+  onOpen,
+}: {
+  cards: readonly FeedCard[];
+  onOpen: (card: FeedCard) => Promise<void>;
+}) {
+  return (
+    <div className="explore-cards">
+      {cards.map((card) => (
+        <button
+          key={JSON.stringify([card.kind, card.id, card.title, card.browseId, card.params])}
+          type="button"
+          className="explore-card"
+          onClick={() => void onOpen(card)}
+        >
+          {card.artworkUrl && (
+            <img
+              src={card.artworkUrl}
+              alt=""
+              className="explore-card-img"
+              style={card.kind === "artist" ? { borderRadius: "50%" } : undefined}
+            />
+          )}
+          <span className="explore-card-title">{card.title}</span>
+          <span className="explore-card-sub">{card.subtitle}</span>
+        </button>
+      ))}
     </div>
   );
 }

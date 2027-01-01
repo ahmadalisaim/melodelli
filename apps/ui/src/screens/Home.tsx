@@ -1,5 +1,5 @@
 import type { Track } from "@melodelli/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { AlbumCard } from "../components/AlbumCard";
 import { ArtistRow } from "../components/ArtistRow";
 import { SearchIcon, SettingsIcon, StatsIcon } from "../components/Icons";
@@ -8,6 +8,7 @@ import { ResumeCard } from "../components/ResumeCard";
 import { LoadError, Loading } from "../components/Status";
 import { TrackTile } from "../components/TrackTile";
 import { greeting } from "../format";
+import { mixNotice, mixTracks } from "../library/madeForYou";
 import type { CurrentSong } from "../player/nowPlaying";
 import type { Player } from "../player/usePlayer";
 import { queries } from "../queries";
@@ -35,9 +36,31 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
   // The artists played most, then those picked on "Artists you like". Read from this computer, so
   // it shows at once and needs no YouTube.
   const artists = useQuery(queries.favouriteArtists());
-  const madeForYou = useQuery(queries.madeForYou(artists.data ?? []));
-  const madeTracks =
-    madeForYou.data && madeForYou.data.length > 0 ? madeForYou.data : (charts.data?.trending ?? []);
+  const madeForYou = useQueries({ queries: queries.madeForYou(artists.data ?? []) });
+  const personalTracks = mixTracks(madeForYou.map((result) => result.data ?? []));
+  const madeTracks = personalTracks.length ? personalTracks : (charts.data?.trending ?? []);
+  const failed = madeForYou.filter((result) => result.isError && !result.isFetching);
+  const notice = mixNotice({
+    pending: madeForYou.some((result) => result.isPending || result.isFetching),
+    failed: failed.length,
+    total: madeForYou.length,
+    personal: personalTracks.length > 0,
+    fallback: madeTracks.length > 0 && personalTracks.length === 0,
+  });
+  const retryMix = failed.length
+    ? () => {
+        for (const result of failed) void result.refetch();
+      }
+    : undefined;
+  const artistFailed = artists.isError && !artists.data && !artists.isFetching;
+  const artistNotice = !artists.data
+    ? artistFailed
+      ? "Couldn't load your favourite artists." +
+        (madeTracks.length ? " Showing popular tracks instead." : "")
+      : artists.isFetching && madeTracks.length
+        ? "Loading your favourite artists. Showing popular tracks instead."
+        : undefined
+    : undefined;
 
   return (
     <>
@@ -120,8 +143,14 @@ export function HomeScreen({ player, nowPlaying, onPlay, onNavigate, onOpenSearc
         </section>
       )}
 
-      {madeTracks.length > 0 && (
-        <MadeForYou tracks={madeTracks} nowPlaying={nowPlaying} onPlay={onPlay} />
+      {(madeTracks.length > 0 || notice || artistNotice) && (
+        <MadeForYou
+          tracks={madeTracks}
+          nowPlaying={nowPlaying}
+          onPlay={onPlay}
+          notice={artistNotice ?? notice}
+          onRetry={artistFailed ? () => void artists.refetch() : retryMix}
+        />
       )}
 
       {charts.isPending && <Loading />}

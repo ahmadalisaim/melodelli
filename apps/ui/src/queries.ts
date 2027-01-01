@@ -35,6 +35,7 @@ import {
   searchRadio,
   searchTabbed,
 } from "./api";
+import { madeForYouQueries } from "./library/madeForYou";
 import { readyUpdate } from "./platform";
 
 const MINUTE = 60_000;
@@ -84,37 +85,9 @@ export const queries = {
   /** Home's artists: changes as the owner plays. */
   favouriteArtists: () =>
     queryOptions({ queryKey: ["favourite-artists"], queryFn: getFavouriteArtists, ...LIVE }),
-  /** Personal mix built round-robin from the top songs of the owner's favourite artists. */
+  /** Each artist settles independently, with the original full ordered mix cache scope. */
   madeForYou: (artists: readonly { id: string; name: string }[]) =>
-    queryOptions({
-      queryKey: ["made-for-you", artists.map((a) => a.id).join(",")],
-      enabled: artists.length > 0,
-      queryFn: async () => {
-        const subset = artists.slice(0, 8);
-        const lists = await Promise.all(
-          subset.map(async (a) => {
-            try {
-              const info = await getArtist(a.id);
-              return info.topSongs.slice(0, 3);
-            } catch {
-              return [];
-            }
-          }),
-        );
-        const seen = new Set<string>();
-        const mixed: import("@melodelli/core").Track[] = [];
-        for (let i = 0; i < 3; i++) {
-          for (const list of lists) {
-            const track = list[i];
-            if (track && !seen.has(track.id)) {
-              seen.add(track.id);
-              mixed.push(track);
-            }
-          }
-        }
-        return mixed;
-      },
-    }),
+    madeForYouQueries(artists, async (id) => (await getArtist(id)).topSongs),
   statsDay: (day: string) =>
     queryOptions({ queryKey: ["stats-day", day], queryFn: () => getStatsDay(day), ...LIVE }),
   recent: (limit: number) =>

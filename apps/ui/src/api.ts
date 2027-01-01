@@ -281,11 +281,17 @@ export const deleteTrack = (id: PlaylistId, position: number, trackId: TrackId) 
 export const patchTrack = (id: PlaylistId, from: number, move: MoveTrack) =>
   send<Playlist>("PATCH", `/api/playlists/${id}/tracks/${from}`, move);
 
-export const getDownloads = () => get<Download[]>("/api/downloads");
+export async function getDownloads(signal?: AbortSignal): Promise<Download[]> {
+  const response = await fetch("/api/downloads", signal ? { signal } : undefined);
+  if (!response.ok) throw new HttpError(response.status, "/api/downloads");
+  return (await response.json()) as Download[];
+}
 /** Queue songs to download. Answers with the whole list. */
 export const postDownloads = (request: NewDownloads) =>
   send<Download[]>("POST", "/api/downloads", request);
 export const deleteDownload = (id: TrackId) => send<void>("DELETE", `/api/downloads/${id}`);
+export const deleteDownloads = (ids: readonly TrackId[]) =>
+  send<void>("DELETE", "/api/downloads", { ids });
 /** Open the file manager at a song's file on the computer that runs Looptone. */
 export const revealFile = (id: TrackId) => send<void>("POST", `/api/files/${id}/reveal`, {});
 

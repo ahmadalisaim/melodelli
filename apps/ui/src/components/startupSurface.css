@@ -1,0 +1,158 @@
+/* Neutral first-commit surface; no saved titles, artwork, routes, or playback controls. */
+.startup-frame {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.startup-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 320px;
+  gap: 8px;
+  padding: 8px;
+}
+
+.startup-rail,
+.startup-workspace,
+.startup-side {
+  min-height: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 24px;
+  overflow: hidden;
+}
+
+.startup-rail-lines {
+  margin-top: 40px;
+  display: grid;
+  gap: 20px;
+}
+
+.startup-rail-lines > span,
+.startup-search-placeholder,
+.startup-side-heading,
+.startup-side-placeholder,
+.startup-card-grid > span,
+.startup-footer > span {
+  display: block;
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.startup-rail-lines > span {
+  height: 24px;
+}
+
+.startup-workspace {
+  overflow: auto;
+  padding: 32px;
+}
+
+.startup-search-placeholder {
+  width: min(100%, 480px);
+  height: 46px;
+  border-radius: 30px;
+}
+
+.startup-message {
+  margin-block: 42px 28px;
+}
+
+.startup-message h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.startup-message p {
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.startup-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+
+.startup-card-grid > span {
+  height: 126px;
+}
+
+.startup-side-heading {
+  width: 55%;
+  height: 22px;
+  margin-bottom: 30px;
+}
+
+.startup-side-placeholder {
+  height: 64px;
+  margin-bottom: 14px;
+}
+
+.startup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 72px;
+  gap: 12px;
+  padding: 12px 24px;
+}
+
+.startup-footer > span {
+  width: min(18%, 160px);
+  height: 14px;
+}
+
+.startup-footer > span:nth-child(2) {
+  width: min(36%, 300px);
+}
+
+.startup-rail-lines > span:nth-child(2n) {
+  width: 76%;
+}
+
+@media (max-width: 1150px) {
+  .startup-layout {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+
+  .startup-side {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .startup-layout {
+    display: flex;
+    flex-direction: column;
+    padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+  }
+
+  .startup-rail {
+    flex: none;
+    padding: 16px 24px;
+  }
+
+  .startup-rail-lines {
+    display: none;
+  }
+
+  .startup-workspace {
+    flex: 1;
+    padding: 24px;
+  }
+
+  .startup-message {
+    margin-block: 30px 24px;
+  }
+
+  .startup-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

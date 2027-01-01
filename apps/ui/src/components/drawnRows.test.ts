@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { piecesOf, rowsNear } from "./drawnRows";
+import { piecesOf, rowsNear, visibleRange } from "./drawnRows";
 
 const PITCH = 56;
 
@@ -53,4 +53,33 @@ test("rows and gaps add up to the whole list, in order, each row once", () => {
       },
     ),
   );
+});
+
+test("a natural-height queue inside a bounded scrolling pane draws only visible rows", () => {
+  const count = 50_000;
+  const pitch = 70;
+  const scroll = 25_000 * pitch;
+  const listTop = 120 - scroll;
+  const range = visibleRange(listTop, { top: 0, bottom: 800 }, [
+    { top: listTop - 60, bottom: listTop + count * pitch },
+    { top: 56, bottom: 720 },
+  ]);
+  const pieces = piecesOf(count, rowsNear(range.top, range.bottom, pitch), [0, 100]);
+  const drawn = pieces.flatMap((piece) => ("row" in piece ? [piece.row] : []));
+  expect(drawn).toContain(25_000);
+  expect(drawn).toContain(0);
+  expect(drawn).toContain(100);
+  expect(drawn.length).toBeLessThan(80);
+  expect(pieces.reduce((sum, p) => sum + ("row" in p ? 1 : p.gap), 0)).toBe(count);
+});
+
+test("clips to the screen even when no scroll ancestor is bounded, and handles hidden lists", () => {
+  expect(visibleRange(100, { top: 0, bottom: 800 }, [{ top: 20, bottom: 3_300_000 }])).toEqual({
+    top: -80,
+    bottom: 700,
+  });
+  expect(visibleRange(0, { top: 0, bottom: 800 }, [{ top: 0, bottom: 0 }])).toEqual({
+    top: 0,
+    bottom: 0,
+  });
 });

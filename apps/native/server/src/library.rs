@@ -165,7 +165,50 @@ fn saved(c: &Connection, rows: Vec<(TrackId, i64)>) -> Result<Vec<SavedTrack>> {
 }
 
 pub fn likes(c: &Connection) -> Result<Vec<SavedTrack>> {
-    list_songs(c, SongList::Liked)
+    // Liked songs are unique. Hydrate them, in their saved order, from one cursor rather
+    // than round-tripping every id through JSON and cloning every hydrated track.
+    let mut statement = c.prepare_cached(
+        "SELECT t.track_id, t.title, t.album_id, a.name, t.duration_ms, t.artwork_url, t.kind,
+                f.at, ta.position, ta.artist_id, ta.name
+         FROM feedback f JOIN tracks t ON t.track_id=f.track_id
+         LEFT JOIN albums a ON a.id=t.album_id
+         LEFT JOIN song_order o ON o.list='liked' AND o.track_id=f.track_id
+         LEFT JOIN track_artists ta ON ta.track_id=t.track_id
+         WHERE f.kind='like'
+         ORDER BY o.place IS NOT NULL, o.place DESC, f.at DESC, f.track_id, ta.position",
+    )?;
+    let mut rows = statement.query([])?;
+    let mut saved: Vec<SavedTrack> = Vec::new();
+    while let Some(row) = rows.next()? {
+        let id = row.get_ref(0)?.as_str()?;
+        if saved.last().is_none_or(|s| s.track.id.as_str() != id) {
+            let album = match row.get::<_, Option<String>>(2)? {
+                Some(id) => {
+                    Some(Named { id, name: row.get::<_, Option<_>>(3)?.unwrap_or_default() })
+                }
+                None => None,
+            };
+            saved.push(SavedTrack {
+                track: Track {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    album,
+                    duration_ms: row.get(4)?,
+                    artwork_url: row.get(5)?,
+                    kind: row.get(6)?,
+                    artists: Vec::new(),
+                },
+                added_at: row.get(7)?,
+            });
+        }
+        if row.get::<_, Option<i64>>(8)?.is_some() {
+            saved.last_mut().expect("a song was just read").track.artists.push(Named {
+                id: row.get::<_, Option<_>>(9)?.unwrap_or_default(),
+                name: row.get(10)?,
+            });
+        }
+    }
+    Ok(saved)
 }
 
 /// What the owner said about a song: 'like', 'dislike' ("Not for me") or 'import'. Saying it again
@@ -610,6 +653,86 @@ mod tests {
              FROM seq;"
         ))?;
         Ok(())
+    }
+
+    #[test]
+    fn likes_join_matches_general_hydration_after_changes() {
+        let db = Db::in_memory();
+        db.write(|c| {
+            let mut first = song(1, "A");
+            first.artists.push(Named { id: String::new(), name: "Guest".into() });
+            first.album = Some(Named { id: "album".into(), name: "Album".into() });
+            like(c, &first, Some(10))?;
+            let mut second = song(2, "B");
+            second.artists.clear();
+            second.artwork_url.clear();
+            like(c, &second, Some(10))?;
+            like(c, &song(3, "C"), Some(20))?;
+            let parity = |c: &Connection| -> Result<()> {
+                assert_eq!(
+                    serde_json::to_vec(&likes(c)?).unwrap(),
+                    serde_json::to_vec(&list_songs(c, SongList::Liked)?).unwrap()
+                );
+                Ok(())
+            };
+            parity(c)?;
+            song_order::move_song(c, SongList::Liked, &id(2), Some(&id(1)))?;
+            parity(c)?;
+            unlike(c, &id(1))?;
+            parity(c)?;
+            like(c, &first, Some(10))?;
+            first.title = "Renamed".into();
+            save_track(c, &first)?;
+            parity(c)?;
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    #[ignore = "manual release benchmark of synthetic 50,000 likes, no media"]
+    fn likes_release_benchmark() {
+        use std::time::Instant;
+        let db = Db::in_memory();
+        db.write(|c| {
+            recent_seed(c, 1, 50_000)?;
+            c.execute_batch(
+                "INSERT INTO feedback (track_id,kind,at) SELECT track_id,'like',CAST(track_id AS INTEGER)/2 FROM tracks;
+                 INSERT INTO track_artists (track_id,position,artist_id,name)
+                     SELECT track_id,1,NULL,'Guest' FROM tracks WHERE CAST(track_id AS INTEGER)%5=0;
+                 INSERT INTO song_order (list,track_id,place)
+                     SELECT 'liked',track_id,CAST(track_id AS INTEGER) FROM tracks WHERE CAST(track_id AS INTEGER)%4=0;",
+            )?;
+            Ok(())
+        }).unwrap();
+        let base = |c: &Connection| list_songs(c, SongList::Liked);
+        let expected = db.read(|c| serde_json::to_vec(&base(c)?).map_err(Into::into)).unwrap();
+        let measure = |lookup: fn(&Connection) -> Result<Vec<SavedTrack>>| {
+            let start = Instant::now();
+            let bytes = db.read(|c| serde_json::to_vec(&lookup(c)?).map_err(Into::into)).unwrap();
+            let ms = start.elapsed().as_secs_f64() * 1000.0;
+            assert_eq!(bytes, expected);
+            ms
+        };
+        let variants: [fn(&Connection) -> Result<Vec<SavedTrack>>; 2] = [base, likes];
+        let mut timings = [Vec::new(), Vec::new()];
+        for trial in 0..14 {
+            for index in [trial % 2, 1 - trial % 2] {
+                let ms = measure(variants[index]);
+                if trial >= 3 {
+                    timings[index].push(ms);
+                }
+            }
+        }
+        for samples in &mut timings {
+            samples.sort_by(f64::total_cmp);
+        }
+        println!(
+            "likes bytes={} baseline={:.3} candidate={:.3} samples={timings:?}",
+            expected.len(),
+            timings[0][5],
+            timings[1][5]
+        );
     }
 
     fn assert_recent_parity(c: &Connection) -> Result<()> {

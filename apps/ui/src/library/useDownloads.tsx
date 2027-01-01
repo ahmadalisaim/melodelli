@@ -9,11 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { deleteDownload, getDownloads, postDownloads } from "../api";
+import { getDownloads, postDownloads } from "../api";
 import type { Notify } from "../player/usePlayer";
 import { anyActive, queueLocally } from "./downloadState";
 import { createMoves } from "./moves";
 import { moveAbove } from "./order";
+import { removeDownloads } from "./removeDownloads";
+import { createStatusRead } from "./statusRead";
 import { createWrites } from "./writes";
 
 /**
@@ -53,49 +55,68 @@ const quoted = (tracks: readonly Track[]) =>
 
 export function DownloadsProvider({ notify, children }: { notify: Notify; children: ReactNode }) {
   const [list, setList] = useState<readonly Download[]>([]);
-  const latest = useRef(list);
-  latest.current = list;
   /** Answers arrive out of order: only one to a request newer than the last applied counts. */
+  const mounted = useRef(false);
   const sent = useRef(0);
   const applied = useRef(0);
 
-  const ask = useCallback((request: () => Promise<Download[]>) => {
-    const seq = ++sent.current;
+  const ask = useCallback((request: () => Promise<Download[]>, seq = ++sent.current) => {
     return request().then((answer) => {
-      if (seq <= applied.current) return;
+      if (!mounted.current || seq <= applied.current) return;
       applied.current = seq;
       setList(answer);
     });
   }, []);
   const [writes] = useState(createWrites);
-  const refresh = useCallback(
-    () => ask(() => writes.readAll(getDownloads)).catch(() => {}),
-    [ask, writes],
+  const [statusRead] = useState(() =>
+    createStatusRead((signal) =>
+      ask(() =>
+        writes
+          .readAll(() => getDownloads(signal))
+          .then((answer) => {
+            signal.throwIfAborted();
+            return answer;
+          }),
+      ),
+    ),
   );
+  const refresh = useCallback(() => statusRead.run(true), [statusRead]);
 
   useEffect(() => {
+    mounted.current = true;
+    statusRead.start();
     refresh();
-  }, [refresh]);
+    return () => {
+      mounted.current = false;
+      applied.current = ++sent.current;
+      statusRead.stop();
+    };
+  }, [statusRead, refresh]);
 
   const active = anyActive(list);
   useEffect(() => {
     if (!active) return;
-    const timer = setInterval(refresh, POLL_MS);
+    const timer = setInterval(() => statusRead.run(), POLL_MS);
     return () => clearInterval(timer);
-  }, [active, refresh]);
+  }, [active, statusRead]);
 
   const download = useCallback(
     (tracks: readonly Track[], undo = false) => {
       if (tracks.length === 0) return;
       applied.current = ++sent.current;
-      setList(queueLocally(latest.current, tracks, Date.now()));
+      const sequence = ++sent.current;
+      setList((current) => queueLocally(current, tracks, Date.now()));
       if (tracks.length > 1) notify(`Downloading ${quoted(tracks)}`);
-      ask(() => postDownloads({ tracks: [...tracks], undo })).catch(() => {
-        notify(`Couldn't download ${quoted(tracks)}. ${OFFLINE}`, "error");
-        refresh();
-      });
+      void writes
+        .run("downloads", () => ask(() => postDownloads({ tracks: [...tracks], undo }), sequence))
+        .then((result) => {
+          if (!result.ok && mounted.current) {
+            notify("Couldn't download " + quoted(tracks) + ". " + OFFLINE, "error");
+            refresh();
+          }
+        });
     },
-    [ask, refresh, notify],
+    [ask, refresh, notify, writes],
   );
 
   const remove = useCallback(
@@ -103,7 +124,7 @@ export function DownloadsProvider({ notify, children }: { notify: Notify; childr
       if (tracks.length === 0) return;
       const ids = new Set<TrackId>(tracks.map((t) => t.id));
       applied.current = ++sent.current;
-      setList(latest.current.filter((d) => !ids.has(d.track.id)));
+      setList((current) => current.filter((d) => !ids.has(d.track.id)));
       notify(
         tracks.length === 1
           ? `Removed the download of ${quoted(tracks)}`
@@ -111,12 +132,16 @@ export function DownloadsProvider({ notify, children }: { notify: Notify; childr
         "info",
         { label: "Undo", run: () => download(tracks, true) },
       );
-      Promise.all(tracks.map((t) => deleteDownload(t.id))).then(refresh, () => {
-        notify(`Couldn't remove the download of ${quoted(tracks)}. ${OFFLINE}`, "error");
-        refresh();
-      });
+      void writes
+        .run("downloads", () => removeDownloads([...ids]))
+        .then((result) => {
+          if (!mounted.current) return;
+          if (!result.ok)
+            notify("Couldn't remove some or all of " + quoted(tracks) + ". " + OFFLINE, "error");
+          refresh();
+        });
     },
-    [refresh, notify, download],
+    [refresh, notify, download, writes],
   );
 
   const move = useMemo(

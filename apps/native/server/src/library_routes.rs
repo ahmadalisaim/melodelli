@@ -45,7 +45,7 @@ pub fn routes() -> Router<Shared> {
         .route("/plays/{id}", put(record_play))
         .route("/history", get(history))
         .route("/recent", get(recent))
-        .route("/downloads", get(downloads).post(request_downloads))
+        .route("/downloads", get(downloads).post(request_downloads).delete(remove_downloads))
         .route("/downloads/{id}", delete(remove_download))
         .route("/files/{id}/reveal", post(reveal))
         .route("/local", get(local))
@@ -282,6 +282,22 @@ async fn request_downloads(
     }
     app.downloads.request(&tracks, body["undo"] == true)?;
     Ok((StatusCode::ACCEPTED, Json(app.downloads.list()?)))
+}
+
+/// Validate the entire request before any database or file changes.
+fn download_ids(value: &Value) -> Result<Vec<crate::types::TrackId>> {
+    let list = value["ids"]
+        .as_array()
+        .filter(|ids| !ids.is_empty() && ids.len() <= MAX_TRACKS)
+        .ok_or_else(|| Error::bad("song ids"))?;
+    list.iter()
+        .map(|id| id.as_str().ok_or_else(|| Error::bad("track id")).and_then(track_id))
+        .collect()
+}
+
+async fn remove_downloads(State(app): AppState, body: Bytes) -> Result<StatusCode> {
+    let ids = download_ids(&json_in(&body))?;
+    app.downloads.remove_many(&ids).map(|()| StatusCode::NO_CONTENT)
 }
 
 async fn remove_download(State(app): AppState, Path(id): Path<String>) -> Result<StatusCode> {
@@ -696,6 +712,20 @@ mod tests {
             400
         );
         assert_eq!(s.status(Method::PUT, "/api/plays/short", json!({})).await, 400);
+    }
+
+    #[test]
+    fn download_batch_metadata_validates_all_requested_ids_and_bounds() {
+        assert_eq!(download_ids(&json!({"ids":[id(1), id(2)]})).unwrap(), vec![id(1), id(2)]);
+        for bad in [
+            json!({"ids":[]}),
+            json!({"ids":[id(1), "not an id"]}),
+            json!({"ids":[id(1), 2]}),
+            json!({"ids":vec![id(1); MAX_TRACKS + 1]}),
+            json!({"ids":"all"}),
+        ] {
+            assert!(download_ids(&bad).is_err());
+        }
     }
 
     #[tokio::test]

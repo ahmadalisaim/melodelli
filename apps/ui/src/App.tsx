@@ -8,6 +8,7 @@ import { QueuePanel } from "./components/QueuePanel";
 import { ResizableSidePane } from "./components/ResizableSidePane";
 import { Sidebar } from "./components/Sidebar";
 import { Spotlight } from "./components/Spotlight";
+import { StartupSurface } from "./components/StartupSurface";
 import { TitleBar } from "./components/TitleBar";
 import { Toast, useToast } from "./components/Toast";
 import { DownloadsProvider } from "./library/useDownloads";
@@ -91,11 +92,13 @@ export function App() {
   // Null until the owner saved or skipped the first-launch picks. If the server is down, the app
   // goes on without asking: its screens say what is wrong.
   const taste = useQuery(queries.taste());
-  // Nothing shows until that is known: the Android app keeps its splash screen for as long.
-  const shown = !taste.isPending;
+  // The pending UI is a neutral surface, not the actual library or a guessed onboarding state.
+  // Once an initial attempt settles, a screen retrying the same query must not hide that
+  // screen again. In particular, keep the normal error UI mounted after retry exhaustion.
+  const shown = !taste.isPending || taste.isFetched;
   useEffect(() => {
-    if (shown) endAndroidSplash();
-  }, [shown]);
+    endAndroidSplash();
+  }, []);
   const player = usePlayer(notify);
   const mini = useMiniPlayer(notify);
   const playingId = current(player.state.queue)?.id ?? null;
@@ -237,6 +240,7 @@ export function App() {
     [go],
   );
   useEffect(() => {
+    if (!shown) return;
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       const target = e.target as HTMLElement | null;
@@ -318,7 +322,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [player, startOver, setQueueOpen]);
+  }, [player, startOver, setQueueOpen, shown]);
 
   // Listen to Tauri desktop system tray events.
   useEffect(() => {
@@ -456,7 +460,7 @@ export function App() {
     }
   };
 
-  if (!shown) return null;
+  if (!shown) return <StartupSurface />;
   if (taste.data === null)
     return (
       <>
