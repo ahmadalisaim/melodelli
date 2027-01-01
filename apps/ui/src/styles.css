@@ -2106,7 +2106,12 @@ p {
 }
 
 .cast-banner-vol {
-  height: 30px;
+  height: 32px;
+}
+
+.cast-sheet-vol {
+  height: 38px;
+  margin-top: 2px;
 }
 
 .np-right-tabs {
@@ -3638,9 +3643,33 @@ p {
   .shell.np-open .player {
     height: auto;
     grid-template-columns: minmax(0, 1fr);
-    padding: 6px 16px 4px;
+    padding: 8px 16px 6px;
     background: transparent;
     border-top: 0;
+  }
+
+  .shell.np-open .controls {
+    gap: 14px;
+  }
+
+  .shell.np-open .controls .play-btn {
+    width: 58px;
+    height: 58px;
+  }
+
+  .shell.np-open .controls .play-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .shell.np-open .controls .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shell.np-open .controls .icon-btn svg {
+    width: 22px;
+    height: 22px;
   }
 
   .shell.np-open :is(.player-track, .player-side) {

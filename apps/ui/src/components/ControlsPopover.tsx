@@ -651,30 +651,24 @@ export function CastButton({
               </div>
 
               {cast.connected && cast.device && (
-                <div className="ctrl-card">
-                  <div className="ctrl-card-head">
-                    <span className="ellipsis">Volume of {cast.device.name}</span>
-                    <span className="muted">{castVolPct}%</span>
-                  </div>
-                  <div className="ctrl-vol-bar">
-                    <div className="ctrl-vol-fill" style={{ width: `${castVolPct}%` }} />
-                    <span className="ctrl-vol-label">
-                      <VolumeIcon muted={castVolPct === 0} />
-                      <span>{castVolPct}%</span>
-                    </span>
-                    <input
-                      type="range"
-                      className="ctrl-vol-range"
-                      aria-label={`Volume of ${cast.device.name}`}
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={castVolPct}
-                      onChange={(e) =>
-                        void castControl("volume", { volume: Number(e.target.value) / 100 })
-                      }
-                    />
-                  </div>
+                <div className="ctrl-vol-bar cast-sheet-vol">
+                  <div className="ctrl-vol-fill" style={{ width: `${castVolPct}%` }} />
+                  <span className="ctrl-vol-label">
+                    <VolumeIcon muted={castVolPct === 0} />
+                    <span>{castVolPct}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    className="ctrl-vol-range"
+                    aria-label={`Volume of ${cast.device.name}`}
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={castVolPct}
+                    onChange={(e) =>
+                      void castControl("volume", { volume: Number(e.target.value) / 100 })
+                    }
+                  />
                 </div>
               )}
 
