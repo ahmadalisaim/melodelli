@@ -36,6 +36,7 @@ const ARTISTS_SHOWN = 6;
 export type FocusRequest = { selectAll: boolean };
 
 type Props = {
+  active?: boolean;
   query: string;
   onQuery: (query: string) => void;
   focus: FocusRequest;
@@ -60,7 +61,17 @@ const SEARCH_TABS: readonly { id: SearchKind; label: string }[] = [
 ];
 
 export function SearchScreen(props: Props) {
-  const { query, onQuery, focus, nowPlaying, player, onPlay, onNavigate, notify } = props;
+  const {
+    active = true,
+    query,
+    onQuery,
+    focus,
+    nowPlaying,
+    player,
+    onPlay,
+    onNavigate,
+    notify,
+  } = props;
   const input = useRef<HTMLInputElement>(null);
   const trimmed = query.trim();
   const link = parseYoutubeLink(trimmed);
@@ -79,12 +90,13 @@ export function SearchScreen(props: Props) {
   const client = useQueryClient();
 
   useEffect(() => {
+    if (!active) return;
     const el = input.current;
     if (!el) return;
     el.focus();
     if (focus.selectAll) el.select();
     else el.setSelectionRange(el.value.length, el.value.length);
-  }, [focus]);
+  }, [active, focus]);
 
   const playList = (list: readonly Track[], start: number) => {
     const track = list[start];

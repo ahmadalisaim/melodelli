@@ -1,6 +1,6 @@
 import { current, type Track } from "@melodelli/core";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackIcon } from "./components/Icons";
 import { PhoneDock } from "./components/PhoneDock";
 import { PlayerBar } from "./components/PlayerBar";
@@ -57,6 +57,34 @@ const depthOf = (state: unknown): number => {
 /** The screen the address bar names; Home for a path that names none. */
 const screenInUrl = () => parseUrl(location) ?? { route: HOME, query: "" };
 
+/** Primary tabs stay mounted once visited so switching between them is instant and keeps state. */
+type PrimaryTab = "home" | "explore" | "search" | "library";
+const isPrimaryTab = (name: Route["name"]): name is PrimaryTab =>
+  name === "home" || name === "explore" || name === "search" || name === "library";
+
+/** Localizes timeupdate re-renders to the desktop sidebar lyrics panel only. */
+function SideLyricsPanel({
+  trackId,
+  audio,
+}: {
+  trackId: Track["id"];
+  audio: Parameters<typeof useAudioState>[0];
+}) {
+  const { currentMs } = useAudioState(audio);
+  return (
+    <div style={{ padding: 12 }}>
+      <LyricsPanel
+        key={trackId}
+        trackId={trackId}
+        positionMs={currentMs}
+        onSeek={(ms) => {
+          audio.currentTime = ms / 1000;
+        }}
+      />
+    </div>
+  );
+}
+
 export function App() {
   const [toast, notify, dismissToast] = useToast();
   // Null until the owner saved or skipped the first-launch picks. If the server is down, the app
@@ -80,7 +108,6 @@ export function App() {
   const [npRightTab, setNpRightTab] = useState<"lyrics" | "queue">("lyrics");
   const [npMobileTab, setNpMobileTab] = useState<"song" | "lyrics" | "queue">("song");
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const audioNow = useAudioState(player.audio);
   /** Now Playing covers the screens until it is closed or the user goes to another screen. */
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const showNowPlaying = lyricsOpen && playingId !== null;
@@ -94,18 +121,42 @@ export function App() {
   const [opened] = useState(screenInUrl);
   const [route, setRoute] = useState(opened.route);
   const [depth, setDepth] = useState(() => depthOf(window.history.state));
+  const [visitedTabs, setVisitedTabs] = useState<Set<PrimaryTab>>(() =>
+    isPrimaryTab(opened.route.name) ? new Set([opened.route.name]) : new Set(["home"]),
+  );
+  const tabScroll = useRef<Partial<Record<PrimaryTab, number>>>({});
+  const routeNow = useRef(route);
+  routeNow.current = route;
   /** Kept here so that the search survives a visit to an artist or an album. */
   const [query, setQuery] = useState(opened.query);
   const queryNow = useRef(query);
   queryNow.current = query;
   const main = useRef<HTMLElement>(null);
 
+  useEffect(() => {
+    if (!isPrimaryTab(route.name)) return;
+    const name = route.name;
+    setVisitedTabs((prev) => (prev.has(name) ? prev : new Set(prev).add(name)));
+  }, [route.name]);
+
+  useLayoutEffect(() => {
+    const el = main.current;
+    if (!el) return;
+    if (isPrimaryTab(route.name)) {
+      el.scrollTo(0, tabScroll.current[route.name] ?? 0);
+    } else {
+      el.scrollTo(0, 0);
+    }
+  }, [route]);
+
   const go = useCallback((to: Route, depth: number, query = queryNow.current) => {
+    if (isPrimaryTab(routeNow.current.name) && main.current) {
+      tabScroll.current[routeNow.current.name] = main.current.scrollTop;
+    }
     window.history.pushState({ depth } satisfies Entry, "", routeUrl(to, query));
     setRoute(to);
     setDepth(depth);
     setLyricsOpen(false);
-    main.current?.scrollTo(0, 0);
   }, []);
   const back = useCallback(() => window.history.back(), []);
   /** Start a new history from the sidebar or the phone dock: the app's Back hides. */
@@ -114,6 +165,9 @@ export function App() {
     () => ({
       open: (to) => go(to, depthOf(window.history.state) + 1),
       replace: (to) => {
+        if (isPrimaryTab(routeNow.current.name) && main.current) {
+          tabScroll.current[routeNow.current.name] = main.current.scrollTop;
+        }
         window.history.replaceState(window.history.state, "", routeUrl(to, queryNow.current));
         setRoute(to);
       },
@@ -131,12 +185,14 @@ export function App() {
     // A path that names no screen shows Home, so its URL says so too.
     window.history.replaceState(window.history.state, "", routeUrl(opened.route, opened.query));
     const onPop = (e: PopStateEvent) => {
+      if (isPrimaryTab(routeNow.current.name) && main.current) {
+        tabScroll.current[routeNow.current.name] = main.current.scrollTop;
+      }
       const shown = screenInUrl();
       setRoute(shown.route);
       setDepth(depthOf(e.state));
       if (shown.route.name === "search") setQuery(shown.query);
       setLyricsOpen(false);
-      main.current?.scrollTo(0, 0);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -303,17 +359,10 @@ export function App() {
   const screen = () => {
     switch (route.name) {
       case "home":
-        return (
-          <HomeScreen
-            player={player}
-            nowPlaying={nowPlaying}
-            onPlay={play}
-            onNavigate={navigate}
-            onOpenSearch={() => openSearch(false)}
-          />
-        );
       case "explore":
-        return <ExploreScreen nowPlaying={nowPlaying} onPlay={play} onNavigate={navigate} />;
+      case "search":
+      case "library":
+        return null;
       case "listing":
         return (
           <ListingScreen
@@ -335,19 +384,6 @@ export function App() {
         return <StudioScreen player={player} notify={notify} />;
       case "server":
         return <ServerScreen onPlay={play} notify={notify} />;
-      case "search":
-        return (
-          <SearchScreen
-            query={query}
-            onQuery={setQuery}
-            focus={searchFocus}
-            nowPlaying={nowPlaying}
-            player={player}
-            onPlay={play}
-            onNavigate={navigate}
-            notify={notify}
-          />
-        );
       case "artist":
         return (
           <ArtistScreen
@@ -384,8 +420,6 @@ export function App() {
         );
       case "settings":
         return <SettingsScreen section={route.section} player={player} />;
-      case "library":
-        return <LibraryScreen player={player} notify={notify} />;
       case "liked":
         return <LikedScreen player={player} nowPlaying={nowPlaying} />;
       case "downloaded":
@@ -447,12 +481,74 @@ export function App() {
                             Back
                           </button>
                         )}
-                        <div
-                          key={`${route.name}:${"id" in route ? route.id : ""}`}
-                          className="screen-enter"
-                        >
-                          {screen()}
-                        </div>
+                        {visitedTabs.has("home") && (
+                          <div
+                            className={
+                              route.name === "home" ? "tab-pane tab-pane-active" : "tab-pane"
+                            }
+                            aria-hidden={route.name !== "home"}
+                          >
+                            <HomeScreen
+                              player={player}
+                              nowPlaying={nowPlaying}
+                              onPlay={play}
+                              onNavigate={navigate}
+                              onOpenSearch={() => openSearch(false)}
+                            />
+                          </div>
+                        )}
+                        {visitedTabs.has("explore") && (
+                          <div
+                            className={
+                              route.name === "explore" ? "tab-pane tab-pane-active" : "tab-pane"
+                            }
+                            aria-hidden={route.name !== "explore"}
+                          >
+                            <ExploreScreen
+                              nowPlaying={nowPlaying}
+                              onPlay={play}
+                              onNavigate={navigate}
+                            />
+                          </div>
+                        )}
+                        {visitedTabs.has("search") && (
+                          <div
+                            className={
+                              route.name === "search" ? "tab-pane tab-pane-active" : "tab-pane"
+                            }
+                            aria-hidden={route.name !== "search"}
+                          >
+                            <SearchScreen
+                              active={route.name === "search"}
+                              query={query}
+                              onQuery={setQuery}
+                              focus={searchFocus}
+                              nowPlaying={nowPlaying}
+                              player={player}
+                              onPlay={play}
+                              onNavigate={navigate}
+                              notify={notify}
+                            />
+                          </div>
+                        )}
+                        {visitedTabs.has("library") && (
+                          <div
+                            className={
+                              route.name === "library" ? "tab-pane tab-pane-active" : "tab-pane"
+                            }
+                            aria-hidden={route.name !== "library"}
+                          >
+                            <LibraryScreen player={player} notify={notify} />
+                          </div>
+                        )}
+                        {!isPrimaryTab(route.name) && (
+                          <div
+                            key={`${route.name}:${"id" in route ? route.id : ""}`}
+                            className="screen-enter"
+                          >
+                            {screen()}
+                          </div>
+                        )}
                       </main>
                       {queueOpen && (
                         <aside className="side-pane panel">
@@ -497,16 +593,7 @@ export function App() {
                             {sideTab === "queue" || !playingId ? (
                               <QueuePanel player={player} onClose={() => setQueueOpen(false)} />
                             ) : (
-                              <div style={{ padding: 12 }}>
-                                <LyricsPanel
-                                  key={playingId}
-                                  trackId={playingId}
-                                  positionMs={audioNow.currentMs}
-                                  onSeek={(ms) => {
-                                    player.audio.currentTime = ms / 1000;
-                                  }}
-                                />
-                              </div>
+                              <SideLyricsPanel trackId={playingId} audio={player.audio} />
                             )}
                           </div>
                         </aside>
