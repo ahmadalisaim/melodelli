@@ -206,11 +206,7 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
         createPortal(
           <>
             {isSheet && (
-              <div
-                className="sheet-backdrop"
-                aria-hidden="true"
-                onClick={() => setOpen(false)}
-              />
+              <div className="sheet-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
             )}
             <div
               ref={panelRef}

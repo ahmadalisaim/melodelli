@@ -182,7 +182,10 @@ impl CastMsg {
                 2 => {
                     let len = read_varint(buf, &mut at)? as usize;
                     if at + len > buf.len() {
-                        return Err(io::Error::new(io::ErrorKind::InvalidData, "truncated cast field"));
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "truncated cast field",
+                        ));
                     }
                     let s = String::from_utf8_lossy(&buf[at..at + len]).into_owned();
                     at += len;
@@ -195,7 +198,10 @@ impl CastMsg {
                     }
                 }
                 _ => {
-                    return Err(io::Error::new(io::ErrorKind::InvalidData, "unknown cast wire type"));
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "unknown cast wire type",
+                    ));
                 }
             }
         }
@@ -251,11 +257,7 @@ async fn relay_handler(
     Path(token): Path<String>,
     req_headers: HeaderMap,
 ) -> Response {
-    let item = state
-        .items
-        .lock()
-        .ok()
-        .and_then(|map| map.get(&token).cloned());
+    let item = state.items.lock().ok().and_then(|map| map.get(&token).cloned());
     let Some(item) = item else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
@@ -268,7 +270,8 @@ async fn relay_handler(
         Ok(r) => r,
         Err(_) => return (StatusCode::BAD_GATEWAY, "Upstream error").into_response(),
     };
-    if !upstream.status().is_success() && upstream.status() != reqwest::StatusCode::PARTIAL_CONTENT {
+    if !upstream.status().is_success() && upstream.status() != reqwest::StatusCode::PARTIAL_CONTENT
+    {
         return (StatusCode::BAD_GATEWAY, "Upstream rejected").into_response();
     }
 
@@ -312,15 +315,11 @@ impl RelayServer {
         let listener = TcpListener::bind(&bind_addr)
             .await
             .map_err(|e| format!("Could not start Cast stream relay: {e}"))?;
-        let port = listener
-            .local_addr()
-            .map_err(|e| format!("Could not read relay port: {e}"))?
-            .port();
+        let port =
+            listener.local_addr().map_err(|e| format!("Could not read relay port: {e}"))?.port();
         let items = Arc::new(StdMutex::new(HashMap::new()));
         let state = RelayState { http, items: items.clone() };
-        let app = Router::new()
-            .route("/cast/{token}", get(relay_handler))
-            .with_state(state);
+        let app = Router::new().route("/cast/{token}", get(relay_handler)).with_state(state);
         let task = tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
         });
@@ -373,10 +372,7 @@ impl Session {
             obj.insert("requestId".into(), json!(id));
         }
         let (tx, rx) = oneshot::channel();
-        self.pending
-            .lock()
-            .map_err(|_| "cast lock poisoned")?
-            .insert(id, tx);
+        self.pending.lock().map_err(|_| "cast lock poisoned")?.insert(id, tx);
         self.send(ns, to, body);
         tokio::time::timeout(Duration::from_secs(10), rx)
             .await
@@ -408,7 +404,11 @@ impl CastManager {
         }
     }
 
-    pub async fn connect(&self, target: CastTarget, http: reqwest::Client) -> Result<CastStatus, String> {
+    pub async fn connect(
+        &self,
+        target: CastTarget,
+        http: reqwest::Client,
+    ) -> Result<CastStatus, String> {
         self.disconnect().await;
 
         let addr: SocketAddr = format!("{}:{}", target.address, target.port)
@@ -502,10 +502,8 @@ impl CastManager {
                 if msg.ns == NS_MEDIA
                     && val.get("type").and_then(|v| v.as_str()) == Some("MEDIA_STATUS")
                 {
-                    if let Some(first) = val
-                        .get("status")
-                        .and_then(|v| v.as_array())
-                        .and_then(|a| a.first())
+                    if let Some(first) =
+                        val.get("status").and_then(|v| v.as_array()).and_then(|a| a.first())
                     {
                         if let Ok(mut st) = status_rd.lock() {
                             if let Some(ps) = first.get("playerState").and_then(|v| v.as_str()) {
@@ -568,11 +566,7 @@ impl CastManager {
             .and_then(|v| v.as_str())
             .ok_or_else(|| "Missing transportId from Cast receiver".to_string())?
             .to_string();
-        let session_id = app
-            .get("sessionId")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+        let session_id = app.get("sessionId").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
         temp.send(NS_CONN, &transport_id, json!({ "type": "CONNECT", "origin": {} }));
 
@@ -657,13 +651,21 @@ impl CastManager {
 
         match req.action.as_str() {
             "play" => {
-                s.send(NS_MEDIA, &s.transport_id, json!({ "type": "PLAY", "mediaSessionId": msid, "requestId": s.next_id() }));
+                s.send(
+                    NS_MEDIA,
+                    &s.transport_id,
+                    json!({ "type": "PLAY", "mediaSessionId": msid, "requestId": s.next_id() }),
+                );
                 if let Ok(mut st) = s.status.lock() {
                     st.state = "playing".into();
                 }
             }
             "pause" => {
-                s.send(NS_MEDIA, &s.transport_id, json!({ "type": "PAUSE", "mediaSessionId": msid, "requestId": s.next_id() }));
+                s.send(
+                    NS_MEDIA,
+                    &s.transport_id,
+                    json!({ "type": "PAUSE", "mediaSessionId": msid, "requestId": s.next_id() }),
+                );
                 if let Ok(mut st) = s.status.lock() {
                     st.state = "paused".into();
                 }
@@ -683,7 +685,11 @@ impl CastManager {
                 }
             }
             "stop" => {
-                s.send(NS_MEDIA, &s.transport_id, json!({ "type": "STOP", "mediaSessionId": msid, "requestId": s.next_id() }));
+                s.send(
+                    NS_MEDIA,
+                    &s.transport_id,
+                    json!({ "type": "STOP", "mediaSessionId": msid, "requestId": s.next_id() }),
+                );
                 if let Ok(mut st) = s.status.lock() {
                     st.state = "idle".into();
                 }
@@ -696,7 +702,11 @@ impl CastManager {
     pub async fn disconnect(&self) {
         if let Some(s) = self.session.lock().await.take() {
             if !s.session_id.is_empty() {
-                s.send(NS_RECV, RECEIVER_ID, json!({ "type": "STOP", "sessionId": s.session_id, "requestId": s.next_id() }));
+                s.send(
+                    NS_RECV,
+                    RECEIVER_ID,
+                    json!({ "type": "STOP", "sessionId": s.session_id, "requestId": s.next_id() }),
+                );
             }
             s.send(NS_CONN, &s.transport_id, json!({ "type": "CLOSE" }));
             s.send(NS_CONN, RECEIVER_ID, json!({ "type": "CLOSE" }));

@@ -977,15 +977,8 @@ async fn cast_status(State(app): AppState) -> Json<CastStatus> {
     Json(app.cast.status().await)
 }
 
-async fn cast_connect(
-    State(app): AppState,
-    Json(target): Json<CastTarget>,
-) -> Answer<CastStatus> {
-    app.cast
-        .connect(target, app.http.clone())
-        .await
-        .map(Json)
-        .map_err(Error::failed)
+async fn cast_connect(State(app): AppState, Json(target): Json<CastTarget>) -> Answer<CastStatus> {
+    app.cast.connect(target, app.http.clone()).await.map(Json).map_err(Error::failed)
 }
 
 #[derive(Deserialize)]
@@ -1004,34 +997,26 @@ struct CastLoadByTrack {
     position_ms: u64,
 }
 
-async fn cast_load(
-    State(app): AppState,
-    Json(req): Json<CastLoadByTrack>,
-) -> Answer<CastStatus> {
+async fn cast_load(State(app): AppState, Json(req): Json<CastLoadByTrack>) -> Answer<CastStatus> {
     // Resolve direct stream URL for external sources (radio/archive/server) or YouTube.
     let raw_id = req.track_id.strip_prefix("yt:").unwrap_or(&req.track_id);
-    let (url, content_type) = if let Some((direct_url, mime)) =
-        get_source_url(&app.db, &req.track_id).ok().flatten()
-    {
-        let ct = if mime.is_empty() {
-            "audio/mpeg".to_string()
+    let (url, content_type) =
+        if let Some((direct_url, mime)) = get_source_url(&app.db, &req.track_id).ok().flatten() {
+            let ct = if mime.is_empty() { "audio/mpeg".to_string() } else { mime };
+            (direct_url, ct)
+        } else if let Some(vid) = VideoId::parse(raw_id) {
+            let url = app.streams.link(&vid, StreamKind::Audio).await?;
+            let ct = if url.contains("mime=audio%2Fmp4") || url.contains("mime=audio/mp4") {
+                "audio/mp4".to_string()
+            } else {
+                "audio/webm".to_string()
+            };
+            (url, ct)
         } else {
-            mime
+            return Err(Error::missing(
+                "Local files require LAN streaming; try a YouTube or radio track first.",
+            ));
         };
-        (direct_url, ct)
-    } else if let Some(vid) = VideoId::parse(raw_id) {
-        let url = app.streams.link(&vid, StreamKind::Audio).await?;
-        let ct = if url.contains("mime=audio%2Fmp4") || url.contains("mime=audio/mp4") {
-            "audio/mp4".to_string()
-        } else {
-            "audio/webm".to_string()
-        };
-        (url, ct)
-    } else {
-        return Err(Error::missing(
-            "Local files require LAN streaming; try a YouTube or radio track first.",
-        ));
-    };
 
     app.cast
         .load(CastLoadRequest {

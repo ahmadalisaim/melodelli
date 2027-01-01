@@ -1,7 +1,7 @@
 import {
   type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
   useEffect,
   useId,
@@ -177,11 +177,7 @@ export function Menu(props: Props) {
         createPortal(
           <>
             {isSheet && (
-              <div
-                className="sheet-backdrop"
-                aria-hidden="true"
-                onClick={() => close(false)}
-              />
+              <div className="sheet-backdrop" aria-hidden="true" onClick={() => close(false)} />
             )}
             <div
               ref={menu}

@@ -14,13 +14,7 @@ import { AddToPlaylist } from "../components/AddToPlaylist";
 import { CastButton, ControlsButton } from "../components/ControlsPopover";
 import { Cover } from "../components/Cover";
 import { DownloadButton, DownloadItem } from "../components/DownloadButton";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  HomeIcon,
-  NoteIcon,
-  QueueIcon,
-} from "../components/Icons";
+import { CheckIcon, ChevronDownIcon, HomeIcon, NoteIcon, QueueIcon } from "../components/Icons";
 import { KaraokeButton } from "../components/Karaoke";
 import { LikeButton } from "../components/LikeButton";
 import { QueuePanel } from "../components/QueuePanel";
@@ -196,13 +190,7 @@ export function NowPlaying({
     });
   return (
     <section
-      className={
-        lyricsFull
-          ? "np np-lyrics-full"
-          : queueFull
-            ? "np np-queue-full"
-            : "np"
-      }
+      className={lyricsFull ? "np np-lyrics-full" : queueFull ? "np np-queue-full" : "np"}
       aria-label="Now playing"
       style={tint ? ({ "--np-tint": tint } as CSSProperties) : undefined}
     >
@@ -352,7 +340,10 @@ export function NowPlaying({
             onOpen={() => setLyricsFull(true)}
           />
         </div>
-        <section className="np-lyrics" aria-label={activeRightTab === "queue" ? "Up next" : "Lyrics"}>
+        <section
+          className="np-lyrics"
+          aria-label={activeRightTab === "queue" ? "Up next" : "Lyrics"}
+        >
           <div className="np-right-tabs" role="tablist" aria-label="Now playing panel">
             <button
               type="button"

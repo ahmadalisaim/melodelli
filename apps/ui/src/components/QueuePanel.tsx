@@ -201,6 +201,7 @@ function Row({
 }) {
   const { track } = entry;
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: draggable queue row; its inner button handles click/keyboard playback
     <div
       className={className}
       data-row={at}

@@ -32,7 +32,10 @@ export function ExploreScreen({ onPlay, onNavigate }: Props) {
   };
 
   return (
-    <div className="screen" style={{ padding: "4px 0 32px", display: "grid", gap: 24, minWidth: 0 }}>
+    <div
+      className="screen"
+      style={{ padding: "4px 0 32px", display: "grid", gap: 24, minWidth: 0 }}
+    >
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Explore</h1>

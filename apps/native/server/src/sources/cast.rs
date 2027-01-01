@@ -36,10 +36,7 @@ fn global_cache() -> &'static Cache {
     let cache = CACHE.get_or_init(|| Arc::new(Mutex::new(HashMap::new())));
     STARTED.get_or_init(|| {
         let c = cache.clone();
-        thread::Builder::new()
-            .name("cast-finder".into())
-            .spawn(move || background_loop(c))
-            .ok();
+        thread::Builder::new().name("cast-finder".into()).spawn(move || background_loop(c)).ok();
     });
     cache
 }
@@ -376,10 +373,7 @@ pub fn parse_response(pkt: &[u8], sender_ip: &str) -> Vec<CastDevice> {
         .filter_map(|instance| {
             let (host, port) = srv_map.get(&instance)?;
             let about = txt_map.get(&instance);
-            let id = about
-                .and_then(|m| m.get("id"))
-                .cloned()
-                .unwrap_or_else(|| instance.clone());
+            let id = about.and_then(|m| m.get("id")).cloned().unwrap_or_else(|| instance.clone());
             let name = about
                 .and_then(|m| m.get("fn"))
                 .filter(|s| !s.trim().is_empty())
@@ -399,14 +393,7 @@ pub fn parse_response(pkt: &[u8], sender_ip: &str) -> Vec<CastDevice> {
                 .and_then(|s| s.parse::<u32>().ok())
                 .map(|bits| (bits & 1) == 1)
                 .unwrap_or(true);
-            Some(CastDevice {
-                id,
-                name,
-                model,
-                address,
-                port: *port,
-                screen,
-            })
+            Some(CastDevice { id, name, model, address, port: *port, screen })
         })
         .collect()
 }
