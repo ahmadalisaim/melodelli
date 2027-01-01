@@ -1,0 +1,14 @@
+.git
+.github
+1-wave
+node_modules
+apps/site
+apps/ui/node_modules
+apps/ui/dist
+apps/native/node_modules
+apps/native/plugin
+apps/native/src-tauri/target
+apps/native/src-tauri/gen
+apps/native/server/target
+design
+docs

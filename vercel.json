@@ -1,9 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "bun install",
-  "buildCommand": "bun run --cwd apps/ui build",
-  "outputDirectory": "apps/ui/dist",
+  "services": {
+    "frontend": {
+      "root": "apps/ui",
+      "framework": "vite",
+      "buildCommand": "bun run build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    },
+    "backend": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -14,6 +26,9 @@
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/stream/(.*)", "destination": { "service": "backend" } },
+    { "source": "/video/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }
