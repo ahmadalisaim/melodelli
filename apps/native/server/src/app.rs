@@ -148,8 +148,6 @@ impl App {
         let listenbrainz = ListenBrainzClient::new(http.clone(), db.clone());
         let tinyasr = TinyAsrManager::new(http.clone(), data_dir);
         let cast = Arc::new(CastManager::new());
-        // Warm up LAN Cast discovery in the background so "Play on" opens instantly.
-        let _ = cast::discover_devices(std::time::Duration::ZERO);
         // Apply persisted region & quality on startup.
         if let Ok(Some(raw)) = db.read(|c| crate::library::setting(c, "app_settings")) {
             if let Ok(s) = serde_json::from_str::<AppSettings>(&raw) {

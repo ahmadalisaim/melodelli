@@ -24,15 +24,6 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         super.load(webView)
         MediaBridge.attach(webView)
         Splash.cover(webView)
-        CastFinder.start(context)
-        // Android drops incoming mDNS multicast packets unless a MulticastLock is held.
-        runCatching {
-            val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val lock = wifi?.createMulticastLock("melodelli-mdns")
-            lock?.setReferenceCounted(false)
-            lock?.acquire()
-            multicastLock = lock
-        }
     }
 
     /** The folder of the library, and the folder of the UI. */
@@ -56,9 +47,18 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
-    /** List Chromecast / Cast devices found via Android NsdManager. */
+    /** List Chromecast / Cast devices found via Android NsdManager (lazy: only runs when Cast opens). */
     @Command
     fun castDevices(invoke: Invoke) = answer(invoke) {
+        if (multicastLock == null) {
+            runCatching {
+                val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                val lock = wifi?.createMulticastLock("melodelli-mdns")
+                lock?.setReferenceCounted(false)
+                lock?.acquire()
+                multicastLock = lock
+            }
+        }
         CastFinder.start(context)
         CastFinder.list()
     }

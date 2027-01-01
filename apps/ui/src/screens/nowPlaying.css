@@ -9,6 +9,24 @@
   display: flex;
 }
 
+.shell.np-open {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--np-tint, 0 8%) 17%) 0%,
+    hsl(var(--np-tint, 0 8%) 8%) 100%
+  );
+}
+
+.shell.np-open .shell-body {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.shell.np-open .player {
+  background: transparent;
+  border-top: 0;
+}
+
 .np {
   --np-tint: 0 8%;
   /* Dark in both themes: its background is a dark shade of the cover's colour. styles.css declares
