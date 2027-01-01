@@ -9,6 +9,7 @@ import {
   searchServer,
 } from "../api";
 import { queries } from "../queries";
+import "./server.css";
 
 type Props = {
   onPlay: (tracks: readonly Track[], start: number) => void;
@@ -81,7 +82,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
   };
 
   return (
-    <div className="screen" style={{ padding: "24px 28px 40px", display: "grid", gap: 24 }}>
+    <div className="screen server-screen">
       <header>
         <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>Personal Music Server</h1>
         <p style={{ margin: "4px 0 0", opacity: 0.7, fontSize: 14 }}>
@@ -91,6 +92,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
       </header>
 
       <section
+        className="server-config"
         style={{
           padding: 18,
           borderRadius: 14,
@@ -113,7 +115,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
             color: "inherit",
           }}
         />
-        <div style={{ display: "flex", gap: 10 }}>
+        <div className="server-credentials">
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -142,7 +144,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
             }}
           />
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="server-actions">
           <button
             type="button"
             onClick={() => void save()}
@@ -180,7 +182,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
 
       {configured && (
         <>
-          <div style={{ display: "flex", gap: 10, maxWidth: 460 }}>
+          <div className="server-search">
             <input
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
@@ -251,7 +253,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
                 gap: 8,
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div className="server-album-heading">
                 <h2 style={{ margin: 0, fontSize: 18 }}>
                   {openAlbum.album.name} — {openAlbum.album.artist}
                 </h2>
@@ -297,7 +299,7 @@ export function ServerScreen({ onPlay, notify }: Props) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(150px, 100%), 1fr))",
                 gap: 14,
               }}
             >
