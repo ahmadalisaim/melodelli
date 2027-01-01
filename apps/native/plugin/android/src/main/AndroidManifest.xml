@@ -9,8 +9,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- In-app APK updates from GitHub Releases. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- mDNS discovery of nearby Chromecast / Cast devices on Wi-Fi. -->
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- Plain http to the server inside the app only (res/xml/network_security_config.xml). -->
     <application

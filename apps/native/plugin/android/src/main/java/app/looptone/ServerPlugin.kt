@@ -4,7 +4,6 @@ package app.looptone
 
 import android.app.Activity
 import android.content.Context
-import android.net.wifi.WifiManager
 import android.webkit.WebView
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -17,7 +16,6 @@ import java.io.File
 @TauriPlugin
 class ServerPlugin(activity: Activity) : Plugin(activity) {
     private val context: Context = activity.applicationContext
-    private var multicastLock: WifiManager.MulticastLock? = null
 
     /** The webview exists, before its first page: let the pages reach the media controls. */
     override fun load(webView: WebView) {
@@ -47,18 +45,9 @@ class ServerPlugin(activity: Activity) : Plugin(activity) {
         NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
-    /** List Chromecast / Cast devices found via Android NsdManager (lazy: only runs when Cast opens). */
+    /** List Chromecast / Cast devices found via Android NsdManager (no raw multicast lock needed). */
     @Command
     fun castDevices(invoke: Invoke) = answer(invoke) {
-        if (multicastLock == null) {
-            runCatching {
-                val wifi = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-                val lock = wifi?.createMulticastLock("melodelli-mdns")
-                lock?.setReferenceCounted(false)
-                lock?.acquire()
-                multicastLock = lock
-            }
-        }
         CastFinder.start(context)
         CastFinder.list()
     }

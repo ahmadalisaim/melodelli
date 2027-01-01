@@ -488,10 +488,16 @@ async fn from_youtube(
             app.streams.drop_link(id, kind, &retry_link);
             if let Ok(yt_url) = app.streams.force_yt_dlp_link(id, kind).await {
                 answer = app.youtube.file(&yt_url, range).await?;
+                if matches!(answer.status().as_u16(), 403 | 410) {
+                    app.streams.drop_link(id, kind, &yt_url);
+                }
             }
             if matches!(answer.status().as_u16(), 403 | 410) {
                 if let Ok(np_url) = app.streams.force_extra_link(id, kind).await {
                     answer = app.youtube.file(&np_url, range).await?;
+                    if matches!(answer.status().as_u16(), 403 | 410) {
+                        app.streams.drop_link(id, kind, &np_url);
+                    }
                 }
             }
         }
@@ -963,12 +969,20 @@ async fn doh_resolve(State(app): AppState, Query(q): Query<DohQuery>) -> Answer<
 }
 
 async fn cast_devices() -> Json<Vec<CastDevice>> {
-    let devices = tokio::task::spawn_blocking(|| {
-        cast::discover_devices(std::time::Duration::from_millis(1800))
-    })
-    .await
-    .unwrap_or_default();
-    Json(devices)
+    // On Android, native NsdManager (CastFinder.kt) handles discovery without raw port-5353 sockets.
+    #[cfg(target_os = "android")]
+    {
+        return Json(Vec::new());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let devices = tokio::task::spawn_blocking(|| {
+            cast::discover_devices(std::time::Duration::from_millis(1800))
+        })
+        .await
+        .unwrap_or_default();
+        Json(devices)
+    }
 }
 
 async fn cast_status(State(app): AppState) -> Json<CastStatus> {
