@@ -2082,6 +2082,33 @@ p {
   color: #fff;
 }
 
+.cast-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--pink) 42%, rgb(255 255 255 / 12%));
+  background: rgb(255 255 255 / 7%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.cast-banner-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: rgb(255 255 255 / 92%);
+  text-align: left;
+}
+
+.cast-banner-vol {
+  height: 30px;
+}
+
 .np-right-tabs {
   display: flex;
   gap: 6px;

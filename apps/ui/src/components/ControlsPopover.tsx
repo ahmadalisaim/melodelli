@@ -9,6 +9,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
+import {
+  type CastDevice,
+  castConnect,
+  castControl,
+  castDisconnect,
+  castLoad,
+  useCast,
+} from "../player/castStore";
 import { setSleep, setSound, useSleep, useSound } from "../player/soundStore";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
@@ -43,15 +51,6 @@ type Props = {
   lyricsOpen: boolean;
   onToggleLyrics: () => void;
   onOpenCast: () => void;
-};
-
-type CastDevice = {
-  id: string;
-  name: string;
-  model: string;
-  address: string;
-  port: number;
-  screen?: boolean;
 };
 
 function useSheetMode(): boolean {
@@ -138,8 +137,9 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
   const sleep = useSleep();
   const nav = useNavigation();
   const now = useAudioState(player.audio);
+  const cast = useCast();
   const track = current(player.state.queue);
-  const volume = now.muted ? 0 : now.volume;
+  const volume = cast.connected ? cast.volume : now.muted ? 0 : now.volume;
   const volPct = Math.round(volume * 100);
   const autoplay = player.state.queue.autoplay;
 
@@ -185,8 +185,12 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
 
   const setVol = (v: number) => {
     const clamped = Math.max(0, Math.min(1, v));
-    player.audio.volume = clamped;
-    player.audio.muted = clamped === 0;
+    if (cast.connected) {
+      void castControl("volume", { volume: clamped });
+    } else {
+      player.audio.volume = clamped;
+      player.audio.muted = clamped === 0;
+    }
   };
 
   return (
@@ -241,7 +245,7 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
               <div className="ctrl-grid">
                 <button
                   type="button"
-                  className="ctrl-tile"
+                  className={`ctrl-tile${cast.connected ? " active" : ""}`}
                   onClick={() => {
                     setOpen(false);
                     onOpenCast();
@@ -249,7 +253,9 @@ export function ControlsButton({ player, mini, lyricsOpen, onToggleLyrics, onOpe
                 >
                   <CastIcon size={18} />
                   <span className="ctrl-tile-title">Play on</span>
-                  <span className="ctrl-tile-sub">This computer</span>
+                  <span className="ctrl-tile-sub ellipsis">
+                    {cast.connected && cast.device ? cast.device.name : "This device"}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -440,10 +446,12 @@ export function CastButton({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const cast = useCast();
   const [devices, setDevices] = useState<CastDevice[]>([]);
   const [scanning, setScanning] = useState(false);
-  const [selectedId, setSelectedId] = useState<string>("local");
   const [status, setStatus] = useState<string | null>(null);
+  const selectedId = cast.connected && cast.device ? cast.device.id : "local";
+  const castVolPct = Math.round((cast.volume ?? 1) * 100);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; bottom: number } | null>(null);
@@ -518,42 +526,18 @@ export function CastButton({
     setScanning(true);
     setStatus(`Connecting to ${d.name}…`);
     try {
-      const conn = await fetch("/api/cast/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(d),
-      });
-      if (!conn.ok) {
-        const msg = await conn.text();
-        throw new Error(msg || `HTTP ${conn.status}`);
-      }
-      setSelectedId(d.id);
+      await castConnect(d);
       const track = current(player.state.queue);
       if (track) {
         setStatus(`Sending "${track.title}" to ${d.name}…`);
-        const load = await fetch("/api/cast/load", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            trackId: track.id,
-            title: track.title,
-            artist: track.artists.map((a) => a.name).join(", "),
-            album: track.album?.name ?? "",
-            artworkUrl: track.artworkUrl,
-            positionMs: Math.round(player.audio.currentTime * 1000),
-          }),
-        });
-        if (!load.ok) {
-          const msg = await load.text();
-          throw new Error(msg || `HTTP ${load.status}`);
-        }
+        await castLoad(track, Math.round(player.audio.currentTime * 1000));
         player.audio.pause();
         setStatus(`Playing on ${d.name}`);
       } else {
         setStatus(`Connected to ${d.name}`);
       }
     } catch (e) {
-      setSelectedId("local");
+      await castDisconnect();
       setStatus(e instanceof Error ? e.message : `Couldn't connect to ${d.name}.`);
     } finally {
       setScanning(false);
@@ -561,9 +545,8 @@ export function CastButton({
   };
 
   const disconnectLocal = async () => {
-    setSelectedId("local");
     setStatus(null);
-    await fetch("/api/cast/disconnect", { method: "POST" }).catch(() => {});
+    await castDisconnect();
   };
 
   const copyWebUrl = () => {
@@ -578,10 +561,13 @@ export function CastButton({
       <button
         ref={btnRef}
         type="button"
-        className="icon-btn"
+        className={`icon-btn${cast.connected ? " active" : ""}`}
         aria-label="Play on another device"
         aria-expanded={open}
-        title="Cast to nearby device"
+        aria-pressed={cast.connected}
+        title={
+          cast.connected && cast.device ? `Playing on ${cast.device.name}` : "Cast to nearby device"
+        }
         onClick={() => onOpenChange(!open)}
       >
         <CastIcon />
@@ -663,6 +649,34 @@ export function CastButton({
                   </button>
                 ))}
               </div>
+
+              {cast.connected && cast.device && (
+                <div className="ctrl-card">
+                  <div className="ctrl-card-head">
+                    <span className="ellipsis">Volume of {cast.device.name}</span>
+                    <span className="muted">{castVolPct}%</span>
+                  </div>
+                  <div className="ctrl-vol-bar">
+                    <div className="ctrl-vol-fill" style={{ width: `${castVolPct}%` }} />
+                    <span className="ctrl-vol-label">
+                      <VolumeIcon muted={castVolPct === 0} />
+                      <span>{castVolPct}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      className="ctrl-vol-range"
+                      aria-label={`Volume of ${cast.device.name}`}
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={castVolPct}
+                      onChange={(e) =>
+                        void castControl("volume", { volume: Number(e.target.value) / 100 })
+                      }
+                    />
+                  </div>
+                </div>
+              )}
 
               {scanning && devices.length === 0 && (
                 <p className="muted" style={{ fontSize: 12, padding: "0 4px" }}>

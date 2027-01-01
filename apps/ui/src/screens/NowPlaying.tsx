@@ -14,11 +14,20 @@ import { AddToPlaylist } from "../components/AddToPlaylist";
 import { CastButton, ControlsButton } from "../components/ControlsPopover";
 import { Cover } from "../components/Cover";
 import { DownloadButton, DownloadItem } from "../components/DownloadButton";
-import { CheckIcon, ChevronDownIcon, HomeIcon, NoteIcon, QueueIcon } from "../components/Icons";
+import {
+  CastIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  HomeIcon,
+  NoteIcon,
+  QueueIcon,
+  VolumeIcon,
+} from "../components/Icons";
 import { KaraokeButton } from "../components/Karaoke";
 import { LikeButton } from "../components/LikeButton";
 import { QueuePanel } from "../components/QueuePanel";
 import { artistNames, formatDuration } from "../format";
+import { castControl, useCast } from "../player/castStore";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
 import { queries } from "../queries";
@@ -101,6 +110,8 @@ export function NowPlaying({
 }: Props) {
   const track = current(player.state.queue);
   const now = useAudioState(player.audio);
+  const cast = useCast();
+  const castVolPct = Math.round((cast.volume ?? 1) * 100);
   const tint = useCoverTint(track?.artworkUrl ?? "");
   // Share the album cover tint with .shell so the bottom controls and 4-tab bar blend seamlessly.
   useEffect(() => {
@@ -341,6 +352,33 @@ export function NowPlaying({
               more={(close) => <DownloadItem track={track} close={close} />}
             />
           </div>
+          {cast.connected && cast.device && (
+            <div className="cast-banner">
+              <button type="button" className="cast-banner-head" onClick={() => setCastOpen(true)}>
+                <CastIcon size={15} />
+                <span className="ellipsis">Playing on {cast.device.name}</span>
+              </button>
+              <div className="ctrl-vol-bar cast-banner-vol">
+                <div className="ctrl-vol-fill" style={{ width: `${castVolPct}%` }} />
+                <span className="ctrl-vol-label">
+                  <VolumeIcon muted={castVolPct === 0} />
+                  <span>{castVolPct}%</span>
+                </span>
+                <input
+                  type="range"
+                  className="ctrl-vol-range"
+                  aria-label={`Volume of ${cast.device.name}`}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={castVolPct}
+                  onChange={(e) =>
+                    void castControl("volume", { volume: Number(e.target.value) / 100 })
+                  }
+                />
+              </div>
+            </div>
+          )}
           <style>{`@keyframes looptone-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
           {failed && <p className="np-video-note">{failed}</p>}
           <LyricsStrip

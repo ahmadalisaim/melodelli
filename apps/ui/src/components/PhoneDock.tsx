@@ -1,6 +1,7 @@
 import { current } from "@melodelli/core";
 import { useEffect, useState } from "react";
 import { artistNames } from "../format";
+import { useCast } from "../player/castStore";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
 import type { Route } from "../route";
@@ -121,9 +122,12 @@ function MiniBar({ player, onOpen }: { player: Player; onOpen: () => void }) {
   const { state, dispatch, audio, togglePlay } = player;
   const track = current(state.queue);
   const now = useAudioState(audio);
+  const cast = useCast();
   if (!track) return null;
-  const durationMs = now.durationMs || track.durationMs;
-  const progress = durationMs > 0 ? Math.min(1, now.currentMs / durationMs) : 0;
+  const paused = cast.connected ? cast.state !== "playing" : now.paused;
+  const positionMs = cast.connected ? cast.positionMs : now.currentMs;
+  const durationMs = (cast.connected ? cast.durationMs : 0) || now.durationMs || track.durationMs;
+  const progress = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
   return (
     <div className="dock-player" style={{ "--p": progress } as React.CSSProperties}>
       <button type="button" className="dock-song" onClick={onOpen}>
@@ -142,11 +146,11 @@ function MiniBar({ player, onOpen }: { player: Player; onOpen: () => void }) {
       <button
         type="button"
         className="icon-btn dock-btn dock-play"
-        aria-label={now.paused ? "Play" : "Pause"}
-        aria-busy={now.loading}
+        aria-label={paused ? "Play" : "Pause"}
+        aria-busy={!cast.connected && now.loading}
         onClick={togglePlay}
       >
-        {now.paused ? <PlayIcon size={21} /> : <PauseIcon size={21} />}
+        {paused ? <PlayIcon size={21} /> : <PauseIcon size={21} />}
       </button>
       <button
         type="button"

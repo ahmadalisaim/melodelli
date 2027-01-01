@@ -45,19 +45,9 @@ class ServerPlugin(private val activity: Activity) : Plugin(activity) {
         NewPipeResolver.resolve(id, args.kind ?: "audio")
     }
 
-    /** List Chromecast / Cast devices found via Android NsdManager. */
+    /** List Chromecast / Cast devices found via Android NsdManager (no runtime prompt; targetSdk=36 auto-grants). */
     @Command
     fun castDevices(invoke: Invoke) = answer(invoke) {
-        if (android.os.Build.VERSION.SDK_INT >= 36 &&
-            context.checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            activity.runOnUiThread {
-                runCatching {
-                    activity.requestPermissions(arrayOf("android.permission.ACCESS_LOCAL_NETWORK"), 4011)
-                }
-            }
-        }
         CastFinder.start(context)
         CastFinder.list()
     }

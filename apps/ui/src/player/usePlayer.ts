@@ -21,6 +21,7 @@ import {
 } from "../api";
 import { loadQueue, loadResume, loadVolume, saveQueue, saveResume, saveVolume } from "../storage";
 import { listenToAndroid, showOnAndroid } from "./androidMedia";
+import { castControl, castLoad, getCast } from "./castStore";
 import { endKaraoke } from "./karaokeStore";
 import {
   finished,
@@ -149,6 +150,11 @@ export function usePlayer(notify: Notify): Player {
       return;
     }
     listen.current = startListen(newListenId(), cue.track, Date.now(), cue.fromMs);
+    if (getCast().connected) {
+      audio.pause();
+      void castLoad(cue.track, cue.fromMs).catch(() => {});
+      return;
+    }
     if (audio.load(cue.track, cue.fromMs)) playAudio();
   }, [audio, state.cue, playAudio, report]);
 
@@ -262,6 +268,12 @@ export function usePlayer(notify: Notify): Player {
 
   const togglePlay = () => {
     if (!track) return;
+    const cast = getCast();
+    if (cast.connected) {
+      audio.pause();
+      void castControl(cast.state === "playing" ? "pause" : "play");
+      return;
+    }
     if (audio.error) dispatch({ type: "jumpTo", index: state.queue.position });
     else if (audio.paused) resume();
     else audio.pause();

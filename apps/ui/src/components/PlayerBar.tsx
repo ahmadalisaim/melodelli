@@ -2,6 +2,7 @@ import { current, type Repeat } from "@melodelli/core";
 import { useState } from "react";
 import { artistNames } from "../format";
 import type { MiniPlayerControl } from "../mini/useMiniPlayer";
+import { castControl, useCast } from "../player/castStore";
 import { useAudioState } from "../player/useAudioState";
 import type { Player } from "../player/usePlayer";
 import { AddToPlaylist } from "./AddToPlaylist";
@@ -67,8 +68,13 @@ export function PlayerBar({
   const { state, dispatch, audio, togglePlay, previous } = player;
   const track = current(state.queue);
   const now = useAudioState(audio);
+  const cast = useCast();
   const { shuffle, repeat } = state.queue;
-  const volume = now.muted ? 0 : now.volume;
+  const paused = cast.connected ? cast.state !== "playing" : now.paused;
+  const positionMs = cast.connected ? cast.positionMs : now.currentMs;
+  const durationMs =
+    (cast.connected ? cast.durationMs : 0) || now.durationMs || track?.durationMs || 0;
+  const volume = cast.connected ? cast.volume : now.muted ? 0 : now.volume;
   const [castOpen, setCastOpen] = useState(false);
 
   return (
@@ -131,12 +137,12 @@ export function PlayerBar({
           <button
             type="button"
             className="play-btn"
-            aria-label={now.paused ? "Play" : "Pause"}
-            aria-busy={now.loading}
+            aria-label={paused ? "Play" : "Pause"}
+            aria-busy={!cast.connected && now.loading}
             disabled={!track}
             onClick={togglePlay}
           >
-            {now.paused ? <PlayIcon /> : <PauseIcon />}
+            {paused ? <PlayIcon /> : <PauseIcon />}
           </button>
           <button
             type="button"
@@ -161,10 +167,11 @@ export function PlayerBar({
         </div>
         <SeekBar
           active={track !== null}
-          positionMs={now.currentMs}
-          durationMs={now.durationMs || track?.durationMs || 0}
+          positionMs={positionMs}
+          durationMs={durationMs}
           onSeek={(ms) => {
-            audio.currentTime = ms / 1000;
+            if (cast.connected) void castControl("seek", { positionMs: ms });
+            else audio.currentTime = ms / 1000;
           }}
         />
       </div>
@@ -231,8 +238,13 @@ export function PlayerBar({
             value={Math.round(volume * 100)}
             style={sliderFill(volume)}
             onChange={(e) => {
-              audio.volume = Number(e.target.value) / 100;
-              audio.muted = false;
+              const v = Number(e.target.value) / 100;
+              if (cast.connected) {
+                void castControl("volume", { volume: v });
+              } else {
+                audio.volume = v;
+                audio.muted = false;
+              }
             }}
           />
         </div>
