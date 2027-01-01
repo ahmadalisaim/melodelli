@@ -7,6 +7,7 @@ package app.looptone
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import org.json.JSONObject
@@ -20,7 +21,16 @@ object MediaBridge {
     fun attach(view: WebView) {
         webView = view
         context = view.context.applicationContext
-        view.addJavascriptInterface(PageSide(), "LooptoneAndroid")
+        CarBrowserService.reset()
+        view.addJavascriptInterface(PageSide(view), "LooptoneAndroid")
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                if (webView === view) view.evaluateJavascript("window.looptoneCarReport?.()", null)
+            }
+            override fun onViewDetachedFromWindow(v: View) {
+                if (webView === view) CarBrowserService.reset()
+            }
+        })
     }
 
     /** Hand a button press to the page's player: play, pause, next or previous. */
@@ -29,8 +39,45 @@ object MediaBridge {
         main.post { webView?.evaluateJavascript("window.looptoneMedia?.($quoted)", null) }
     }
 
+    /** No generic player actions are passed from the exported car browser. */
+    fun refreshCarCatalog() {
+        main.post {
+            val view = webView
+            if (view?.isAttachedToWindow == true)
+                view.evaluateJavascript("window.looptoneCarRefresh?.()", null)
+            else CarBrowserService.reset()
+        }
+    }
+
+    fun carCommand(action: String, value: String = "") {
+        main.post {
+            val view = webView
+            if (view?.isAttachedToWindow != true) {
+                CarBrowserService.reset()
+                return@post
+            }
+            view.evaluateJavascript(
+                "window.looptoneCarCommand?.(${JSONObject.quote(action)},${JSONObject.quote(value)})",
+                null,
+            )
+        }
+    }
+
     /** What the page calls. Its methods run on a background thread of the webview's. */
-    private class PageSide {
+    private class PageSide(private val source: WebView) {
+        @JavascriptInterface
+        fun carCatalog(json: String) {
+            main.post { if (webView === source && source.isAttachedToWindow) CarBrowserService.catalog(json) }
+        }
+
+        @JavascriptInterface
+        fun carState(json: String) {
+            main.post { if (webView === source && source.isAttachedToWindow) CarBrowserService.state(json) }
+        }
+
+        @JavascriptInterface
+        fun carStatus(): String = CarBrowserService.status()
+
         /** The page's first screen is there: the splash screen may go. */
         @JavascriptInterface
         fun shown() {

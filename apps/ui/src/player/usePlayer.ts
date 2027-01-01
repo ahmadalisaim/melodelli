@@ -12,6 +12,7 @@ import {
 import { type Dispatch, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   deleteDislike,
+  getLocal,
   getRadio,
   getSuggestions,
   prefetch,
@@ -21,6 +22,7 @@ import {
 } from "../api";
 import { loadQueue, loadResume, loadVolume, saveQueue, saveResume, saveVolume } from "../storage";
 import { listenToAndroid, showOnAndroid } from "./androidMedia";
+import { carCatalog, carQueue } from "./carMedia";
 import { castControl, castLoad, getCast } from "./castStore";
 import { endKaraoke } from "./karaokeStore";
 import {
@@ -255,6 +257,7 @@ export function usePlayer(notify: Notify): Player {
   }, [seed]);
 
   useMediaSession(audio, track, dispatch, resume);
+  useCarMedia(audio, state.queue, dispatch, resume);
 
   const dislike = (song: Track, onUndo?: () => void) => {
     const undo = () =>
@@ -400,4 +403,120 @@ function useMediaSession(
       stop();
     };
   }, [audio, track, dispatch, resume]);
+}
+
+// The Android Auto browser owns no audio engine. It invokes only this scoped local-file bridge.
+function useCarMedia(
+  audio: Output,
+  queue: PlayerState["queue"],
+  dispatch: Dispatch<PlayerAction>,
+  resume: () => void,
+) {
+  const latest = useRef({ queue, resume });
+  latest.current = { queue, resume };
+  const tracks = useRef<Track[]>([]);
+
+  useEffect(() => {
+    const bridge = window.LooptoneAndroid;
+    if (!bridge?.carCatalog || !bridge.carState) return;
+    let active = true;
+    let read = 0;
+    const publish = () => {
+      const q = latest.current.queue;
+      const t = current(q);
+      const ready = carQueue(q) && !getCast().connected;
+      bridge.carState?.(
+        JSON.stringify({
+          ready: true,
+          localQueue: ready,
+          id: ready ? t?.id : "",
+          title: ready ? t?.title : "",
+          artist: ready ? t?.artists.map((a) => a.name).join(", ") : "",
+          durationMs: ready ? t?.durationMs : 0,
+          positionMs: ready ? Math.round(audio.currentTime * 1000) : 0,
+          playing: ready && audio.track?.id === t?.id && !audio.paused,
+        }),
+      );
+    };
+    const refresh = () => {
+      const seq = ++read;
+      getLocal().then(
+        (result) => {
+          if (!active || seq !== read) return;
+          tracks.current = carCatalog(result.tracks.map((entry) => entry.track));
+          bridge.carCatalog?.(
+            JSON.stringify(
+              tracks.current.map((t) => ({
+                id: t.id,
+                title: t.title.slice(0, 256) || "Untitled local file",
+                artist:
+                  t.artists
+                    .map((a) => a.name)
+                    .join(", ")
+                    .slice(0, 256) || "Unknown artist",
+              })),
+            ),
+          );
+        },
+        () => {
+          if (!active || seq !== read) return;
+          tracks.current = [];
+          bridge.carCatalog?.("[]");
+        },
+      );
+    };
+    window.looptoneCarRefresh = refresh;
+    window.looptoneCarReport = publish;
+    window.looptoneCarCommand = (action, value) => {
+      if (!active || getCast().connected) return;
+      const q = latest.current.queue;
+      if (action === "select") {
+        const index = tracks.current.findIndex((t) => t.id === value);
+        if (index >= 0) dispatch({ type: "playNow", tracks: tracks.current, start: index });
+        return;
+      }
+      if (!carQueue(q) || (audio.track && audio.track.id !== current(q)?.id)) return;
+      if (action === "play") latest.current.resume();
+      else if (action === "pause") audio.pause();
+      else if (action === "next") dispatch({ type: "next" });
+      else if (action === "previous")
+        dispatch({ type: "previous", positionMs: audio.currentTime * 1000 });
+      else if (action === "seek") {
+        const seconds = Number(value) / 1000;
+        if (Number.isFinite(seconds) && seconds >= 0 && seconds <= audio.duration)
+          audio.currentTime = seconds;
+      }
+    };
+    const events = ["play", "pause", "seeked", "durationchange"];
+    for (const event of events) audio.addEventListener(event, publish);
+    publish();
+    return () => {
+      active = false;
+      for (const event of events) audio.removeEventListener(event, publish);
+      delete window.looptoneCarRefresh;
+      delete window.looptoneCarReport;
+      delete window.looptoneCarCommand;
+      bridge.carCatalog?.("[]");
+      bridge.carState?.('{"ready":false}');
+    };
+  }, [audio, dispatch]);
+
+  useEffect(() => {
+    const bridge = window.LooptoneAndroid;
+    if (!bridge?.carState) return;
+    const t = current(queue);
+    const ready = carQueue(queue) && !getCast().connected;
+    bridge.carState(
+      JSON.stringify({
+        ready: true,
+        localQueue: ready,
+        id: ready ? t?.id : "",
+        title: ready ? t?.title : "",
+        artist: ready ? t?.artists.map((a) => a.name).join(", ") : "",
+        durationMs: ready ? t?.durationMs : 0,
+        positionMs: ready ? Math.round(audio.currentTime * 1000) : 0,
+        playing: ready && audio.track?.id === t?.id && !audio.paused,
+      }),
+    );
+  }, [audio, queue]);
 }
