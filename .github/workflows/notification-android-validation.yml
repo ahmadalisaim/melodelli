@@ -49,17 +49,47 @@ jobs:
           PY
           echo "MELODELLI_FCM_ANDROID_CONFIG=$RUNNER_TEMP/notification-google-services.json" >> "$GITHUB_ENV"
           echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
-      - name: Build debug APK for dedicated device only
+      - name: Configure existing owner-approved release signing (no debug fallback)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/melodelli-notification-validation.p12"
+          # Same official Gradle injected signing path as release.yml, in isolated temporary Gradle home.
+          gradle_home="$RUNNER_TEMP/notification-validation-gradle"
+          mkdir -p "$gradle_home"
+          props="$gradle_home/gradle.properties"
+          {
+            printf 'android.injected.signing.store.file=%s\n' "$RUNNER_TEMP/melodelli-notification-validation.p12"
+            printf 'android.injected.signing.store.password=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'android.injected.signing.key.alias=melodelli\n'
+            printf 'android.injected.signing.key.password=%s\n' "$KEYSTORE_PASSWORD"
+          } > "$props"
+          echo "GRADLE_USER_HOME=$gradle_home" >> "$GITHUB_ENV"
+      - name: Build release-signed validation APK (no release publication)
         env:
           VITE_MELODELLI_FCM_ANDROID_DEVICE_TEST: '1'
-        run: pnpm android:build --debug
-      - name: Verify merged manifest (no client config printed)
+        run: pnpm android:build
+      - name: Verify merged manifest/version and installed signer (no client config printed)
         run: |
           set -euo pipefail
           apk=$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)
           test -n "$apk"
           analyzer=$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f -print -quit)
           test -n "$analyzer"
+          test "$("$analyzer" manifest version-code "$apk")" = "3037"
+          test "$("$analyzer" manifest version-name "$apk")" = "0.3.37"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/notification-signature.txt"
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/notification-signature.txt"
+          test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/notification-signature.txt")" -eq 1
+          grep -Fq 'Signer #1 certificate SHA-256 digest: 29678b00a6d10f10f8cc0499498afdf2232c9e2dd8b61ca744881613212fc32c' "$RUNNER_TEMP/notification-signature.txt"
+          echo 'Cryptographic APK v2 signature and installed signer match verified; version 0.3.37 / code 3037'
           "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/notification-manifest.xml"
           python3 - "$RUNNER_TEMP/notification-manifest.xml" <<'PY'
           import sys,xml.etree.ElementTree as ET
@@ -72,14 +102,15 @@ jobs:
           assert len(svc)==1 and svc[0].attrib.get(a+'exported')=='false'
           print('Merged Android declaration verified; actual device delivery remains unverified')
           PY
-      - name: Remove temporary client config
+      - name: Remove temporary client/signing inputs
         if: always()
-        run: rm -f "$RUNNER_TEMP/notification-google-services.json" "$RUNNER_TEMP/notification-manifest.xml"
+        run: |
+          rm -f "$RUNNER_TEMP/notification-google-services.json" "$RUNNER_TEMP/notification-manifest.xml" "$RUNNER_TEMP/notification-signature.txt" "$RUNNER_TEMP/melodelli-notification-validation.p12" "$RUNNER_TEMP/notification-validation-gradle/gradle.properties"
       # Owner approved the validation artifact only (ordinary public Firebase client config packaged).
 
       - uses: actions/upload-artifact@v5
         with:
-          name: notification-android-debug-validation
+          name: notification-android-signed-validation
           path: apps/native/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 1
