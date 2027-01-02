@@ -77,7 +77,8 @@ pub fn run() {
         android_install_github_update,
         android_update_progress,
         android_set_update_prefs,
-        android_cast_devices
+        android_cast_devices,
+        android_announcement
     ]);
     builder
         .setup(|app| {
@@ -537,4 +538,31 @@ fn escape_html(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+#[cfg(mobile)]
+#[tauri::command]
+async fn android_announcement(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    args: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    if window.label() != "main" {
+        return Err("Notification unavailable".into());
+    }
+    let action = args.get("action").and_then(|v| v.as_str()).unwrap_or("");
+    if !matches!(
+        action,
+        "configured"
+            | "permission"
+            | "requestPermission"
+            | "getToken"
+            | "deleteToken"
+            | "setConsent"
+            | "consumeTap"
+            | "copyTestToken"
+    ) {
+        return Err("Notification unavailable".into());
+    }
+    tauri_plugin_looptone::announcement(&app, args).await
 }

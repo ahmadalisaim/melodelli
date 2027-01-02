@@ -13,6 +13,7 @@ fn main() {
             "update_progress",
             "set_update_prefs",
             "android_cast_devices",
+            "android_announcement",
             "pick_folder",
             "resize_mini_player",
             "set_minimize_to_tray",

@@ -1,0 +1,85 @@
+# Owner-authorized isolated validation only; never used by main/release.
+# Owner must approve exact validation branch and public Firebase Android config exposure in test APK.
+name: notification-android-validation-only
+on:
+  push:
+    branches: [codex/notification-native-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    if: github.ref == 'refs/heads/codex/notification-native-validation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/native/src-tauri -> target
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Configure public client only (no logs)
+        env:
+          CLIENT_CONFIG_B64: ${{ secrets.MELODELLI_FCM_ANDROID_CLIENT_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$CLIENT_CONFIG_B64"
+          umask 077
+          printf '%s' "$CLIENT_CONFIG_B64" | base64 -d > "$RUNNER_TEMP/notification-google-services.json"
+          python3 - "$RUNNER_TEMP/notification-google-services.json" <<'PY'
+          import json,sys
+          data=json.load(open(sys.argv[1]))
+          assert data['project_info']['project_id']=='mellodelli'
+          assert data['project_info']['project_number']=='566487295804'
+          matches=[c for c in data['client'] if c['client_info']['android_client_info']['package_name']=='app.melodelli.desktop']
+          assert len(matches)==1 and matches[0]['client_info']['mobilesdk_app_id']=='1:566487295804:android:5eab8c4e8aa0d39f31a039'
+          print('Android public config package and project verified')
+          PY
+          echo "MELODELLI_FCM_ANDROID_CONFIG=$RUNNER_TEMP/notification-google-services.json" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - name: Build debug APK for dedicated device only
+        env:
+          VITE_MELODELLI_FCM_ANDROID_DEVICE_TEST: '1'
+        run: pnpm android:build --debug
+      - name: Verify merged manifest (no client config printed)
+        run: |
+          set -euo pipefail
+          apk=$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)
+          test -n "$apk"
+          analyzer=$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer -type f -print -quit)
+          test -n "$analyzer"
+          "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/notification-manifest.xml"
+          python3 - "$RUNNER_TEMP/notification-manifest.xml" <<'PY'
+          import sys,xml.etree.ElementTree as ET
+          root=ET.parse(sys.argv[1]).getroot(); a='{http://schemas.android.com/apk/res/android}'
+          assert root.attrib['package']=='app.melodelli.desktop'
+          app=root.find('application'); vals={m.attrib.get(a+'name'):m.attrib.get(a+'value') for m in app.findall('meta-data')}
+          for name in ['firebase_messaging_auto_init_enabled','firebase_analytics_collection_enabled','firebase_data_collection_default_enabled']:
+              assert vals.get(name)=='false',name
+          svc=[s for s in app.findall('service') if s.attrib.get(a+'name')=='app.looptone.AnnouncementMessagingService']
+          assert len(svc)==1 and svc[0].attrib.get(a+'exported')=='false'
+          print('Merged Android declaration verified; actual device delivery remains unverified')
+          PY
+      - name: Remove temporary client config
+        if: always()
+        run: rm -f "$RUNNER_TEMP/notification-google-services.json" "$RUNNER_TEMP/notification-manifest.xml"
+      # Owner approved the validation artifact only (ordinary public Firebase client config packaged).
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: notification-android-debug-validation
+          path: apps/native/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 1

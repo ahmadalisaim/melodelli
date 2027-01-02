@@ -237,3 +237,15 @@ pub fn config(app: &AppHandle) -> Result<Config, String> {
         extra_resolver: Some(extra_resolver),
     })
 }
+
+/// Dedicated announcement bridge. The default unconfigured build has no Firebase dependency.
+pub async fn announcement(
+    app: &AppHandle,
+    args: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let kotlin = app.state::<ServerPlugin>().0.clone();
+    kotlin
+        .run_mobile_plugin_async("announcement", args)
+        .await
+        .map_err(|_| "Notification unavailable".to_string())
+}

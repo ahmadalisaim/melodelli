@@ -77,6 +77,38 @@ class ServerPlugin(private val activity: Activity) : Plugin(activity) {
         AndroidUpdater.install(context, ver)
     }
 
+    /** Separate opt-in announcement bridge; never called by playback or startup. */
+    @Command
+    fun announcement(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(AnnouncementArgs::class.java)
+            val action = args.action ?: ""
+            fun reply(value: Any?) { val result = JSObject(); result.put("value", value); invoke.resolve(result) }
+            when(action) {
+                "configured" -> reply(try { AnnouncementNative.configured(context) } catch (_: Throwable) { false })
+                "permission" -> reply(AnnouncementNative.permission(activity))
+                "requestPermission" -> reply(AnnouncementNative.requestPermission(activity))
+                "getToken" -> AnnouncementNative.token(context) { reply(it) }
+                "deleteToken" -> AnnouncementNative.deleteToken(context) { reply(it) }
+                "setConsent" -> reply(AnnouncementNative.localConsent(context,args.enabled == true,args.updates == true,args.news == true,args.service == true))
+                "copyTestToken" -> {
+                    val token = args.token
+                    if (token.isNullOrBlank() || token.length > 4096 || token.any { it.isWhitespace() }) reply(false)
+                    else {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                        if (clipboard == null) reply(false)
+                        else {
+                            val clip = android.content.ClipData.newPlainText("Melodelli disposable test token", token)
+                            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+                            activity.runOnUiThread { try { clipboard.setPrimaryClip(clip); reply(true) } catch (_: Throwable) { reply(false) } }
+                        }
+                    }
+                }
+                "consumeTap" -> reply(AnnouncementNative.consumeInboxTap(activity))
+                else -> invoke.reject("Unsupported notification action")
+            }
+        } catch (_: Throwable) { invoke.reject("Notification unavailable") }
+    }
     /** Answer with what `find` finds, on a thread of its own: commands run on the app's main one. */
     private fun answer(invoke: Invoke, find: () -> JSObject) {
         Thread {
@@ -137,3 +169,13 @@ class UpdateInstallArgs {
 /** When the app was installed or last updated. */
 fun installed(context: Context): Long =
     context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+
+@InvokeArg
+class AnnouncementArgs {
+    var token: String? = null
+    var action: String? = null
+    var enabled: Boolean? = null
+    var updates: Boolean? = null
+    var news: Boolean? = null
+    var service: Boolean? = null
+}

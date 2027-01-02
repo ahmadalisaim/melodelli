@@ -14,6 +14,7 @@
     "allow-update-progress",
     "allow-set-update-prefs",
     "allow-android-cast-devices",
+    "allow-android-announcement",
     "allow-pick-folder",
     "allow-resize-mini-player",
     "allow-set-minimize-to-tray",

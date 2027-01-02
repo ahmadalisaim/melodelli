@@ -27,6 +27,14 @@
         <activity
             android:name="${applicationId}.MainActivity"
             android:theme="@style/Theme.Looptone.Splash" />
+        <!-- Announcement FCM is disabled unless an explicitly configured optional build enables it. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_data_collection_default_enabled" android:value="false" />
+        <service android:name="app.looptone.AnnouncementMessagingService"
+            android:enabled="${announcementFcmEnabled}" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <service
             android:name="app.looptone.PlaybackService"
             android:exported="false"
