@@ -32,6 +32,9 @@ android {
     namespace = "app.looptone"
     compileSdk = 36
 
+    // AGP disables generated resValue resources by default; only the configured FCM variant needs them.
+    buildFeatures { resValues = notificationEnabled }
+
     defaultConfig {
         minSdk = 24
         manifestPlaceholders["announcementFcmEnabled"] = notificationEnabled.toString()
